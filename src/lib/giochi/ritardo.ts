@@ -1,6 +1,7 @@
 // "Arrivo comunque in ritardo": Giova runs to the gig. Tap to jump (hold for higher),
 // swipe down (or arrow down) to duck. Endless runner at a low resolution, scaled up crisp.
 import * as P from './pixel';
+import { effetto } from './audio';
 
 export const LARGO = 128;
 export const ALTO = 92;
@@ -46,16 +47,16 @@ export function creaRitardo(tela: HTMLCanvasElement, avvisa: (s: Stato) => void)
   let ostacoli: Ostacolo[] = [], plettri: Plettro[] = [];
   let prossimo = 96;
   let presi = 0, finita = false;
-  let ultimo = 0, rif = 0, scorri = 0;
+  let ultimo = 0, rif = 0, scorri = 0, fermo = false;
 
   // ---- controls
   const salta = () => {
-    if (finita) return;
+    if (finita || fermo) return;
     premuto = true;
-    if (aTerra && giu <= 0 && !giuTenuto) { vy = SALTO; aTerra = false; }
+    if (aTerra && giu <= 0 && !giuTenuto) { vy = SALTO; aTerra = false; effetto('salto'); }
   };
   const abbassati = (secondi: number) => {
-    if (finita) return;
+    if (finita || fermo) return;
     giu = secondi;
     if (!aTerra) vy = Math.max(vy, 260); // ducking in the air drops you fast
   };
@@ -158,7 +159,7 @@ export function creaRitardo(tela: HTMLCanvasElement, avvisa: (s: Stato) => void)
       if (g.x2 > o.x + 2 && g.x1 < o.x + o.w - 2 && g.y2 > o.y + 1 && g.y1 < o.y + o.h) { finita = true; break; }
     }
     for (const p of plettri) {
-      if (g.x2 > p.x && g.x1 < p.x + plettro.w && g.y1 < p.y + plettro.h && g.y2 > p.y) { p.preso = true; presi++; }
+      if (g.x2 > p.x && g.x1 < p.x + plettro.w && g.y1 < p.y + plettro.h && g.y2 > p.y) { p.preso = true; presi++; effetto('plettro'); }
     }
   }
 
@@ -209,11 +210,13 @@ export function creaRitardo(tela: HTMLCanvasElement, avvisa: (s: Stato) => void)
       tappa: b > 0 ? `Bis ${b}` : t.nome,
       avviso: b > 0 ? 'Bis! Ancora più veloce!' : t.avviso,
     });
-    if (!finita) rif = requestAnimationFrame(ciclo);
+    if (!finita && !fermo) rif = requestAnimationFrame(ciclo);
   }
 
   return {
     avvia() { ultimo = 0; rif = requestAnimationFrame(ciclo); },
+    pausa() { fermo = true; cancelAnimationFrame(rif); clearTimeout(attesa); premuto = false; giuTenuto = false; y0 = null; },
+    riprendi() { if (!fermo || finita) return; fermo = false; ultimo = 0; rif = requestAnimationFrame(ciclo); },
     ferma() {
       cancelAnimationFrame(rif);
       clearTimeout(attesa);

@@ -1,11 +1,11 @@
 # Diario di lavoro – sito Mari sugli alberi
 
-## Dove siamo rimasti (13 novembre 2026, sera)
+## Dove siamo rimasti (16 novembre 2026)
 
 Il sito è online su https://marisuglialberi.vercel.app. Ci sono queste pagine:
 - home ("Il retro del vinile"), con il modulo "Portaci alla tua festa", la scelta del DJ e "Siamo liberi quella sera?";
 - `/link`, `/date` (con l'archivio e la mappa "Il giro delle osterie"), `/foto`, `/kit`, `/collab`, `/merch`, `/privacy`;
-- `/gioco` ("Gioca" nel menu), con "3 tequila sul palco, grazie", "Arrivo comunque in ritardo", "In Caddy fino in Toscana" e le classifiche;
+- `/gioco` ("Gioca" nel menu), con "3 tequila sul palco, grazie", "Arrivo comunque in ritardo", "In Caddy fino in Toscana" e le classifiche. Tutti hanno la pausa e la musica a 8 bit; il Caddy fa il percorso vero Oderzo–Capannoli e ritorno (vedi "Fatto", 15/11);
 - il pannello `/admin`, con le schede Date, Richieste, Foto, Frasi, Testimonianze, Ospiti, Collab, Merch e Giochi.
 
 Le migrazioni sono eseguite su dev e su prod fino alla 0013, e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
@@ -14,7 +14,7 @@ Le Fasi 1 e 2 sono complete; il merch è una vetrina in attesa di foto e prezzi.
 
 ## Da qui si riparte
 
-1. **Provare "In Caddy fino in Toscana" sul telefono** e regolare la difficoltà se serve (velocità, frequenza di Braulio, caffè e polizia, discesa del tasso, marachelle). Per provare tutto il viaggio in locale: `/gioco/caddy?immortale` (funziona solo in sviluppo).
+1. **Provare sul telefono pausa, musica e il nuovo Caddy** (4 gomme, ponti dell'Autogrill, ragazza, puzzette di Coraz, arrivo a casa): volume della musica, effetti, e se la difficoltà del Caddy ora è giusta. Regolare la difficoltà se serve (velocità, frequenza di Braulio, caffè e polizia, discesa del tasso, marachelle, frequenza della ragazza). Per provare tutto il viaggio in locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
 2. **La prima gara dei giochi si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore si vede in /admin → Giochi → Premi. Decidere quale gadget dare.
 3. **Contenuti dal pannello**, da inserire da parte della band: le date nuove, le foto, le testimonianze, gli ospiti, i collaboratori. Dopo aver inserito date passate già salvate prima della mappa: Date → "Trova le posizioni".
 4. **Merch**: la vetrina c'è, con **foto di esempio da Unsplash** (etichetta "Foto di esempio", nomi dei fotografi in fondo alla pagina). Dal pannello vanno inseriti le foto vere, i prezzi, le descrizioni e gli artisti delle grafiche (in Collab → Grafica e disegni). Quando un articolo ha le sue foto, gli esempi spariscono da soli. Gli esempi sono scelti in base al nome dell'articolo (berretto, ricamato, t-shirt, felpa) in `src/pages/merch.astro`.
@@ -95,7 +95,7 @@ Peso: 🟢 statica · 🟡 con pannello · 🔵 servizio esterno
 | 21 | DJ nel modulo: Chambers, oppure un DJ dei collaboratori per matrimoni e aziende (aggiunta dall'utente) | 🟡 | ✅ | L'opzione dei collaboratori compare solo per matrimonio/aziendale e solo se c'è almeno un DJ in Collab |
 | 22 | Pagina privacy e pulizia automatica dei dati | 🟢 | ✅ | `/privacy` (titolare Giovanni Rigoni) e migrazione 0008 |
 | 23 | Menu a tutto schermo su telefono, con il tasto a occhiali da sole | 🟢 | ✅ | |
-| 24 | Giochi arcade e classifiche (aggiunta dall'utente) | 🟡 | ✅ | `/gioco`, "3 tequila sul palco, grazie", "Arrivo comunque in ritardo" e "In Caddy fino in Toscana", in pixel art, con livelli annunciati a schermo. Sul telefono si gioca a tutto schermo con i tasti. La gara va da un live pubblico al successivo; scheda Giochi nel pannello con i vincitori. Migrazioni 0011, 0012 e 0013 |
+| 24 | Giochi arcade e classifiche (aggiunta dall'utente) | 🟡 | ✅ | `/gioco`, "3 tequila sul palco, grazie", "Arrivo comunque in ritardo" e "In Caddy fino in Toscana", in pixel art, con livelli annunciati a schermo, pausa e musica a 8 bit. Sul telefono si gioca a tutto schermo con i tasti. La gara va da un live pubblico al successivo; scheda Giochi nel pannello con i vincitori. Migrazioni 0011, 0012 e 0013 |
 
 ### Fase 3: idee in più
 
@@ -139,6 +139,7 @@ Nella scaletta ho sistemato alcuni titoli. Da confermare con la band:
 - **13/11/2026, giochi sul telefono:** provati su un telefono vero, funzionano (tutto schermo, tasti, X per uscire, salvataggio).
 - **13/11/2026, link e merch:** in `/link` icone dedicate (joypad, maglietta, macchina fotografica, disco) al posto del logo. In `/merch` foto di esempio da Unsplash: copie ridotte in `src/assets/foto/merch-esempio/`, originali in `assets/images/merch_mockups/` (fuori da git).
 - **13/11/2026, terzo gioco "In Caddy fino in Toscana":** il viaggio al Pachamama Festival nel Caddy verde (Chambers guida, Coraz accanto, Celi e Giova dietro). Gomme, Braulio contro polizia, caffè, tappe fino alla Toscana, marachelle, arrivo con Iaia e Matti e lo yoga, ritorno di notte. Migrazione 0013 su dev e prod; salvataggio e anti-imbroglio provati su dev. Regole in `LOGICHE.md`.
+- **15/11/2026, pausa, musica e vite:** pausa in tutti i giochi (tasto, P o Esc, automatica se si cambia app) con il gioco velato; musica a 8 bit originale e effetti, generati nel browser (`src/lib/giochi/audio.ts`), spegnibili. Caddy: 4 gomme senza scorta; le puzzette di Coraz (nuvola verde attorno al Caddy) da Bologna; le gomme si recuperano sotto il ponte dell'Autogrill (uno all'andata, uno al ritorno) e dalla ragazza a bordo strada. Il ritorno è lungo quanto l'andata (stesse tappe al contrario, più veloce): al Pachamama yoga con Matti e Iaia (gomme e tasso a posto), concerto (+200) e notte nel Caddy; a 710 km si torna a Oderzo e la partita finisce. Il percorso è quello vero (Oderzo, Padova, Ferrara, Bologna, Appennino, Firenze, Toscana, 355 km). In sviluppo `?da=<km>` fa partire da un punto del viaggio. Tequila invariato (5 vite, Coraz 6). Classifica della gara in corso lasciata com'è. Partite valide fino a 6 ore.
 - **13/11/2026, testi e dati:** "Gioca" nel menu, "Meno male che domani è domenica", Pachamama pubblico, Setten "luogo segreto" (dev e prod).
 
 ## Da fare

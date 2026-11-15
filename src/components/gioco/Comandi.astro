@@ -12,7 +12,10 @@ const { sinistra, destra } = Astro.props;
   <button type="button" class="tasto" data-tasto={sinistra.tasto} aria-label={sinistra.etichetta}>
     <Icona nome={sinistra.icona} /><span>{sinistra.etichetta}</span>
   </button>
-  <button type="button" class="esci" data-esci aria-label="Esci dal gioco"><Icona nome="chiudi" /></button>
+  <div class="centro">
+    <button type="button" class="esci" data-esci aria-label="Esci dal gioco"><Icona nome="chiudi" /></button>
+    <button type="button" class="esci pausa-tasto" data-pausa aria-label="Pausa"><Icona nome="pausa" /></button>
+  </div>
   <button type="button" class="tasto" data-tasto={destra.tasto} aria-label={destra.etichetta}>
     <Icona nome={destra.icona} /><span>{destra.etichetta}</span>
   </button>
@@ -79,8 +82,10 @@ const { sinistra, destra } = Astro.props;
   .tasto { font-family: var(--f-display); font-weight: 900; font-size: var(--t-m); text-transform: uppercase; }
   .tasto :global(.icona) { width: 36px; height: 36px; }
   .tasto.premuto { background: var(--rosso); border-color: var(--rosso); }
-  .esci { width: 48px; align-self: start; height: 48px; border-color: var(--carta-tenue); color: var(--carta-tenue); background: transparent; }
+  .centro { display: grid; align-content: space-between; gap: var(--s-2); }
+  .esci { width: 48px; height: 48px; border-color: var(--carta-tenue); color: var(--carta-tenue); background: transparent; }
   .esci :global(.icona) { width: 20px; height: 20px; }
+  .pausa-tasto { border-color: var(--carta); color: var(--carta); }
 </style>
 
 <style is:global>

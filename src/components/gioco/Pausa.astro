@@ -1,0 +1,98 @@
+---
+// Pause and music controls for a game stage. Under the game on computers; on phones (full
+// screen) the pause button sits with the on-screen buttons and music is set from the pause screen.
+import Icona from '../Icona.astro';
+---
+
+<div class="barra-gioco">
+  <button type="button" class="controllo" data-pausa disabled aria-pressed="false">
+    <Icona nome="pausa" /><span>Pausa <kbd>P</kbd></span>
+  </button>
+  <button type="button" class="controllo" data-audio aria-pressed="true">
+    <Icona nome="audio" class="se-acceso" /><Icona nome="muto" class="se-spento" /><span data-audio-testo>Musica sì</span>
+  </button>
+</div>
+
+<div class="pausa" data-pausa-schermo hidden role="region" aria-labelledby="pausa-titolo">
+  <h2 id="pausa-titolo">Pausa</h2>
+  <p>Il gioco è fermo. Riparti quando sei pronto.</p>
+  <button type="button" class="bottone riprendi" data-riprendi><Icona nome="gioca" /> Riprendi</button>
+  <div class="pausa-azioni">
+    <button type="button" class="controllo" data-audio aria-pressed="true">
+      <Icona nome="audio" class="se-acceso" /><Icona nome="muto" class="se-spento" /><span data-audio-testo>Musica sì</span>
+    </button>
+    <button type="button" class="controllo solo-telefono" data-esci><Icona nome="chiudi" /><span>Esci</span></button>
+  </div>
+</div>
+
+<script>
+  import { audioAcceso, impostaAudio, quandoCambiaAudio } from '../../lib/giochi/audio';
+  import '../../lib/giochi/pausa';
+
+  const mostra = (si: boolean) => {
+    document.querySelectorAll<HTMLButtonElement>('[data-audio]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(si));
+      b.classList.toggle('spento', !si);
+      b.querySelector('[data-audio-testo]')!.textContent = si ? 'Musica sì' : 'Musica no';
+    });
+  };
+  mostra(audioAcceso());
+  quandoCambiaAudio(mostra);
+  document.querySelectorAll('[data-audio]').forEach((b) => b.addEventListener('click', () => impostaAudio(!audioAcceso())));
+  window.addEventListener('keydown', (e) => {
+    if ((e.key === 'm' || e.key === 'M') && !(e.target as HTMLElement).closest('input, textarea')) impostaAudio(!audioAcceso());
+  });
+</script>
+
+<style>
+  .barra-gioco {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s-2);
+    padding: var(--s-2);
+    border-top: 2px solid var(--ink-3);
+    background: var(--ink);
+  }
+  :global(.a-tutto-schermo) .barra-gioco { display: none; }
+
+  .controllo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-3);
+    border: 2px solid var(--carta-tenue);
+    background: transparent;
+    color: var(--carta);
+    font-weight: 700;
+    font-size: var(--t-s);
+  }
+  .controllo:hover:not([disabled]) { border-color: var(--carta); background: var(--ink-3); }
+  .controllo[disabled] { opacity: 0.45; cursor: default; }
+  .controllo :global(.icona) { width: 18px; height: 18px; flex: none; }
+  .controllo kbd { font: inherit; font-size: var(--t-xs); padding: 0 4px; border: 1px solid var(--carta-tenue); color: var(--carta-tenue); }
+  .controllo :global(.se-spento), .controllo.spento :global(.se-acceso) { display: none; }
+  .controllo.spento :global(.se-spento) { display: block; }
+  @media (pointer: coarse) { .controllo kbd { display: none; } }
+
+  .pausa {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--s-4);
+    padding: var(--s-5) var(--s-4);
+    background: color-mix(in srgb, var(--ink) 94%, transparent);
+    color: var(--carta);
+    text-align: center;
+  }
+  .pausa[hidden] { display: none; }
+  .pausa h2 { font-size: var(--t-xxl); text-transform: uppercase; letter-spacing: -0.03em; line-height: 1; }
+  .riprendi { justify-content: center; }
+  .riprendi :global(.icona) { width: 22px; height: 22px; fill: currentColor; }
+  .pausa-azioni { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+  .solo-telefono { display: none; }
+  :global(.a-tutto-schermo) .solo-telefono { display: inline-flex; }
+</style>

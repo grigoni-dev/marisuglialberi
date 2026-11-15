@@ -5,6 +5,7 @@ import Barra from '../../components/Barra.astro';
 import Piede from '../../components/Piede.astro';
 import Classifica from '../../components/gioco/Classifica.astro';
 import Comandi from '../../components/gioco/Comandi.astro';
+import Pausa from '../../components/gioco/Pausa.astro';
 import { PERSONAGGI } from '../../lib/giochi/tequila';
 
 const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSONAGGI[id] }));
@@ -31,6 +32,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
       </div>
       <canvas class="tela" data-tela width="128" height="208" aria-label="Il palco: muovi il personaggio trascinando il dito o con le frecce"></canvas>
       <Comandi sinistra={{ tasto: 'ArrowLeft', etichetta: 'Sinistra', icona: 'sinistra' }} destra={{ tasto: 'ArrowRight', etichetta: 'Destra', icona: 'destra' }} />
+      <Pausa />
 
       <div class="schermo" data-schermo="scelta">
         <h2>Chi sale sul palco?</h2>
@@ -70,7 +72,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     <section class="regole" aria-labelledby="regole-titolo">
       <h2 id="regole-titolo">Come si gioca</h2>
       <ul>
-        <li>Trascina il dito, usa i tasti sotto il palco (sul telefono si gioca a tutto schermo) o le frecce della tastiera per spostarti e bere quello che cade: <strong>birra 1 punto, spritz 2, tequila 5</strong>. Quello che lasci cadere non conta.</li>
+        <li>Trascina il dito, usa i tasti sotto il palco (sul telefono si gioca a tutto schermo) o le frecce della tastiera per spostarti e bere quello che cade: <strong>birra 1 punto, spritz 2, tequila 5</strong>. Quello che lasci cadere non conta. Con <strong>Pausa</strong> (o il tasto P) ti fermi quando vuoi; la musica si spegne con <strong>Musica</strong> (o il tasto M).</li>
         <li>Evita la <strong>sveglia del lunedì, il conto, la multa e l'acqua</strong>: ognuno ti toglie una vita. Ne hai 5 (Coraz 6).</li>
         <li><strong>Se prendi Chambers è finita</strong>: lo zio responsabile ti porta a casa. Prima che cada, in alto lampeggia un punto esclamativo rosso proprio dove arriverà.</li>
         <li><strong>Ogni 25 secondi sali di livello</strong>: tutto cade più veloce, ci sono più cose da evitare e Chambers arriva più spesso, con meno preavviso.</li>
@@ -91,6 +93,8 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
   import { iniziaPartita, inviaPunteggio, nomeSalvato, salvaNome, MESSAGGI_ERRORE } from '../../lib/giochi/client';
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { entra, esci } from '../../lib/giochi/schermo-intero';
+  import { effetto, fermaTema, ritmoTema, suonaTema } from '../../lib/giochi/audio';
+  import { fuoriGioco, inGioco } from '../../lib/giochi/pausa';
   const palco = document.querySelector<HTMLElement>('[data-palco]')!;
 
   const tela = document.querySelector<HTMLCanvasElement>('[data-tela]')!;
@@ -149,6 +153,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     // On phones the stage goes full screen with on-screen buttons; closing it stops the game.
     entra(palco, () => {
       partita?.ferma();
+      fermaTema(); fuoriGioco();
       document.querySelector<HTMLElement>('[data-annuncio]')!.hidden = true;
       hud.hidden = true;
       schermo('scelta');
@@ -158,6 +163,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     vite(PERSONAGGI[p].vite);
     salvato = false;
     livello = 1;
+    suonaTema('tequila');
     gettone = await iniziaPartita('tequila');
     partita = creaTequila(tela, p, (s: Stato) => {
       puntiEl.textContent = String(s.punti);
@@ -165,12 +171,15 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
         livello = s.livello;
         document.querySelector('[data-livello]')!.textContent = String(livello);
         annuncia(`Livello ${livello}`, novitaLivello(livello));
+        effetto('livello');
+        ritmoTema(1 + (livello - 1) * 0.05);
       }
       if (viteEl.childElementCount !== s.vite) vite(Math.max(0, s.vite));
       if (s.finita) fine(s);
     });
     document.querySelector('[data-livello]')!.textContent = '1';
     partita.avvia();
+    inGioco(partita);
     annuncia('Livello 1', 'Bevi tutto, evita il resto!');
     tela.focus();
   }
@@ -178,6 +187,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
   function fine(s: Stato) {
     finale = s.punti;
     esci();
+    fermaTema(); fuoriGioco(); effetto('fine');
     document.querySelector<HTMLElement>('[data-annuncio]')!.hidden = true;
     document.querySelector('[data-fine-titolo]')!.textContent = s.motivo === 'chambers' ? 'Chambers ti ha portato a casa!' : 'Serata finita!';
     document.querySelector('[data-fine-punti]')!.textContent = String(s.punti);

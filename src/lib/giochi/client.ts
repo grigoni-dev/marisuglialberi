@@ -67,6 +67,7 @@ export const MESSAGGI_ERRORE: Record<string, string> = {
   nome: 'Soprannome non valido: da 2 a 16 caratteri, niente parolacce.',
   punti: 'Questo punteggio non ci torna. Gioca pulito!',
   durata: 'Partita troppo corta per entrare in classifica.',
+  scaduta: 'Partita troppo lunga: la classifica accetta partite fino a 6 ore.',
   troppe: 'Troppe partite di fila: riprova tra un po\'.',
   'non-attivo': 'La classifica non è ancora attiva.',
   rete: 'Manca la connessione: riprova.',

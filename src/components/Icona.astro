@@ -1,6 +1,6 @@
 ---
 // Small drawn icons for controls, same heavy square stroke as the arrow.
-interface Props { nome: 'sinistra' | 'destra' | 'su' | 'giu' | 'scarica' | 'chiudi'; class?: string }
+interface Props { nome: 'sinistra' | 'destra' | 'su' | 'giu' | 'scarica' | 'chiudi' | 'pausa' | 'gioca' | 'audio' | 'muto'; class?: string }
 const { nome, class: cls } = Astro.props;
 const d = {
   sinistra: 'M21 12H5M11 5l-7 7 7 7',
@@ -9,6 +9,10 @@ const d = {
   giu: 'M12 3v16M5 13l7 7 7-7',
   scarica: 'M12 3v13M6 10l6 6 6-6M4 21h16',
   chiudi: 'M5 5l14 14M19 5L5 19',
+  pausa: 'M8 5v14M16 5v14',
+  gioca: 'M7 4l12 8-12 8z',
+  audio: 'M3 9h4l6-5v16l-6-5H3zM17 8.5c1.6 2 1.6 5 0 7M20 6c3 3.4 3 8.6 0 12',
+  muto: 'M3 9h4l6-5v16l-6-5H3zM16 9l6 6M22 9l-6 6',
 }[nome];
 ---
 <svg class:list={['icona', cls]} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square">

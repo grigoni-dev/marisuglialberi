@@ -1,6 +1,7 @@
 // "3 tequila sul palco, grazie": drink what falls, dodge the rest, never catch Chambers.
 // Canvas game at a fixed low resolution, scaled up crisp. Runs in the browser only.
 import * as P from './pixel';
+import { effetto } from './audio';
 
 export const LARGO = 128;
 export const ALTO = 208;
@@ -60,7 +61,7 @@ export function creaTequila(tela: HTMLCanvasElement, personaggio: Personaggio, a
   const buttafuori = { fase: 'fuori' as Fase, x: -20, dir: 1, t: 0, meta: 0, colpito: 0 };
   const inScena = () => buttafuori.fase === 'entra' || buttafuori.fase === 'fermo' || buttafuori.fase === 'esce';
   let lampo = 0, festa = 0;
-  let ultimo = 0, rif = 0;
+  let ultimo = 0, rif = 0, fermo = false;
 
   // ---- controls: drag anywhere on the stage, or arrows / A-D
   const versoX = (clientX: number) => {
@@ -172,7 +173,7 @@ export function creaTequila(tela: HTMLCanvasElement, personaggio: Personaggio, a
       }
       b.colpito = Math.max(0, b.colpito - dt);
       if (inScena() && b.colpito <= 0 && Math.abs(b.x + 8 - x) < 12) {
-        stato.vite--; lampo = 0.35; b.colpito = 1.2;
+        stato.vite--; lampo = 0.35; b.colpito = 1.2; effetto('colpo');
         x = Math.max(io.w / 2, Math.min(LARGO - io.w / 2, x + (x < b.x + 8 ? -26 : 26)));
         obiettivo = x;
       }
@@ -192,8 +193,9 @@ export function creaTequila(tela: HTMLCanvasElement, personaggio: Personaggio, a
           stato.punti += o.tipo === 'tequila' && personaggio === 'giova' ? 10 : PUNTI[o.tipo]!;
           stato.bevute++;
           festa = 0.25;
+          effetto(o.tipo === 'tequila' ? 'tequila' : 'presa');
           if (personaggio === 'celi' && stato.bevute % 5 === 0) bagno = 2.2;
-        } else { stato.vite--; lampo = 0.35; }
+        } else { stato.vite--; lampo = 0.35; effetto('colpo'); }
       }
     }
     oggetti = oggetti.filter((o) => o.y < ALTO + 20);
@@ -284,11 +286,13 @@ export function creaTequila(tela: HTMLCanvasElement, personaggio: Personaggio, a
     passo(dt);
     disegna();
     avvisa({ ...stato });
-    if (!stato.finita) rif = requestAnimationFrame(ciclo);
+    if (!stato.finita && !fermo) rif = requestAnimationFrame(ciclo);
   }
 
   return {
     avvia() { ultimo = 0; rif = requestAnimationFrame(ciclo); },
+    pausa() { fermo = true; cancelAnimationFrame(rif); tasti = 0; },
+    riprendi() { if (!fermo || stato.finita) return; fermo = false; ultimo = 0; rif = requestAnimationFrame(ciclo); },
     ferma() {
       cancelAnimationFrame(rif);
       tela.removeEventListener('pointerdown', giu);

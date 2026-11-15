@@ -17,7 +17,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const g = await leggiGettone(corpo.gettone);
   if (!g) return json(400, { errore: 'gettone' });
   const secondi = Math.round((Date.now() - g.inizio) / 1000);
-  if (secondi < 3 || secondi > 7200) return json(400, { errore: 'durata' });
+  if (secondi < 3) return json(400, { errore: 'durata' });
+  // Pauses make games longer: up to 6 hours is still one sitting.
+  if (secondi > 21600) return json(400, { errore: 'scaduta' });
 
   const nome = nomeValido(String(corpo.nome ?? ''));
   if (!nome) return json(422, { errore: 'nome' });

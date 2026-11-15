@@ -5,6 +5,7 @@ import Barra from '../../components/Barra.astro';
 import Piede from '../../components/Piede.astro';
 import Classifica from '../../components/gioco/Classifica.astro';
 import Comandi from '../../components/gioco/Comandi.astro';
+import Pausa from '../../components/gioco/Pausa.astro';
 ---
 
 <Base
@@ -18,7 +19,7 @@ import Comandi from '../../components/gioco/Comandi.astro';
 
     <div class="palco" data-palco>
       <div class="hud" data-hud hidden>
-        <span class="hud-km"><strong data-km>300</strong> <span data-km-testo>km a Capannoli</span></span>
+        <span class="hud-km"><strong data-km>355</strong> <span data-km-testo>km a Capannoli</span></span>
         <span class="tasso" aria-label="Tasso alcolico">
           <span class="tasso-nome">Tasso</span>
           <span class="tasso-barra"><span class="tasso-livello" data-tasso></span><span class="tasso-soglia"></span></span>
@@ -32,11 +33,12 @@ import Comandi from '../../components/gioco/Comandi.astro';
       </div>
       <canvas class="tela" data-tela width="128" height="208" aria-label="La strada vista dall'alto: sposta il Caddy trascinando il dito, con i tasti o con le frecce"></canvas>
       <Comandi sinistra={{ tasto: 'ArrowLeft', etichetta: 'Sinistra', icona: 'sinistra' }} destra={{ tasto: 'ArrowRight', etichetta: 'Destra', icona: 'destra' }} />
+      <Pausa />
 
       <div class="schermo" data-schermo="inizio">
         <canvas class="ritratto" data-ritratto aria-hidden="true"></canvas>
         <h2>Si va al Pachamama</h2>
-        <p>Chambers guida, Coraz gli fa da navigatore, Celi e Giova dietro fanno i bambini. Destinazione: Capannoli, 300 km.</p>
+        <p>Chambers guida, Coraz gli fa da navigatore, Celi e Giova dietro fanno i bambini. Da Oderzo a Capannoli: 355 km.</p>
         <button type="button" class="bottone parti" data-parti>Si parte!</button>
       </div>
 
@@ -61,12 +63,13 @@ import Comandi from '../../components/gioco/Comandi.astro';
     <section class="regole" aria-labelledby="regole-titolo">
       <h2 id="regole-titolo">Come si gioca</h2>
       <ul>
-        <li>Il Caddy va avanti da solo: <strong>trascina il dito</strong>, usa i tasti sotto la strada (sul telefono si gioca a tutto schermo) o le frecce della tastiera per spostarlo a destra e a sinistra.</li>
-        <li>Hai <strong>3 gomme</strong>: buche, camion, coni dei cantieri, pecore e la macchina della polizia te ne bucano una. Senza gomme il viaggio finisce.</li>
+        <li>Il Caddy va avanti da solo: <strong>trascina il dito</strong>, usa i tasti sotto la strada (sul telefono si gioca a tutto schermo) o le frecce della tastiera per spostarlo a destra e a sinistra. Con <strong>Pausa</strong> (o il tasto P) ti fermi quando vuoi; la musica si spegne con <strong>Musica</strong> (o il tasto M).</li>
+        <li>Hai <strong>4 gomme</strong> e niente ruota di scorta: buche, camion, coni dei cantieri, pecore e la macchina della polizia te ne bucano una. Senza gomme il viaggio finisce.</li>
+        <li>Le gomme bucate si recuperano: sull'Appennino, all'andata e al ritorno, la strada passa sotto il <strong>ponte dell'Autogrill</strong>: gomma nuova (o un panino da 10 punti, se le hai tutte). E ogni tanto a bordo strada c'è <strong>una ragazza</strong> con una gomma che lampeggia sopra la testa: se le passi accanto, nella corsia dalla sua parte, ti gonfia una ruota.</li>
         <li><strong>Il Braulio vale 15 punti</strong>, ma alza il <strong>tasso</strong>. Il tasso scende da solo, piano, e il <strong>caffè</strong> lo abbassa di colpo. Sopra la metà della barra il Caddy sbanda un po'.</li>
         <li><strong>La polizia</strong> (con le luci blu e rosse) ti controlla quando ti passa accanto: se il tasso è oltre la tacca bianca, <strong>patente ritirata</strong> e partita finita. Se sei sobrio, ti saluta.</li>
-        <li>Le tappe sono annunciate a schermo: si parte, Bologna (arriva la polizia), l'Appennino (nebbia), Firenze, la Toscana (pecore). Dall'Appennino <strong>Celi e Giova fanno le marachelle</strong>: Giova copre gli occhi a Chambers, Celi fa il solletico a Coraz (si sbanda) e il «quanto manca?» fa girare Chambers (comandi al contrario).</li>
-        <li>Ogni km è un punto. <strong>A 300 km si arriva al Pachamama</strong>: 200 punti di bonus, e poi si torna a casa di notte, sempre più veloce, finché reggono le gomme.</li>
+        <li>Il viaggio è quello vero, con le tappe annunciate a schermo: si parte da Oderzo, Padova (cantieri e polizia), Ferrara (nebbia), Bologna, l'Appennino (camion in salita), Firenze e la FI-PI-LI (buche), la Toscana (pecore). Da Ferrara <strong>Celi e Giova fanno le marachelle</strong>: Giova copre gli occhi a Chambers, Celi fa il solletico a Coraz (si sbanda) e il «quanto manca?» fa girare Chambers (comandi al contrario). E da Bologna in poi <strong>Coraz fa le puzzette</strong>: una nuvola verde avvolge il Caddy e per qualche secondo non vedi la strada intorno a te.</li>
+        <li>Ogni km è un punto. <strong>A 355 km si arriva al Pachamama</strong>: yoga con Matti e Iaia (si recuperano le energie: gomme nuove e tasso a zero), poi si suona (200 punti di bonus), si dorme nel Caddy e si torna a Oderzo di notte per la stessa strada, sempre più veloce. <strong>Arrivati a casa</strong> il viaggio è finito: altri 200 punti.</li>
       </ul>
     </section>
 
@@ -76,10 +79,12 @@ import Comandi from '../../components/gioco/Comandi.astro';
 </Base>
 
 <script>
-  import { creaCaddy, KM_ARRIVO, type Stato } from '../../lib/giochi/caddy';
+  import { creaCaddy, GOMME, KM_ARRIVO, KM_CASA, type Stato } from '../../lib/giochi/caddy';
   import * as P from '../../lib/giochi/pixel';
   import { iniziaPartita, inviaPunteggio, nomeSalvato, salvaNome, MESSAGGI_ERRORE } from '../../lib/giochi/client';
   import { entra, esci } from '../../lib/giochi/schermo-intero';
+  import { effetto, fermaTema, ritmoTema, suonaTema } from '../../lib/giochi/audio';
+  import { fuoriGioco, inGioco } from '../../lib/giochi/pausa';
 
   const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
   const tela = document.querySelector<HTMLCanvasElement>('[data-tela]')!;
@@ -110,17 +115,21 @@ import Comandi from '../../components/gioco/Comandi.astro';
     timerAnnuncio = window.setTimeout(() => (box.hidden = true), 2200);
   }
 
+  // The 4 tyres: the lost ones stay as faded rings.
+  let gommeViste = -1;
   function gomme(n: number) {
+    if (n === gommeViste) return;
+    gommeViste = n;
     const el = $('[data-gomme]');
-    if (el.childElementCount === n) return;
-    el.replaceChildren(...Array.from({ length: n }, () => Object.assign(document.createElement('span'), { className: 'gomma' })));
-    el.setAttribute('aria-label', `${n} gomme`);
+    el.replaceChildren(...Array.from({ length: GOMME }, (_, i) => Object.assign(document.createElement('span'), { className: `gomma${i < n ? '' : ' persa'}` })));
+    el.setAttribute('aria-label', `${n} ${n === 1 ? 'gomma' : 'gomme'} su ${GOMME}`);
   }
 
   async function parti() {
     partita?.ferma();
     entra(palco, () => {
       partita?.ferma();
+      fermaTema(); fuoriGioco();
       $('[data-annuncio]').hidden = true;
       hud.hidden = true; puntiHud.hidden = true;
       schermo('inizio');
@@ -128,12 +137,18 @@ import Comandi from '../../components/gioco/Comandi.astro';
     schermo(null);
     hud.hidden = false; puntiHud.hidden = false;
     salvato = false; annuncioVisto = 0;
-    gomme(3);
+    gomme(GOMME);
+    suonaTema('caddy');
     gettone = await iniziaPartita('caddy');
     partita = creaCaddy(tela, (s: Stato) => {
-      if (s.annuncio.n !== annuncioVisto && !s.finita) { annuncioVisto = s.annuncio.n; annuncia(s.annuncio.titolo, s.annuncio.testo); }
-      $('[data-km]').textContent = String(s.ritorno ? s.km : Math.max(0, KM_ARRIVO - s.km));
-      $('[data-km-testo]').textContent = s.ritorno ? 'km in tutto' : 'km a Capannoli';
+      if (s.annuncio.n !== annuncioVisto && !s.finita) {
+        annuncioVisto = s.annuncio.n; annuncia(s.annuncio.titolo, s.annuncio.testo);
+        if (annuncioVisto > 1) effetto('livello');
+      }
+      // the tune speeds up along the way and more on the night drive home
+      ritmoTema(s.ritorno ? 1.2 + ((s.km - KM_ARRIVO) / KM_ARRIVO) * 0.25 : 1 + (s.km / KM_ARRIVO) * 0.15);
+      $('[data-km]').textContent = String(Math.max(0, s.ritorno ? KM_CASA - s.km : KM_ARRIVO - s.km));
+      $('[data-km-testo]').textContent = s.ritorno ? 'km a casa' : 'km a Capannoli';
       $('[data-punti]').textContent = String(s.punti);
       const t = $('[data-tasso]');
       t.style.width = `${s.tasso}%`;
@@ -142,16 +157,20 @@ import Comandi from '../../components/gioco/Comandi.astro';
       if (s.finita) fine(s);
     });
     partita.avvia();
+    inGioco(partita);
     tela.focus();
   }
 
   function fine(s: Stato) {
     finale = s.punti;
     esci();
+    fermaTema(); fuoriGioco(); effetto(s.motivo === 'casa' ? 'festa' : 'fine');
     $('[data-annuncio]').hidden = true;
-    $('[data-fine-titolo]').textContent = s.motivo === 'polizia' ? 'Patente ritirata!' : 'Tutte le gomme a terra!';
+    $('[data-fine-titolo]').textContent = s.motivo === 'casa' ? 'A casa!' : s.motivo === 'polizia' ? 'Patente ritirata!' : 'Tutte le gomme a terra!';
     $('[data-fine-punti]').textContent = String(s.punti);
-    const dove = s.ritorno ? `Arrivati al Pachamama e ${s.km - KM_ARRIVO} km di ritorno` : `${s.km} km su ${KM_ARRIVO}, il Pachamama era a ${KM_ARRIVO - s.km} km`;
+    const dove = s.motivo === 'casa' ? `Oderzo, Capannoli e ritorno, ${KM_CASA} km: +200 punti per essere arrivati a casa`
+      : s.ritorno ? `Arrivati al Pachamama, casa era a ${KM_CASA - s.km} km`
+      : `${s.km} km su ${KM_ARRIVO}, il Pachamama era a ${KM_ARRIVO - s.km} km`;
     $('[data-fine-dettaglio]').textContent = `${dove}. Braulio bevuti: ${s.braulii}.`;
     $('[data-fine-esito]').textContent = '';
     document.querySelector<HTMLInputElement>('#soprannome')!.value = nomeSalvato();
@@ -218,8 +237,9 @@ import Comandi from '../../components/gioco/Comandi.astro';
   .tasso-livello { display: block; height: 100%; width: 0; background: var(--teal-chiaro); }
   .tasso-livello.alto { background: var(--rosso); }
   .tasso-soglia { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--carta); }
-  .gomme { display: flex; gap: 3px; }
+  .gomme { display: flex; align-items: center; gap: 3px; }
   .gomme :global(.gomma) { width: 12px; height: 12px; border-radius: 50%; background: var(--carta); box-shadow: inset 0 0 0 3px var(--ink-2); }
+  .gomme :global(.persa) { background: transparent; box-shadow: inset 0 0 0 2px var(--carta-tenue); }
   .punti-hud {
     position: absolute;
     top: 3.2rem;
