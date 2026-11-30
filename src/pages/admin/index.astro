@@ -384,7 +384,7 @@ import Logo from '../../components/Logo.astro';
         <div class="adm-griglia">
           <div>
             <h2>La gara</h2>
-            <p class="facoltativo">Vale un solo gioco. La gara va da un live pubblico al successivo: chi è primo quando inizia il live vince un gadget e lo ritira lì. Gli altri giochi hanno solo la classifica "di sempre".</p>
+            <p class="facoltativo">Vale un solo gioco. La gara va da un live pubblico al successivo: vince il primo in classifica che ha lasciato il suo Instagram (così lo troviamo), e ritira il premio al live. Gli altri giochi hanno solo la classifica "di sempre". Gli Instagram li vedete solo voi e si cancellano 30 giorni dopo la fine della gara.</p>
             <fieldset class="gara-gioco">
               <legend>Gioco della gara</legend>
               <div class="azioni" data-gara-giochi>
@@ -1341,7 +1341,8 @@ import Logo from '../../components/Logo.astro';
     let giocoGara: Gioco = 'tequila';
     type Punteggio = { id: string; nome: string; punti: number; personaggio: string | null; durata_s: number; created_at: string };
     type Gara = { gara: string; inizio: string | null; fine: string | null; gioco: Gioco; live_data: string | null; live_citta: string | null; live_locale: string | null };
-    type Vincitore = { concerto_id: string; live_data: string; live_citta: string; live_locale: string | null; gioco: Gioco; nome: string | null; punti: number | null; consegnato: boolean };
+    type Vincitore = { concerto_id: string; live_data: string; live_citta: string; live_locale: string | null; gioco: Gioco; nome: string | null; punti: number | null; instagram: string | null; primo_nome: string | null; primo_punti: number | null; consegnato: boolean };
+    const linkIg = (ig: string | null) => ig ? `<a href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">@${esc(ig)}</a>` : '';
     const quandoOra = (iso: string) => new Date(iso).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
     async function caricaGara() {
@@ -1356,7 +1357,10 @@ import Logo from '../../components/Logo.astro';
       $('[data-gara-stato]').innerHTML = `<strong>${esc(NOMI_GIOCHI[giocoGara])}</strong>, ${esc(dal)}, ${esc(al)}.`;
       const cl = await sb.rpc('classifica', { p_gioco: giocoGara, p_periodo: 'gara' }).order('punti', { ascending: false }).order('quando', { ascending: true });
       const righe = (cl.data as { nome: string; punti: number }[] | null) ?? [];
-      $('[data-gara-classifica]').innerHTML = righe.map((r, i) => `<li><span class="pos">${i + 1}</span><span class="chi">${esc(r.nome)}</span><span class="quanti">${r.punti.toLocaleString('it-IT')}</span></li>`).join('')
+      // Instagram of each nickname (private: only the panel can read it).
+      const ct = await sb.rpc('contatti_gara');
+      const ig = new Map(((ct.data as { nome: string; instagram: string }[] | null) ?? []).map((c) => [c.nome.toLowerCase(), c.instagram]));
+      $('[data-gara-classifica]').innerHTML = righe.map((r, i) => `<li><span class="pos">${i + 1}</span><span class="chi">${esc(r.nome)}${ig.get(r.nome.toLowerCase()) ? ` · ${linkIg(ig.get(r.nome.toLowerCase())!)}` : ' <em class="senza-ig">senza Instagram</em>'}</span><span class="quanti">${r.punti.toLocaleString('it-IT')}</span></li>`).join('')
         || '<li class="vuota">Nessuna partita ancora in questa gara.</li>';
     }
 
@@ -1366,8 +1370,10 @@ import Logo from '../../components/Logo.astro';
       $('[data-vincitori]').innerHTML = (data as Vincitore[]).map((v) => `
         <li class="voce">
           <div>
-            <strong>${v.nome ? `${esc(v.nome)} · ${v.punti!.toLocaleString('it-IT')}` : 'Nessun vincitore'}</strong>
+            <strong>${v.nome ? `${esc(v.nome)} · ${v.punti!.toLocaleString('it-IT')}` : 'Nessun vincitore contattabile'}</strong>
+            ${v.instagram ? `<span>${linkIg(v.instagram)}</span>` : ''}
             <span>Live di ${esc(giorno(v.live_data))}, ${esc(v.live_locale ? `${v.live_locale}, ${v.live_citta}` : v.live_citta)} · ${esc(NOMI_GIOCHI[v.gioco])}</span>
+            ${v.primo_nome && v.primo_nome !== v.nome ? `<span class="etichette"><em>Primo in classifica: ${esc(v.primo_nome)} (${v.primo_punti}), senza Instagram</em></span>` : ''}
           </div>
           ${v.nome ? `<label class="spunta"><input type="checkbox" data-premio="${v.concerto_id}" ${v.consegnato ? 'checked' : ''} /> <span>Premio consegnato</span></label>` : ''}
         </li>`).join('') || '<li class="vuota">Nessuna gara chiusa finora.</li>';
@@ -1597,6 +1603,8 @@ import Logo from '../../components/Logo.astro';
   .classifica-adm :global(.chi) { font-weight: 700; overflow-wrap: anywhere; }
   .classifica-adm :global(.quanti) { font-variant-numeric: tabular-nums; color: var(--ink-2); }
   .classifica-adm :global(.vuota) { display: block; color: var(--ink-2); }
+  .classifica-adm :global(.senza-ig) { font-style: normal; font-weight: 400; font-size: var(--t-xs); color: var(--ink-2); }
+  .classifica-adm :global(a), .lista :global(.voce a) { color: var(--teal); font-weight: 700; }
   .cancella-tutto { margin-top: var(--s-4); }
   .merch-foto { display: grid; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: var(--filetto); }
   .merch-foto h3 { font-size: var(--t-m); }

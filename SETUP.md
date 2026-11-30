@@ -49,6 +49,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0014_canzoni_e_gara.sql` | Canzoni richieste ("Chiedicela"); gara su un solo gioco, ripartenze, premi consegnati, storico dei vincitori | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0015_video.sql` | Video (Instagram e YouTube) gestiti dal pannello, uno in evidenza, con i primi due | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0016_video_lettura.sql` | Correzione della 0015: il pubblico può leggere i video (la regola non chiama più `is_admin()` per `anon`) | ✅ 30/11/2026 | ✅ 30/11/2026 |
+| `0017_instagram_giocatori.sql` | Instagram facoltativo e privato dei giocatori (`punteggi_contatti`), vincitore = primo contattabile, `ultimo_vincitore()` pubblico, pulizia dopo 30 giorni | ✅ 1/12/2026 | ✅ 1/12/2026 |
 
 ## 2. Resend (email delle richieste)
 
@@ -97,7 +98,7 @@ I testi del kit (bio e scheda tecnica) stanno in `src/lib/kit.ts`; i file da sca
 
 ## Controllare la pulizia automatica
 
-Nel SQL Editor di ciascun progetto: `select jobname, schedule, active from cron.job order by jobname;` deve mostrare `pulizia-limiti` (`17 * * * *`) e `pulizia-richieste` (`23 3 * * 0`), entrambi attivi.
+Nel SQL Editor di ciascun progetto: `select jobname, schedule, active from cron.job order by jobname;` deve mostrare `pulizia-limiti` (`17 * * * *`), `pulizia-richieste` (`23 3 * * 0`) e, dalla 0017, `pulizia-instagram` (`41 3 * * *`), tutti attivi.
 
 ## Statistiche
 

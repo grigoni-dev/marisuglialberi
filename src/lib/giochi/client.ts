@@ -13,7 +13,7 @@ export async function iniziaPartita(gioco: Gioco): Promise<string | null> {
   }
 }
 
-export async function inviaPunteggio(d: { gettone: string; nome: string; punti: number; personaggio?: string }) {
+export async function inviaPunteggio(d: { gettone: string; nome: string; punti: number; personaggio?: string; instagram?: string }) {
   try {
     const r = await fetch('/api/gioco/punteggio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
     const body = await r.json().catch(() => ({}));
@@ -33,6 +33,18 @@ export async function classifica(gioco: Gioco, periodo: Periodo, quanti = 10): P
     return r.ok ? await r.json() : [];
   } catch {
     return [];
+  }
+}
+
+/** Who won the last closed race (nickname and points only). */
+export async function ultimoVincitore(): Promise<{ gioco: Gioco; nome: string; punti: number } | null> {
+  if (!PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_ANON_KEY) return null;
+  try {
+    const r = await fetch(`${PUBLIC_SUPABASE_URL}/rest/v1/rpc/ultimo_vincitore`, { headers: { apikey: PUBLIC_SUPABASE_ANON_KEY } });
+    const [v] = r.ok ? await r.json() : [];
+    return v ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -68,9 +80,14 @@ export function testoChiusura(g: Gara | null) {
 const CHIAVE = 'msa-soprannome';
 export const nomeSalvato = () => { try { return localStorage.getItem(CHIAVE) ?? ''; } catch { return ''; } };
 export const salvaNome = (n: string) => { try { localStorage.setItem(CHIAVE, n); } catch { /* private mode */ } };
+// The Instagram handle is remembered on the device too, so it isn't typed at every game.
+const CHIAVE_IG = 'msa-instagram';
+export const igSalvato = () => { try { return localStorage.getItem(CHIAVE_IG) ?? ''; } catch { return ''; } };
+export const salvaIg = (n: string) => { try { if (n) localStorage.setItem(CHIAVE_IG, n); else localStorage.removeItem(CHIAVE_IG); } catch { /* private mode */ } };
 
 export const MESSAGGI_ERRORE: Record<string, string> = {
   nome: 'Soprannome non valido: da 2 a 16 caratteri, niente parolacce.',
+  instagram: 'Il nome Instagram non sembra giusto: solo lettere, numeri, punti e trattini bassi.',
   punti: 'Questo punteggio non ci torna. Gioca pulito!',
   durata: 'Partita troppo corta per entrare in classifica.',
   scaduta: 'Partita troppo lunga: la classifica accetta partite fino a 6 ore.',

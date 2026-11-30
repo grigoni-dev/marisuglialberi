@@ -56,10 +56,13 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
         <p class="fine-frase" data-fine-frase></p>
         <form class="fine-form" data-fine-form>
           <label for="soprannome">Il tuo soprannome per la classifica</label>
+          <input id="soprannome" class="fine-campo" name="nome" type="text" minlength="2" maxlength="16" autocomplete="nickname" required />
+          <label for="instagram">Il tuo Instagram <span class="fine-facoltativo">(facoltativo)</span></label>
           <div class="fine-riga">
-            <input id="soprannome" name="nome" type="text" minlength="2" maxlength="16" autocomplete="nickname" required />
+            <input id="instagram" name="instagram" type="text" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@iltuonome" aria-describedby="nota-instagram" />
             <button type="submit" class="bottone fine-invia">Salva</button>
           </div>
+          <p class="fine-nota" id="nota-instagram">Ci serve solo per trovarti se vinci: non lo vede nessun altro. Senza, giochi lo stesso, ma il premio va al primo che possiamo contattare.</p>
           <p class="fine-esito" role="status" aria-live="polite" data-fine-esito></p>
         </form>
         <div class="fine-azioni">
@@ -90,7 +93,8 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
 <script>
   import { creaTequila, novitaLivello, PERSONAGGI, type Personaggio, type Stato } from '../../lib/giochi/tequila';
   import * as P from '../../lib/giochi/pixel';
-  import { iniziaPartita, inviaPunteggio, nomeSalvato, salvaNome, MESSAGGI_ERRORE } from '../../lib/giochi/client';
+  import { iniziaPartita, inviaPunteggio, nomeSalvato, salvaNome, igSalvato, salvaIg, MESSAGGI_ERRORE } from '../../lib/giochi/client';
+  import { instagramValido } from '../../lib/giochi/client-validazione';
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { entra, esci } from '../../lib/giochi/schermo-intero';
   import { effetto, fermaTema, ritmoTema, suonaTema } from '../../lib/giochi/audio';
@@ -195,6 +199,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     document.querySelector('[data-fine-esito]')!.textContent = '';
     const campo = document.querySelector<HTMLInputElement>('#soprannome')!;
     campo.value = nomeSalvato();
+    document.querySelector<HTMLInputElement>('#instagram')!.value = igSalvato() ? `@${igSalvato()}` : '';
     schermo('fine');
   }
 
@@ -207,12 +212,15 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     const esito = document.querySelector<HTMLElement>('[data-fine-esito]')!;
     if (salvato) return;
     const nome = (document.querySelector<HTMLInputElement>('#soprannome')!.value || '').trim();
+    const ig = instagramValido(document.querySelector<HTMLInputElement>('#instagram')!.value || '');
+    if (ig === false) { esito.textContent = MESSAGGI_ERRORE.instagram; return; }
     if (!gettone) { esito.textContent = MESSAGGI_ERRORE['non-attivo']; return; }
     esito.textContent = 'Salvo…';
-    const r = await inviaPunteggio({ gettone, nome, punti: finale, personaggio });
+    const r = await inviaPunteggio({ gettone, nome, punti: finale, personaggio, instagram: ig ?? '' });
     if (r.ok) {
       salvato = true;
       salvaNome(nome);
+      salvaIg(ig ?? '');
       esito.textContent = 'Salvato! Guarda dove sei in classifica.';
       document.querySelector('[data-classifica]')?.dispatchEvent(new Event('aggiorna'));
     } else esito.textContent = MESSAGGI_ERRORE[r.errore] ?? 'Non riesco a salvarlo, riprova.';
@@ -327,6 +335,9 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
   .fine-form label { font-weight: 700; }
   .fine-riga { display: flex; gap: var(--s-2); }
   .fine-riga input { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--s-3); border: 0; border-bottom: var(--filetto); border-radius: 0; background: var(--carta-2); font-size: var(--t-m); }
+  .fine-campo { width: 100%; min-height: 52px; padding: 0 var(--s-3); border: 0; border-bottom: var(--filetto); border-radius: 0; background: var(--carta-2); font-size: var(--t-m); margin-bottom: var(--s-2); }
+  .fine-facoltativo { font-weight: 400; }
+  .fine-nota { font-size: var(--t-xs); line-height: 1.4; opacity: 0.85; }
   .fine-invia { padding: 0 var(--s-4); }
   .fine-esito { font-weight: 700; font-size: var(--t-s); }
   .fine-azioni { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
