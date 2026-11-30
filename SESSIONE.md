@@ -18,7 +18,7 @@ Le Fasi 1 e 2 sono complete; il merch è una vetrina in attesa di foto e prezzi.
 2. **La prima gara dei giochi si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore si vede in /admin → Giochi → Premi. Decidere quale gadget dare.
 3. **Contenuti dal pannello**, da inserire da parte della band: le date nuove, le foto, le testimonianze, gli ospiti, i collaboratori. Dopo aver inserito date passate già salvate prima della mappa: Date → "Trova le posizioni".
 4. **Merch**: la vetrina c'è, con **foto di esempio da Unsplash** (etichetta "Foto di esempio", nomi dei fotografi in fondo alla pagina). Dal pannello vanno inseriti le foto vere, i prezzi, le descrizioni e gli artisti delle grafiche (in Collab → Grafica e disegni). Quando un articolo ha le sue foto, gli esempi spariscono da soli. Gli esempi sono scelti in base al nome dell'articolo (berretto, ricamato, t-shirt, felpa) in `src/pages/merch.astro`.
-5. **Decisione sul dominio** (per esempio `marisuglialberi.it`, circa 10-15 € l'anno): sblocca "Avvisami", le email da un indirizzo vostro e un indirizzo più bello per QR e volantini.
+5. **Dominio `marisuglialberi.it`** (comprato su Aruba il 30/11/2026, già collegato al progetto su Vercel): inserire i due record DNS su Aruba (vedi `SETUP.md` → Dominio), aspettare la verifica su Vercel, mettere `SITE_URL` = `https://marisuglialberi.it` su Vercel e fare il push. Poi: dominio su Resend (sblocca "Avvisami" e le email da un indirizzo vostro) e QR nuovi.
 6. **Statistiche**: attivare Web Analytics dal pannello di Vercel (il codice c'è già).
 7. Da completare nel kit: prese di corrente e lista dei canali; foto più grandi per la stampa.
 8. Ultima rilettura dei testi con la band: frase sotto la copertina, Aziendale, bonus track, storia del panificio, bio del kit.
@@ -54,7 +54,7 @@ Le Fasi 1 e 2 sono complete; il merch è una vetrina in attesa di foto e prezzi.
 - **A cosa serve il sito**: è una vetrina, con foto, video, chi siamo, prossime date e merch. Soprattutto serve a **trovare nuovi ingaggi**.
 - **Da dove arrivano le persone**: QR code e Instagram, quindi quasi sempre dal telefono.
 - **Materiale che c'è già**: logo (forse da aggiornare insieme), foto, video, musica e profili social. I testi si scrivono insieme.
-- **Dominio**: per ora nessuno. Il sito starà su `marisuglialberi.vercel.app`, e il dominio si potrà aggiungere più avanti.
+- **Dominio**: all'inizio nessuno, il sito stava su `marisuglialberi.vercel.app`. Dal 30/11/2026 c'è `marisuglialberi.it` (Aruba).
 
 ## Feature: priorità e stato
 

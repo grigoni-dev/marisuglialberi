@@ -4,7 +4,7 @@ import vercel from '@astrojs/vercel';
 // Static by default; only pages with live data and the API routes opt out
 // with `export const prerender = false` and run as Vercel functions.
 export default defineConfig({
-  site: 'https://marisuglialberi.vercel.app',
+  site: 'https://marisuglialberi.it',
   adapter: vercel(),
   env: {
     schema: {

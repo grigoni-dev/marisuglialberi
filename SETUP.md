@@ -59,14 +59,31 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 1. Sul computer: `vercel login` con la Gmail del progetto. Lo stesso account si usa su vercel.com.
 2. vercel.com → *Add New → Project* → *Import Git Repository*. Si collega GitHub e si sceglie `grigoni-dev/marisuglialberi`. Il repository è pubblico apposta: con il piano gratuito, un repository privato si pubblica solo se i commit sono del proprietario dell'account Vercel.
 3. Vercel riconosce Astro da solo. Prima di *Deploy*, apri **Environment Variables** e inserisci (con i valori di **prod**):
-   - `SITE_URL` = `https://marisuglialberi.vercel.app`
+   - `SITE_URL` = `https://marisuglialberi.it`
    - `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
    - `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_NOTIFICHE`
    - `RATE_LIMIT_SALT` = una stringa casuale lunga (per esempio da `openssl rand -hex 24`)
-4. *Deploy*. Il nome del progetto su Vercel è `marisuglialberi`, così l'indirizzo diventa `marisuglialberi.vercel.app`.
+4. *Deploy*. Il nome del progetto su Vercel è `marisuglialberi`, così l'indirizzo tecnico è `marisuglialberi.vercel.app` (quello pubblico è il dominio, vedi sotto).
 5. Da qui in poi **ogni push su `main` pubblica il sito**.
 
 Le funzioni del sito girano a Dublino (`regions: ["dub1"]` in `vercel.json`), vicino al database in Irlanda.
+
+## Dominio (marisuglialberi.it)
+
+Il dominio è registrato su **Aruba** (rinnovo annuale da lì) e punta al sito su Vercel. I DNS restano su Aruba, così lì si possono aggiungere anche i record per le email (Resend).
+
+**Su Vercel** (già fatto il 30/11/2026): progetto `marisuglialberi` → *Settings → Domains*, con `marisuglialberi.it` come indirizzo principale e `www.marisuglialberi.it` che rimanda lì (308).
+
+**Su Aruba**: area clienti → *Gestione domini* → `marisuglialberi.it` → **Gestione DNS** (a volte *Pannello DNS*). Si cancellano gli eventuali record A e CNAME già presenti su `@` e `www` (quelli della pagina di parcheggio di Aruba) e si inseriscono:
+
+| Tipo | Nome | Valore |
+|---|---|---|
+| A | `@` (vuoto, il dominio nudo) | `216.198.79.1` |
+| CNAME | `www` | `b6c3927e35f86aef.vercel-dns-017.com.` |
+
+I valori esatti si rileggono sempre con `vercel domains verify marisuglialberi.it` e `vercel domains verify www.marisuglialberi.it` (sezione `records`), o in Vercel → *Settings → Domains*.
+
+Dopo qualche minuto (al massimo qualche ora) Vercel verifica i record e crea da solo il certificato HTTPS. `marisuglialberi.vercel.app` continua a funzionare, quindi i QR già stampati non si rompono.
 
 ## Kit per chi organizza
 

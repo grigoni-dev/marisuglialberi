@@ -56,7 +56,7 @@ Tutte le 19 feature sono in programma. L'ordine e lo stato sono in `SESSIONE.md`
 **Fase 3:** "Stasera" (richieste delle canzoni dal pubblico con classifica dal vivo), mancia via PayPal, albo d'oro degli ospiti sul palco, mappa delle osterie, "avvisami quando suonate vicino a me".
 
 Vincoli:
-- Si parte con Vercel Hobby, senza dominio: `marisuglialberi.vercel.app`.
+- Vercel Hobby, con il dominio `marisuglialberi.it` (registrato su Aruba). Resta valido anche `marisuglialberi.vercel.app`.
 - Il repository è pubblico: niente dati personali né note interne nei file versionati.
 - Il sito deve funzionare anche se un servizio non è ancora configurato.
 - Ancora da decidere: il servizio email per le notifiche del booking.
