@@ -43,7 +43,11 @@ import Logo from '../../components/Logo.astro';
         <button type="button" role="tab" id="t-richieste" aria-controls="p-richieste" aria-selected="false" data-scheda="richieste">
           Richieste <span class="badge" data-badge hidden></span>
         </button>
+        <button type="button" role="tab" id="t-canzoni" aria-controls="p-canzoni" aria-selected="false" data-scheda="canzoni">
+          Canzoni <span class="badge" data-badge-canzoni hidden></span>
+        </button>
         <button type="button" role="tab" id="t-foto" aria-controls="p-foto" aria-selected="false" data-scheda="foto">Foto</button>
+        <button type="button" role="tab" id="t-video" aria-controls="p-video" aria-selected="false" data-scheda="video">Video</button>
         <button type="button" role="tab" id="t-frasi" aria-controls="p-frasi" aria-selected="false" data-scheda="frasi">Frasi</button>
         <button type="button" role="tab" id="t-testimonianze" aria-controls="p-testimonianze" aria-selected="false" data-scheda="testimonianze">Testimonianze</button>
         <button type="button" role="tab" id="t-ospiti" aria-controls="p-ospiti" aria-selected="false" data-scheda="ospiti">Ospiti</button>
@@ -125,6 +129,39 @@ import Logo from '../../components/Logo.astro';
         </form>
         <h2 class="spazio">Nella galleria <span class="facoltativo" data-conta-foto></span></h2>
         <ol class="griglia-foto" data-lista-foto></ol>
+      </div>
+
+      <!-- Videos (Instagram or YouTube) for section B4 of the home -->
+      <div role="tabpanel" id="p-video" aria-labelledby="t-video" data-pannello="video" hidden>
+        <div class="adm-griglia">
+          <form class="adm-form" data-form-video novalidate>
+            <h2 data-video-form-titolo>Nuovo video</h2>
+            <input type="hidden" name="id" />
+            <div class="campo">
+              <label for="v-url">Link del video</label>
+              <input id="v-url" name="url" type="url" required placeholder="https://www.instagram.com/reel/… oppure https://www.youtube.com/watch?v=…" />
+              <p class="facoltativo">Un post o un reel di Instagram, o un video di YouTube. Il video resta lì: sul sito si carica solo quando qualcuno preme Guarda.</p>
+            </div>
+            <div class="campo">
+              <label for="v-titolo">Titolo</label>
+              <input id="v-titolo" name="titolo" type="text" required maxlength="120" placeholder="Dal vivo all'osteria" />
+            </div>
+            <div class="campo">
+              <label for="v-ordine">Ordine <span class="facoltativo">(i numeri più bassi vengono prima)</span></label>
+              <input id="v-ordine" name="ordine" type="number" value="0" />
+            </div>
+            <label class="spunta"><input type="checkbox" name="in_evidenza" /> <span>In evidenza (quello grande; gli altri vanno nella lista sotto)</span></label>
+            <label class="spunta"><input type="checkbox" name="pubblicato" checked /> <span>Mostra sul sito</span></label>
+            <div class="azioni">
+              <button class="bottone" type="submit" data-video-salva>Salva il video</button>
+              <button class="secondario" type="button" data-video-annulla hidden>Annulla</button>
+            </div>
+          </form>
+          <div>
+            <h2>Video sul sito</h2>
+            <ol class="lista" data-lista-video></ol>
+          </div>
+        </div>
       </div>
 
       <!-- Famous lines -->
@@ -342,15 +379,48 @@ import Logo from '../../components/Logo.astro';
         </div>
       </div>
 
-      <!-- Games: moderate the leaderboards -->
+      <!-- Games: the race, its winners and the leaderboards -->
       <div role="tabpanel" id="p-giochi" aria-labelledby="t-giochi" data-pannello="giochi" hidden>
-        <h2>Premi</h2>
-        <p class="facoltativo">La gara va da un live pubblico al successivo. Chi è primo quando inizia il live vince un gadget e lo ritira lì.</p>
-        <dl class="vincitori" data-vincitori></dl>
+        <div class="adm-griglia">
+          <div>
+            <h2>La gara</h2>
+            <p class="facoltativo">Vale un solo gioco. La gara va da un live pubblico al successivo: chi è primo quando inizia il live vince un gadget e lo ritira lì. Gli altri giochi hanno solo la classifica "di sempre".</p>
+            <fieldset class="gara-gioco">
+              <legend>Gioco della gara</legend>
+              <div class="azioni" data-gara-giochi>
+                <button type="button" class="secondario" data-gara-gioco="tequila">3 tequila</button>
+                <button type="button" class="secondario" data-gara-gioco="ritardo">In ritardo</button>
+                <button type="button" class="secondario" data-gara-gioco="caddy">In Caddy</button>
+              </div>
+              <p class="facoltativo">Se cambi gioco, la gara riparte da zero adesso.</p>
+            </fieldset>
+            <p class="gara-stato" data-gara-stato></p>
+            <div class="azioni">
+              <button type="button" class="secondario pericolo" data-gara-azzera>Azzera la gara in corso</button>
+            </div>
+            <h2 class="spazio">Classifica della gara in corso</h2>
+            <ol class="classifica-adm" data-gara-classifica></ol>
+          </div>
+          <div>
+            <h2>Vincitori e premi</h2>
+            <ol class="lista" data-vincitori></ol>
+          </div>
+        </div>
+
         <h2 class="spazio">Ultime partite</h2>
         <p class="facoltativo">Qui si tolgono i soprannomi offensivi o i punteggi sospetti.</p>
         <div class="azioni"><button type="button" class="secondario" data-giochi-filtro="tequila">3 tequila</button><button type="button" class="secondario" data-giochi-filtro="ritardo">In ritardo</button><button type="button" class="secondario" data-giochi-filtro="caddy">In Caddy</button></div>
         <ol class="lista" data-lista-punteggi></ol>
+        <div class="azioni cancella-tutto">
+          <button type="button" class="secondario pericolo" data-punteggi-cancella>Cancella tutti i punteggi di questo gioco</button>
+        </div>
+      </div>
+
+      <!-- Songs people asked for ("Chiedicela") -->
+      <div role="tabpanel" id="p-canzoni" aria-labelledby="t-canzoni" data-pannello="canzoni" hidden>
+        <h2>Canzoni richieste</h2>
+        <p class="facoltativo">Quelle che il pubblico ha cercato in "Fate anche…?" e non c'erano in scaletta. Le più chieste stanno in cima. Si salva solo il testo cercato, nessun dato di chi la chiede.</p>
+        <ol class="lista" data-lista-canzoni></ol>
       </div>
 
       <!-- Booking requests -->
@@ -366,6 +436,7 @@ import Logo from '../../components/Logo.astro';
   import { createClient, type SupabaseClient } from '@supabase/supabase-js';
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { TIPI } from '../../lib/richiesta';
+  import { NOME_FONTE, embed } from '../../lib/video';
 
   type Concerto = {
     id: string; data: string; ora: string | null; citta: string; locale: string | null;
@@ -426,7 +497,7 @@ import Logo from '../../components/Logo.astro';
         return vista('login');
       }
       vista('pannello');
-      await Promise.all([caricaDate(), caricaRichieste(), caricaFoto(), caricaFrasi(), caricaTestimonianze(), caricaOspiti(), caricaCollab(), caricaMerch(), caricaPunteggi()]);
+      await Promise.all([caricaDate(), caricaRichieste(), caricaFoto(), caricaFrasi(), caricaTestimonianze(), caricaOspiti(), caricaCollab(), caricaMerch(), caricaPunteggi(), caricaCanzoni(), caricaVideo()]);
     };
 
     $('[data-login]').addEventListener('submit', async (e) => {
@@ -1165,24 +1236,145 @@ import Logo from '../../components/Logo.astro';
       if (nuovo) apriArticolo(nuovo);
     });
 
+    // ---------- Videos ----------
+    type VideoRiga = { id: string; url: string; titolo: string; in_evidenza: boolean; pubblicato: boolean; ordine: number };
+    const formVideo = $<HTMLFormElement>('[data-form-video]');
+    let video: VideoRiga[] = [];
+    const campoVideo = (n: string) => formVideo.elements.namedItem(n) as HTMLInputElement;
+    const svuotaVideo = () => {
+      formVideo.reset();
+      campoVideo('id').value = '';
+      campoVideo('ordine').value = '0';
+      $('[data-video-form-titolo]').textContent = 'Nuovo video';
+      $('[data-video-salva]').textContent = 'Salva il video';
+      $('[data-video-annulla]').hidden = true;
+    };
+    $('[data-video-annulla]').addEventListener('click', svuotaVideo);
+
+    async function caricaVideo() {
+      const { data, error } = await sb.from('video').select('id,url,titolo,in_evidenza,pubblicato,ordine').order('in_evidenza', { ascending: false }).order('ordine').order('created_at', { ascending: false });
+      if (error) return msg(`Non riesco a leggere i video: ${error.message}. È stata eseguita la migrazione 0015?`, true);
+      video = data as VideoRiga[];
+      $('[data-lista-video]').innerHTML = video.map((v) => {
+        const e = embed(v.url);
+        return `
+        <li class="voce${v.pubblicato ? '' : ' nascosta'}">
+          <div>
+            <strong>${esc(v.titolo)}</strong>
+            <span>${e ? esc(NOME_FONTE[e.fonte]) : 'Link non riconosciuto'} · ordine ${v.ordine} · <a href="${esc(v.url)}" target="_blank" rel="noopener">apri</a></span>
+            <span class="etichette">${v.in_evidenza ? '<em>In evidenza</em>' : ''}${v.pubblicato ? '' : '<em>Non sul sito</em>'}</span>
+          </div>
+          <div class="voce-azioni">
+            ${v.in_evidenza ? '' : `<button type="button" class="secondario" data-video-evidenza="${v.id}">Metti in evidenza</button>`}
+            <button type="button" class="secondario" data-video-modifica="${v.id}">Modifica</button>
+            <button type="button" class="secondario pericolo" data-video-elimina="${v.id}">Elimina</button>
+          </div>
+        </li>`;
+      }).join('') || '<li class="vuota">Nessun video. Finché non ce n\'è uno, in home resta "Il video arriva presto".</li>';
+    }
+
+    /** Only one featured video: clear the current one first (the database allows just one). */
+    async function mettiInEvidenza(id: string) {
+      const via = await sb.from('video').update({ in_evidenza: false }).eq('in_evidenza', true).neq('id', id);
+      if (via.error) return via.error;
+      return (await sb.from('video').update({ in_evidenza: true }).eq('id', id)).error;
+    }
+
+    formVideo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = campoVideo('url').value.trim();
+      const titolo = campoVideo('titolo').value.trim();
+      if (!embed(url)) return msg('Il link deve essere un post o un reel di Instagram, o un video di YouTube (inizia con https://).', true);
+      if (titolo.length < 2) return msg('Manca il titolo.', true);
+      const id = campoVideo('id').value;
+      const evidenza = campoVideo('in_evidenza').checked;
+      const riga = { url, titolo, ordine: Number(campoVideo('ordine').value) || 0, pubblicato: campoVideo('pubblicato').checked };
+      const r = id
+        ? await sb.from('video').update(riga).eq('id', id).select('id').single()
+        : await sb.from('video').insert({ ...riga, in_evidenza: false }).select('id').single();
+      if (r.error) return msg(`Non riesco a salvare il video: ${r.error.message}`, true);
+      if (evidenza) {
+        const err = await mettiInEvidenza(r.data.id);
+        if (err) return msg(`Video salvato, ma non riesco a metterlo in evidenza: ${err.message}`, true);
+      } else if (id) {
+        await sb.from('video').update({ in_evidenza: false }).eq('id', id);
+      }
+      msg(id ? 'Video salvato. Sul sito compare subito.' : 'Video aggiunto. Sul sito compare subito.');
+      svuotaVideo();
+      caricaVideo();
+    });
+
+    document.addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-video-evidenza],[data-video-modifica],[data-video-elimina]');
+      if (!b) return;
+      const v = video.find((x) => x.id === (b.dataset.videoEvidenza ?? b.dataset.videoModifica ?? b.dataset.videoElimina));
+      if (!v) return;
+      if (b.dataset.videoEvidenza) {
+        const err = await mettiInEvidenza(v.id);
+        if (err) return msg(`Non riesco a metterlo in evidenza: ${err.message}`, true);
+        msg(`«${v.titolo}» ora è in evidenza.`);
+        caricaVideo();
+      } else if (b.dataset.videoModifica) {
+        campoVideo('id').value = v.id;
+        campoVideo('url').value = v.url;
+        campoVideo('titolo').value = v.titolo;
+        campoVideo('ordine').value = String(v.ordine);
+        campoVideo('in_evidenza').checked = v.in_evidenza;
+        campoVideo('pubblicato').checked = v.pubblicato;
+        $('[data-video-form-titolo]').textContent = 'Modifica il video';
+        $('[data-video-salva]').textContent = 'Salva le modifiche';
+        $('[data-video-annulla]').hidden = false;
+        formVideo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        if (!confirm(`Togliere «${v.titolo}» dal sito? Il video resta su Instagram o YouTube.`)) return;
+        const { error } = await sb.from('video').delete().eq('id', v.id);
+        if (error) return msg(`Non riesco a toglierlo: ${error.message}`, true);
+        msg('Video tolto dal sito.');
+        caricaVideo();
+      }
+    });
+
     // ---------- Games ----------
-    let giocoScelto = 'tequila';
+    type Gioco = 'tequila' | 'ritardo' | 'caddy';
+    const NOMI_GIOCHI: Record<Gioco, string> = { tequila: '3 tequila sul palco', ritardo: 'Arrivo comunque in ritardo', caddy: 'In Caddy fino in Toscana' };
+    let giocoScelto: Gioco = 'tequila';
+    let giocoGara: Gioco = 'tequila';
     type Punteggio = { id: string; nome: string; punti: number; personaggio: string | null; durata_s: number; created_at: string };
+    type Gara = { gara: string; inizio: string | null; fine: string | null; gioco: Gioco; live_data: string | null; live_citta: string | null; live_locale: string | null };
+    type Vincitore = { concerto_id: string; live_data: string; live_citta: string; live_locale: string | null; gioco: Gioco; nome: string | null; punti: number | null; consegnato: boolean };
+    const quandoOra = (iso: string) => new Date(iso).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+    async function caricaGara() {
+      const { data, error } = await sb.rpc('gare');
+      if (error) return msg(`Non riesco a leggere la gara: ${error.message}. È stata eseguita la migrazione 0014?`, true);
+      const g = (data as Gara[]).find((x) => x.gara === 'corrente');
+      if (!g) return;
+      giocoGara = g.gioco;
+      document.querySelectorAll<HTMLButtonElement>('[data-gara-gioco]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.garaGioco === giocoGara)));
+      const dal = g.inizio ? `dal ${quandoOra(g.inizio)}` : 'da sempre';
+      const al = g.live_data ? `fino all'inizio del live di ${giorno(g.live_data)} a ${g.live_citta}` : 'fino al prossimo live (nessuna data pubblica in programma)';
+      $('[data-gara-stato]').innerHTML = `<strong>${esc(NOMI_GIOCHI[giocoGara])}</strong>, ${esc(dal)}, ${esc(al)}.`;
+      const cl = await sb.rpc('classifica', { p_gioco: giocoGara, p_periodo: 'gara' }).order('punti', { ascending: false }).order('quando', { ascending: true });
+      const righe = (cl.data as { nome: string; punti: number }[] | null) ?? [];
+      $('[data-gara-classifica]').innerHTML = righe.map((r, i) => `<li><span class="pos">${i + 1}</span><span class="chi">${esc(r.nome)}</span><span class="quanti">${r.punti.toLocaleString('it-IT')}</span></li>`).join('')
+        || '<li class="vuota">Nessuna partita ancora in questa gara.</li>';
+    }
+
     async function caricaVincitori() {
-      const giochi = [['tequila', '3 tequila sul palco'], ['ritardo', 'Arrivo comunque in ritardo'], ['caddy', 'In Caddy fino in Toscana']] as const;
-      const righe = await Promise.all(giochi.map(async ([g, nome]) => {
-        const [gara, prec] = await Promise.all([
-          sb.rpc('classifica', { p_gioco: g, p_periodo: 'gara' }).order('punti', { ascending: false }).limit(1),
-          sb.rpc('classifica', { p_gioco: g, p_periodo: 'precedente' }).order('punti', { ascending: false }).limit(1),
-        ]);
-        const ora = (gara.data as { nome: string; punti: number }[] | null)?.[0];
-        const ultimo = (prec.data as { nome: string; punti: number }[] | null)?.[0];
-        return `<div><dt>${esc(nome)}</dt><dd>Gara in corso: ${ora ? `<strong>${esc(ora.nome)}</strong> (${ora.punti})` : 'nessuno'} · Ultima gara vinta da: ${ultimo ? `<strong>${esc(ultimo.nome)}</strong> (${ultimo.punti})` : '—'}</dd></div>`;
-      }));
-      $('[data-vincitori]').innerHTML = righe.join('');
+      const { data, error } = await sb.rpc('vincitori');
+      if (error) return msg(`Non riesco a leggere i vincitori: ${error.message}`, true);
+      $('[data-vincitori]').innerHTML = (data as Vincitore[]).map((v) => `
+        <li class="voce">
+          <div>
+            <strong>${v.nome ? `${esc(v.nome)} · ${v.punti!.toLocaleString('it-IT')}` : 'Nessun vincitore'}</strong>
+            <span>Live di ${esc(giorno(v.live_data))}, ${esc(v.live_locale ? `${v.live_locale}, ${v.live_citta}` : v.live_citta)} · ${esc(NOMI_GIOCHI[v.gioco])}</span>
+          </div>
+          ${v.nome ? `<label class="spunta"><input type="checkbox" data-premio="${v.concerto_id}" ${v.consegnato ? 'checked' : ''} /> <span>Premio consegnato</span></label>` : ''}
+        </li>`).join('') || '<li class="vuota">Nessuna gara chiusa finora.</li>';
     }
 
     async function caricaPunteggi() {
+      caricaGara();
       caricaVincitori();
       const { data, error } = await sb.from('punteggi').select('id,nome,punti,personaggio,durata_s,created_at').eq('gioco', giocoScelto).order('created_at', { ascending: false }).limit(60);
       if (error) return msg(`Non riesco a leggere i punteggi: ${error.message}`, true);
@@ -1195,8 +1387,28 @@ import Logo from '../../components/Logo.astro';
           <div class="voce-azioni"><button type="button" class="secondario pericolo" data-punteggio-elimina="${p.id}">Togli</button></div>
         </li>`).join('') || '<li class="vuota">Nessuna partita salvata.</li>';
       document.querySelectorAll<HTMLButtonElement>('[data-giochi-filtro]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.giochiFiltro === giocoScelto)));
+      $('[data-punteggi-cancella]').textContent = `Cancella tutti i punteggi di «${NOMI_GIOCHI[giocoScelto]}»`;
     }
-    document.querySelectorAll<HTMLButtonElement>('[data-giochi-filtro]').forEach((b) => b.addEventListener('click', () => { giocoScelto = b.dataset.giochiFiltro!; caricaPunteggi(); }));
+
+    /** A new row in gara_ripartenze restarts the race from now. */
+    async function riparti(gioco: Gioco, motivo: 'cambio' | 'azzeramento') {
+      const { error } = await sb.from('gara_ripartenze').insert({ gioco, motivo });
+      if (error) return msg(`Non riesco a farla ripartire: ${error.message}`, true);
+      msg(motivo === 'cambio' ? `Ora la gara è su «${NOMI_GIOCHI[gioco]}» e riparte da zero.` : 'Gara azzerata: si riparte da zero.');
+      caricaPunteggi();
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-gara-gioco]').forEach((b) => b.addEventListener('click', () => {
+      const g = b.dataset.garaGioco as Gioco;
+      if (g === giocoGara) return;
+      if (!confirm(`La gara passa a «${NOMI_GIOCHI[g]}» e riparte da zero adesso. La classifica in corso di «${NOMI_GIOCHI[giocoGara]}» non vale più per il premio (i punteggi restano in "di sempre"). Continuare?`)) return;
+      riparti(g, 'cambio');
+    }));
+    $('[data-gara-azzera]').addEventListener('click', () => {
+      if (!confirm(`Azzerare la gara di «${NOMI_GIOCHI[giocoGara]}»? Riparte da zero adesso; i punteggi restano nella classifica "di sempre".`)) return;
+      riparti(giocoGara, 'azzeramento');
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-giochi-filtro]').forEach((b) => b.addEventListener('click', () => { giocoScelto = b.dataset.giochiFiltro as Gioco; caricaPunteggi(); }));
     document.addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-punteggio-elimina]');
       if (!b || !confirm('Togliere questa partita dalla classifica?')) return;
@@ -1204,6 +1416,60 @@ import Logo from '../../components/Logo.astro';
       if (error) return msg(`Non riesco a toglierla: ${error.message}`, true);
       msg('Tolta dalla classifica.');
       caricaPunteggi();
+    });
+    $('[data-punteggi-cancella]').addEventListener('click', async () => {
+      const nome = NOMI_GIOCHI[giocoScelto];
+      if (!confirm(`Cancellare TUTTI i punteggi di «${nome}», anche dalla classifica "di sempre"? Non si torna indietro.`)) return;
+      if (prompt('Per confermare scrivi CANCELLA') !== 'CANCELLA') return msg('Non ho cancellato nulla.');
+      const { error } = await sb.from('punteggi').delete().eq('gioco', giocoScelto);
+      if (error) return msg(`Non riesco a cancellarli: ${error.message}`, true);
+      msg(`Punteggi di «${nome}» cancellati.`);
+      caricaPunteggi();
+    });
+    document.addEventListener('change', async (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLInputElement>('[data-premio]');
+      if (!c) return;
+      const { error } = await sb.from('premi').upsert({ concerto_id: c.dataset.premio!, consegnato: c.checked, updated_at: new Date().toISOString() });
+      if (error) { c.checked = !c.checked; return msg(`Non riesco a salvarlo: ${error.message}`, true); }
+      msg(c.checked ? 'Premio segnato come consegnato.' : 'Premio segnato come da consegnare.');
+    });
+
+    // ---------- Songs people asked for ----------
+    type Canzone = { id: string; testo: string; created_at: string };
+    const chiaveCanzone = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    let gruppiCanzoni: { testo: string; ids: string[]; ultima: string }[] = [];
+    async function caricaCanzoni() {
+      const { data, error } = await sb.from('canzoni_richieste').select('id,testo,created_at').order('created_at', { ascending: false }).limit(1000);
+      if (error) return msg(`Non riesco a leggere le canzoni richieste: ${error.message}. È stata eseguita la migrazione 0014?`, true);
+      const gruppi = new Map<string, { testo: string; ids: string[]; ultima: string }>();
+      for (const c of data as Canzone[]) {
+        const k = chiaveCanzone(c.testo);
+        const g = gruppi.get(k);
+        if (g) g.ids.push(c.id);
+        else gruppi.set(k, { testo: c.testo, ids: [c.id], ultima: c.created_at });
+      }
+      gruppiCanzoni = [...gruppi.values()].sort((x, y) => y.ids.length - x.ids.length || y.ultima.localeCompare(x.ultima));
+      $('[data-lista-canzoni]').innerHTML = gruppiCanzoni.map((g, i) => `
+        <li class="voce">
+          <div>
+            <strong>${esc(g.testo)}</strong>
+            <span>${g.ids.length === 1 ? 'Chiesta 1 volta' : `Chiesta ${g.ids.length} volte`} · l'ultima ${esc(new Date(g.ultima).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}</span>
+          </div>
+          <div class="voce-azioni"><button type="button" class="secondario pericolo" data-canzone-togli="${i}">Togli</button></div>
+        </li>`).join('') || '<li class="vuota">Nessuna canzone richiesta, per ora.</li>';
+      const badge = $('[data-badge-canzoni]');
+      badge.textContent = String(gruppiCanzoni.length);
+      badge.hidden = gruppiCanzoni.length === 0;
+    }
+    document.addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-canzone-togli]');
+      if (!b) return;
+      const g = gruppiCanzoni[Number(b.dataset.canzoneTogli)];
+      if (!g || !confirm(`Togliere «${g.testo}» dalla lista?`)) return;
+      const { error } = await sb.from('canzoni_richieste').delete().in('id', g.ids);
+      if (error) return msg(`Non riesco a toglierla: ${error.message}`, true);
+      msg('Tolta dalla lista.');
+      caricaCanzoni();
     });
 
     entra();
@@ -1320,9 +1586,18 @@ import Logo from '../../components/Logo.astro';
   .richieste :global(dl div) { display: grid; grid-template-columns: 6rem 1fr; gap: var(--s-3); }
   .richieste :global(dt) { font-weight: 700; }
   .carica { max-width: 560px; }
-  .vincitori { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
-  .vincitori :global(div) { padding: var(--s-3); background: var(--carta-2); }
-  .vincitori :global(dt) { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; }
+  .gara-gioco { border: 0; padding: 0; margin: var(--s-4) 0; display: grid; gap: var(--s-2); }
+  .gara-gioco legend { font-weight: 700; margin-bottom: var(--s-2); }
+  [aria-pressed='true'].secondario { background: var(--ink); color: var(--carta); }
+  .gara-stato { margin-bottom: var(--s-3); }
+  .classifica-adm { list-style: none; padding: 0; border-top: var(--filetto); max-height: 28rem; overflow-y: auto; }
+  .classifica-adm :global(li) { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: var(--s-3); padding: var(--s-2); border-bottom: 1px solid var(--ink); }
+  .classifica-adm :global(.pos) { font-family: var(--f-display); font-weight: 900; }
+  .classifica-adm :global(li:first-child .pos) { color: var(--rosso); }
+  .classifica-adm :global(.chi) { font-weight: 700; overflow-wrap: anywhere; }
+  .classifica-adm :global(.quanti) { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .classifica-adm :global(.vuota) { display: block; color: var(--ink-2); }
+  .cancella-tutto { margin-top: var(--s-4); }
   .merch-foto { display: grid; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: var(--filetto); }
   .merch-foto h3 { font-size: var(--t-m); }
   .carica input[type='file'] { padding: var(--s-3); }

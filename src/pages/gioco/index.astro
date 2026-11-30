@@ -1,5 +1,5 @@
 ---
-// The games: pick one, see who's on top this week.
+// The games: pick one, see who's on top. Only one game counts for the race (chosen in the panel).
 import Base from '../../layouts/Base.astro';
 import Barra from '../../components/Barra.astro';
 import Piede from '../../components/Piede.astro';
@@ -14,19 +14,20 @@ const giochi = [
 
 <Base
   title="Gioca · Mari sugli alberi"
-  description="Tre giochi arcade di Mari sugli alberi. La gara va da un live all'altro: chi è primo vince un gadget del merch."
+  description="Tre giochi arcade di Mari sugli alberi. Uno vale per la gara, da un live all'altro: chi è primo vince un gadget del merch."
 >
   <Barra />
   <main id="contenuto" class="wrap giochi">
     <header class="giochi-testa">
       <h1>Sfida la band</h1>
-      <p class="attacco">Tre giochi, una gara da un live all'altro. Chi è primo quando si chiude vince un gadget del merch e lo ritira al live.</p>
+      <p class="attacco">Tre giochi, una sola gara da un live all'altro, su un gioco alla volta. Chi è primo quando si chiude vince un gadget del merch e lo ritira al live.</p>
       <p class="chiusura-gara" data-chiusura-gara></p>
     </header>
 
     <ul class="elenco">
       {giochi.map((g) => (
-        <li class="gioco-scheda">
+        <li class="gioco-scheda" data-scheda-gioco={g.id}>
+          <p class="in-gara" hidden>Vale per la gara</p>
           <a href={g.href} class="gioco-link">
             <canvas class="gioco-sprite" data-sprite={g.sprite} aria-hidden="true"></canvas>
             <span class="gioco-testo">
@@ -36,7 +37,7 @@ const giochi = [
             </span>
           </a>
           <div class="podio">
-            <h2 class="podio-titolo">I primi tre della gara</h2>
+            <h2 class="podio-titolo" data-podio-titolo>I primi tre di sempre</h2>
             <ol class="podio-lista" data-podio={g.id}><li class="vuota">Carico…</li></ol>
           </div>
         </li>
@@ -49,16 +50,25 @@ const giochi = [
 <script>
   import * as P from '../../lib/giochi/pixel';
   import { classifica, disegnaClassifica, gare, nomeSalvato, testoChiusura, type Gioco } from '../../lib/giochi/client';
-  gare().then(({ corrente }) => (document.querySelector('[data-chiusura-gara]')!.textContent = testoChiusura(corrente)));
+  // The race game goes first, with its podium; the others show their all-time top three.
+  gare().then(({ corrente }) => {
+    document.querySelector('[data-chiusura-gara]')!.textContent = testoChiusura(corrente);
+    document.querySelectorAll<HTMLElement>('[data-scheda-gioco]').forEach(async (li) => {
+      const gioco = li.dataset.schedaGioco as Gioco;
+      const inGara = !corrente || corrente.gioco === gioco;
+      li.classList.toggle('gara', inGara && !!corrente);
+      li.querySelector<HTMLElement>('.in-gara')!.hidden = !(inGara && corrente);
+      li.querySelector('[data-podio-titolo]')!.textContent = inGara ? 'I primi tre della gara' : 'I primi tre di sempre';
+      const ol = li.querySelector<HTMLElement>('[data-podio]')!;
+      disegnaClassifica(ol, await classifica(gioco, inGara ? 'gara' : 'sempre', 3), 'punti', nomeSalvato());
+    });
+  });
 
   const SPRITE: Record<string, string[]> = { coraz: P.CORAZ, 'giova-corsa': P.GIOVA_CORSA[0], caddy: P.CADDY };
   document.querySelectorAll<HTMLCanvasElement>('[data-sprite]').forEach((c) => {
     const s = P.sprite(SPRITE[c.dataset.sprite!]);
     c.width = s.w; c.height = s.h;
     c.getContext('2d')!.drawImage(s.tela, 0, 0);
-  });
-  document.querySelectorAll<HTMLElement>('[data-podio]').forEach(async (ol) => {
-    disegnaClassifica(ol, await classifica(ol.dataset.podio as Gioco, 'gara', 3), 'punti', nomeSalvato());
   });
 </script>
 
@@ -72,6 +82,19 @@ const giochi = [
   .elenco { list-style: none; padding: 0; display: grid; gap: var(--s-7); }
   @media (min-width: 900px) { .elenco { grid-template-columns: 1fr 1fr; } }
   .gioco-scheda { display: grid; gap: var(--s-4); align-content: start; }
+  .gioco-scheda.gara { order: -1; }
+  .gioco-scheda.gara .gioco-link { border-color: var(--rosso); box-shadow: 6px 6px 0 var(--rosso); }
+  .in-gara {
+    justify-self: start;
+    padding: var(--s-1) var(--s-3);
+    background: var(--rosso);
+    color: var(--carta);
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: var(--t-s);
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+  }
   .gioco-link {
     display: grid;
     grid-template-columns: 88px 1fr;

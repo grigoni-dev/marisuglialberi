@@ -20,11 +20,27 @@ export const scheda = {
   ],
   spazio: 'Circa 3 × 2 metri.',
   montaggio: 'Circa 1 ora e 30 minuti per il montaggio e il soundcheck.',
-  durata: 'Due formule: 1 ora e 30 minuti, oppure 2 ore.',
-  extra: 'Su richiesta: il DJ set di Chambers dopo il concerto e lo spettacolo a tema.',
-  daConcordare: 'Prese di corrente e lista dei canali per l\'impianto del locale: ve le mandiamo noi quando prendiamo accordi.',
+  durata: '1, 2 ore? Quello che serve.',
+  extra: 'Su richiesta: il DJ set di Chambers (o di uno dei collaboratori) dopo il concerto e lo spettacolo a tema.',
+  daConcordare: 'Prese di corrente per l\'impianto del locale: ve le diciamo noi quando prendiamo accordi.',
   prezzo: 'Su preventivo: dipende da data, luogo, durata e impianto.',
 };
+
+/** Channel list and monitors, from the band's rider (rev. 2, 29/11/2024). */
+export const canali = [
+  { cosa: 'Cassa', mic: 'AKG D112 / Shure Beta 52' },
+  { cosa: 'Rullante', mic: 'Shure SM57' },
+  { cosa: 'Hi-hat', mic: 'AKG P170 / Shure PG81' },
+  { cosa: 'Overhead', mic: 'sE Electronics sE8' },
+  { cosa: 'Chitarra acustica (Giova)', mic: 'D.I. oppure ingresso diretto' },
+  { cosa: 'Chitarra acustica (Celi)', mic: 'D.I. oppure ingresso diretto' },
+  { cosa: 'Voce 1 (Giova)', mic: 'Shure SM58 Beta' },
+  { cosa: 'Voce 2 (Celi)', mic: 'Shure SM58' },
+  { cosa: 'Voce 3 (Coraz)', mic: 'Shure SM58' },
+  { cosa: 'Voce 4 (ospite)', mic: 'Shure SM58 o simile' },
+];
+export const monitor = ['2 frontali, in ear', '1 per la batteria, in ear'];
+export const notaMonitor = 'In ear e bodypack sono nostri.';
 
 export const fotoKit = [
   { file: 'mari-sugli-alberi-1-muro-rosso.jpg', alt: 'La band davanti a un muro rosso' },

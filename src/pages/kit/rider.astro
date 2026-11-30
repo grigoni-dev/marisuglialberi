@@ -1,8 +1,9 @@
 ---
-// Technical rider, laid out as one A4 page. Also printed to public/kit/rider-tecnico.pdf.
+// Technical rider, laid out as one A4 page on white (it gets printed, often in black and white).
+// Also printed to public/kit/rider-tecnico.pdf.
 import Base from '../../layouts/Base.astro';
 import Logo from '../../components/Logo.astro';
-import { scheda } from '../../lib/kit';
+import { canali, monitor, notaMonitor, scheda } from '../../lib/kit';
 ---
 
 <Base title="Rider tecnico · Mari sugli alberi" description="La scheda tecnica di Mari sugli alberi per chi organizza.">
@@ -23,6 +24,8 @@ import { scheda } from '../../lib/kit';
       <div><dt>Montaggio</dt><dd>{scheda.montaggio}</dd></div>
       <div><dt>Durata</dt><dd>{scheda.durata}</dd></div>
       <div><dt>Extra</dt><dd>{scheda.extra}</dd></div>
+      <div><dt>Canali</dt><dd><ol class="canali">{canali.map((c) => <li><span>{c.cosa}</span><span>{c.mic}</span></li>)}</ol></dd></div>
+      <div><dt>Monitor</dt><dd><ul>{monitor.map((m) => <li>{m}</li>)}</ul><p class="nota">{notaMonitor}</p></dd></div>
       <div><dt>Da concordare</dt><dd>{scheda.daConcordare}</dd></div>
       <div><dt>Prezzo</dt><dd>{scheda.prezzo}</dd></div>
     </dl>
@@ -34,13 +37,21 @@ import { scheda } from '../../lib/kit';
 </Base>
 
 <style>
+  .canali { margin: 0; padding-left: 1.6em; display: grid; gap: 2px; }
+  .canali li { padding-left: var(--s-1); }
+  .canali li span:first-child { font-weight: 700; }
+  .canali li span:first-child::after { content: ' · '; font-weight: 400; color: var(--ink-2); }
+  .nota { color: var(--ink-2); }
   @page { size: A4; margin: 16mm; }
+  /* White page instead of the site's paper: cleaner and cheaper in black-and-white print. */
+  :global(body) { background: #fff; }
   .rider { max-width: 760px; margin: 0 auto; padding: var(--s-6) var(--margine); display: grid; gap: var(--s-6); }
   .rider-testa { display: grid; grid-template-columns: 140px 1fr; gap: var(--s-5); align-items: end; padding-bottom: var(--s-4); border-bottom: var(--filetto); }
   .rider-testa :global(.rider-logo) { color: var(--ink); }
   .rider-testa h1 { font-size: var(--t-xl); }
   .rider-testa p { margin-top: var(--s-2); color: var(--ink-2); }
-  .rider-voci { display: grid; border-bottom: var(--filetto); }
+  .rider-voci { display: grid; border-bottom: var(--filetto); margin-top: calc(-1 * var(--s-6) + var(--s-2)); }
+  .rider-voci div:first-child { border-top: 0; }
   .rider-voci div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--s-4); padding-block: var(--s-3); border-top: 1px solid var(--ink); }
   .rider-voci dt { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; }
   .rider-voci ul { margin: 0; padding-left: 1.1em; }
@@ -50,7 +61,10 @@ import { scheda } from '../../lib/kit';
     .rider-testa :global(.rider-logo) { width: 120px; }
   }
   @media print {
-    :global(body) { background: var(--carta); }
+    /* Slightly smaller type so the whole rider, channel list included, fits on one A4 page. */
+    :global(html) { font-size: 13.5px; }
+    .rider-voci div { padding-block: var(--s-2); }
+    :global(body) { background: #fff; }
     :global(.salta) { display: none; }
     .rider { padding: 0; max-width: none; }
   }

@@ -20,8 +20,14 @@ type Articolo = {
   foto: { path: string; thumb_path: string; width: number; height: number; ordine: number; created_at: string }[];
 };
 
+// Until the real merch is ready the page shows a "coming for Christmas" placeholder.
+// The full showcase stays built and visible at /merch?anteprima (not indexed), to check it before launch.
+const IN_ARRIVO = true;
+const anteprima = Astro.url.searchParams.has('anteprima');
+const vetrina = !IN_ARRIVO || anteprima;
+
 let articoli: Articolo[] = [];
-const sb = supabasePubblico();
+const sb = vetrina ? supabasePubblico() : null;
 if (sb) {
   const { data, error } = await sb
     .from('merch')
@@ -76,8 +82,17 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
 <Base
   title="Merch · Mari sugli alberi"
   description="Berretti, t-shirt e felpe di Mari sugli alberi, con le grafiche dei nostri artisti. Si ritirano al prossimo live."
+  noindex={anteprima}
 >
   <Barra />
+  {!vetrina ? (
+    <main id="contenuto" class="wrap merch in-arrivo">
+      <Logo class="in-arrivo-logo" />
+      <h1>Merch in arrivo per Natale</h1>
+      <p class="in-arrivo-testo">Così avrete qualcosa di bello da regalare, finalmente!!!</p>
+      <a class="link-freccia" href="/#lato-b">Intanto, le prossime date <Freccia /></a>
+    </main>
+  ) : (
   <main id="contenuto" class="wrap merch">
     <header class="merch-testa">
       <h1>Merch</h1>
@@ -158,6 +173,7 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
     </section>
     {autori.length > 0 && <p class="crediti-esempio">Foto di esempio da <a href="https://unsplash.com">Unsplash</a>: {autori.join(', ')}.</p>}
   </main>
+  )}
   <Piede />
 </Base>
 
@@ -167,6 +183,14 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
   h1 { font-size: var(--t-xxl); }
   .attacco { font-size: var(--t-l); line-height: 1.35; font-weight: 700; max-width: 52ch; }
   .vuoto { font-size: var(--t-l); }
+
+  /* Placeholder until the merch is ready */
+  .in-arrivo { gap: var(--s-5); justify-items: start; padding-block: var(--s-7) var(--s-8); }
+  .in-arrivo :global(.in-arrivo-logo) { width: 120px; color: var(--rosso); }
+  .in-arrivo h1 { max-width: 12ch; line-height: 0.92; text-wrap: balance; }
+  .in-arrivo-testo { font-size: var(--t-l); line-height: 1.35; font-weight: 700; max-width: 32ch; }
+  .in-arrivo .link-freccia { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }
+  .in-arrivo .link-freccia :global(.freccia) { width: 1.1em; height: 1.1em; }
 
   .articoli { list-style: none; padding: 0; display: grid; gap: var(--s-8) var(--s-7); }
   @media (min-width: 900px) { .articoli { grid-template-columns: 1fr 1fr; } }

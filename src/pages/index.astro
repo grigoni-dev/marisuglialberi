@@ -22,6 +22,7 @@ import osteriaUrlo from '../assets/foto/osteria-urlo.jpg';
 import palcoTrio from '../assets/foto/palco-trio.jpg';
 import osteriaZio from '../assets/foto/osteria-zio.jpg';
 import santino from '../assets/foto/santino.jpg';
+import gruppo from '../assets/foto/gruppo-gazebo.jpg';
 
 const INSTAGRAM = 'https://www.instagram.com/marisuglialberi/';
 
@@ -30,6 +31,7 @@ const membri: { nome: string; ruolo: string; strumento: string; instagram?: stri
   { nome: 'Celi', ruolo: 'Primo scalettista', strumento: 'prima chitarra acustica, seconda voce', instagram: 'f.c.elia' },
   { nome: 'Coraz', ruolo: 'Manager delle pentole', strumento: 'percussioni e batteria', instagram: 'matteo_coraz_corazza' },
   { nome: 'Chambers', ruolo: '«Lo zio»', strumento: 'fonico, service e dj. Se tutto fila liscio è grazie a lui. Un santo, un apostolo.', instagram: 'chambers.marco', santino: true },
+  { nome: 'Giovanni Marinelli', ruolo: 'Presidente onorario', strumento: 'Felice papà di Nina: lo vedi poco, ma c\'è sempre. Dà il nome alla band.' },
 ];
 
 const brani = [
@@ -56,8 +58,8 @@ const striscia = [
 ---
 
 <Base
-  title="Mari sugli alberi · Trio acustico di cover per osterie, matrimoni e feste"
-  description="Due chitarre acustiche, una batteria e tutta la sala che canta. Cover italiane da Mina a Calcutta. Suoniamo dove vuoi tu, anche nel tuo salotto: portaci alla tua festa."
+  title="Mari sugli alberi · Trio acustico per osterie, matrimoni e feste"
+  description="Due chitarre, una batteria, parecchie birre bevute e tutto il pubblico che canta. Quando vuoi tu, dove vuoi tu, anche nel tuo salotto: portaci alla tua festa."
 >
   <Barra />
 
@@ -84,7 +86,7 @@ const striscia = [
       </div>
 
       <div class="retro-cover">
-        <p class="claim">Due chitarre, una batteria e tutta la sala che canta. Cover italiane da Mina a Calcutta, dove vuoi tu.</p>
+        <p class="claim">Due chitarre, una batteria, parecchie birre bevute e tutto il pubblico che canta. Quando vuoi tu, dove vuoi tu.</p>
 
         <div class="tracklist-testa">
           <h2 class="tracklist-titolo" id="che-festa">Lato A: che festa è?</h2>
@@ -218,6 +220,17 @@ const striscia = [
           </section>
         </div>
       </div>
+      <!-- The whole crew, as the inner sleeve photo that closes the liner notes -->
+      <figure class="wrap note-gruppo">
+        <Picture
+          src={gruppo}
+          formats={['avif', 'webp']}
+          widths={[480, 960, 1440, 2000]}
+          sizes="(min-width: 1304px) 1240px, calc(100vw - 32px)"
+          alt="Tutta la squadra sotto il gazebo, in piazza: chi alza il pollice, chi ha la birra in mano, chi indica l'obiettivo, e una chitarra acustica al microfono"
+        />
+        <figcaption>Tutti noi. Il palco è piccolo, ma ci stiamo.</figcaption>
+      </figure>
     </section>
 
     <!-- Famous lines: one at a time, another on request. Hidden until the database answers. -->
@@ -247,7 +260,7 @@ const striscia = [
 
           <div class="b-blocco">
             <h3><span class="formato-codice">B2</span> Fate anche…?</h3>
-            <CercaScaletta id="cerca-brano" richiesta="#portaci" />
+            <CercaScaletta id="cerca-brano" />
           </div>
         </div>
 
@@ -272,7 +285,9 @@ const striscia = [
       </ul>
 
       <div class="wrap">
-        <div class="video">
+        <!-- B4: videos from the panel (Instagram or YouTube). One is featured; the others are listed below it.
+             Nothing loads from those sites until "Guarda" is tapped. Until the list arrives, "coming soon" stays. -->
+        <div class="video" data-video-presto>
           <Picture
             src={completo}
             formats={['avif', 'webp']}
@@ -286,6 +301,39 @@ const striscia = [
             <a class="link-freccia" href={INSTAGRAM}>Guardali su Instagram <Freccia /></a>
           </div>
         </div>
+
+        <section class="video-sezione" aria-labelledby="video-titolo" data-video-sezione hidden>
+          <h3 id="video-titolo" class="b-titolo-video"><span class="formato-codice">B4</span> In video</h3>
+          <div class="video-griglia">
+            <div class="video-scelto">
+              <p class="video-fonte" data-video-fonte></p>
+              <h4 class="video-nome" data-video-nome></h4>
+              <button type="button" class="bottone video-play" data-video-play>
+                <span>Guarda il video</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>
+              </button>
+              <a class="link-freccia" data-video-link href={INSTAGRAM}>Aprilo sul sito originale <Freccia /></a>
+              <p class="video-nota">Il video è ospitato da Instagram o YouTube e si carica solo quando premi Guarda.</p>
+            </div>
+            <div class="video-cornice" data-video-cornice>
+              <button type="button" class="video-poster" data-video-poster aria-label="Guarda il video">
+                <Picture
+                  src={completo}
+                  formats={['avif', 'webp']}
+                  widths={[420, 800]}
+                  sizes="(min-width: 768px) 560px, calc(100vw - 32px)"
+                  alt=""
+                  loading="eager"
+                />
+                <span class="video-poster-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg></span>
+              </button>
+            </div>
+          </div>
+          <div class="video-altri" data-video-altri-box hidden>
+            <h4 class="video-altri-titolo">Altri video</h4>
+            <ul class="video-lista" data-video-altri></ul>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -390,6 +438,7 @@ const striscia = [
 <script>
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { validaRichiesta } from '../lib/richiesta';
+  import { NOME_FONTE, embed, type Video } from '../lib/video';
 
 
 const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
@@ -555,6 +604,71 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     }
   });
 
+  // Videos: the featured one is ready to play; tapping another in the list moves it into the player.
+  // The player (Instagram or YouTube) is created only on "Guarda", so nothing loads from them before.
+  (async () => {
+    const lista = await leggi<Video>('video', 'select=id,url,titolo,in_evidenza&pubblicato=eq.true&order=in_evidenza.desc,ordine.asc,created_at.desc');
+    const video = lista.map((v) => ({ ...v, e: embed(v.url) })).filter((v) => v.e);
+    if (!video.length) return;
+    const sezione = document.querySelector<HTMLElement>('[data-video-sezione]')!;
+    const cornice = sezione.querySelector<HTMLElement>('[data-video-cornice]')!;
+    const poster = cornice.querySelector<HTMLElement>('[data-video-poster]')!;
+    const play = sezione.querySelector<HTMLButtonElement>('[data-video-play]')!;
+    const altri = sezione.querySelector<HTMLElement>('[data-video-altri]')!;
+    let scelto = video[0];
+
+    const mostra = (v: typeof scelto, avvia: boolean) => {
+      scelto = v;
+      sezione.querySelector('[data-video-fonte]')!.textContent = NOME_FONTE[v.e!.fonte];
+      sezione.querySelector('[data-video-nome]')!.textContent = v.titolo;
+      const link = sezione.querySelector<HTMLAnchorElement>('[data-video-link]')!;
+      link.href = v.url;
+      link.firstChild!.textContent = `Aprilo su ${NOME_FONTE[v.e!.fonte]} `;
+      cornice.classList.toggle('verticale', v.e!.verticale);
+      for (const b of altri.querySelectorAll<HTMLButtonElement>('[data-video-id]')) b.setAttribute('aria-current', String(b.dataset.videoId === v.id));
+      if (!avvia) {
+        cornice.classList.remove('in-onda');
+        cornice.replaceChildren(poster);
+        play.hidden = false;
+        return;
+      }
+      const frame = Object.assign(document.createElement('iframe'), {
+        src: v.e!.src,
+        title: `${v.titolo}, video da ${NOME_FONTE[v.e!.fonte]}`,
+        allow: 'autoplay; encrypted-media; picture-in-picture; web-share; fullscreen',
+      });
+      frame.setAttribute('allowfullscreen', '');
+      cornice.classList.add('in-onda');
+      cornice.replaceChildren(frame);
+      play.hidden = true;
+    };
+
+    if (video.length > 1) {
+      for (const v of video) {
+        const li = document.createElement('li');
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'video-voce' });
+        b.dataset.videoId = v.id;
+        b.append(
+          Object.assign(document.createElement('span'), { className: 'video-voce-fonte', textContent: NOME_FONTE[v.e!.fonte] }),
+          Object.assign(document.createElement('span'), { className: 'video-voce-nome', textContent: v.titolo }),
+          Object.assign(document.createElement('span'), { className: 'video-voce-guarda', textContent: 'Guarda' }),
+        );
+        b.addEventListener('click', () => {
+          mostra(v, true);
+          sezione.querySelector('.video-griglia')!.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        li.append(b);
+        altri.append(li);
+      }
+      sezione.querySelector<HTMLElement>('[data-video-altri-box]')!.hidden = false;
+    }
+    play.addEventListener('click', () => mostra(scelto, true));
+    poster.addEventListener('click', () => mostra(scelto, true));
+    mostra(scelto, false);
+    sezione.hidden = false;
+    document.querySelector('[data-video-presto]')?.remove();
+  })();
+
   // Enlarge: small boxed pictures open full size in a native <dialog>.
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
     const d = document.getElementById(b.dataset.zoom!) as HTMLDialogElement | null;
@@ -661,7 +775,29 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     color: var(--carta);
     filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.35));
   }
-  .disco { display: none; }
+  /* The record slides out of the sleeve. On phones the sleeve is a little narrower,
+     so the record peeks out on the right without leaving the screen. */
+  .cover { width: 84%; }
+  .disco {
+    position: absolute;
+    z-index: 0;
+    top: 6%;
+    right: 0;
+    width: 80%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--carta) 0 1.6%, var(--rosso) 1.9% 15%, var(--ink) 15.3%);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+    animation: esce-il-disco 1400ms 200ms var(--esce) both;
+  }
+  .disco span {
+    position: absolute;
+    inset: 40% 40%;
+    display: grid;
+    place-items: center;
+    color: var(--carta);
+  }
 
   .claim {
     font-size: var(--t-l);
@@ -756,27 +892,8 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
       padding-bottom: var(--s-8);
     }
     .busta { max-width: min(560px, calc(100svh - 140px)); }
-    .disco {
-      display: block;
-      position: absolute;
-      z-index: 0;
-      top: 3%;
-      right: -24%;
-      width: 94%;
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle, var(--carta) 0 1.6%, var(--rosso) 1.9% 15%, var(--ink) 15.3%);
-      box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
-      animation: esce-il-disco 1400ms 200ms var(--esce) both;
-    }
-    .disco span {
-      position: absolute;
-      inset: 40% 40%;
-      display: grid;
-      place-items: center;
-      color: var(--carta);
-    }
+    .cover { width: 100%; }
+    .disco { top: 3%; right: -24%; width: 94%; }
     .retro-cover { max-width: 520px; }
   }
 
@@ -912,6 +1029,10 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     padding-block: var(--s-8);
   }
   .note-griglia { display: grid; gap: var(--s-6); }
+  .note-gruppo { margin-top: var(--s-8); display: grid; gap: var(--s-3); }
+  .note-gruppo :global(picture) { display: block; }
+  .note-gruppo :global(img) { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+  .note-gruppo figcaption { font-weight: 700; color: var(--ink-2); }
   .note-foto { aspect-ratio: 4 / 3; overflow: hidden; }
   .note-foto :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
   .note h2 { font-size: var(--t-xxl); margin-bottom: var(--s-5); }
@@ -1042,6 +1163,74 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     .video :global(img) { aspect-ratio: 21 / 9; }
     .video :global(picture) { grid-area: 1 / 1; }
     .video-testo { grid-area: 1 / 1; align-self: end; padding: var(--s-6); max-width: 560px; }
+  }
+
+  /* Videos from the panel: the chosen one (text + player), then the others as a list */
+  .video-sezione { margin-top: var(--s-8); }
+  .b-titolo-video { font-size: var(--t-xl); display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-5); }
+  .video-griglia { display: grid; gap: var(--s-5); scroll-margin-top: 80px; }
+  .video-scelto { display: grid; gap: var(--s-3); align-content: start; justify-items: start; }
+  .video-fonte { font-size: var(--t-s); font-weight: 700; color: var(--teal-chiaro); }
+  .video-nome { font-size: var(--t-xl); line-height: 1; max-width: 18ch; text-wrap: balance; }
+  .video-play[hidden] { display: none; }
+  .video-scelto .link-freccia { margin-top: 0; }
+  .video-nota { font-size: var(--t-xs); color: var(--teal-chiaro); max-width: 40ch; }
+  .video-cornice { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ink); }
+  .video-cornice.verticale { max-width: 400px; aspect-ratio: 4 / 5; }
+  .video-cornice.verticale.in-onda { aspect-ratio: auto; height: min(720px, 85svh); background: var(--carta); }
+  .video-cornice :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .video-poster { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: var(--ink); cursor: pointer; }
+  .video-poster :global(picture) { width: 100%; height: 100%; }
+  .video-poster :global(img) { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); opacity: 0.6; transition: opacity 200ms ease; }
+  .video-poster:hover :global(img) { opacity: 0.75; }
+  .video-poster-play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--rosso);
+    color: var(--carta);
+    transition: transform 200ms var(--esce);
+  }
+  .video-poster:hover .video-poster-play { transform: scale(1.08); }
+  .video-poster-play svg { margin-left: 4px; }
+  @media (min-width: 900px) {
+    .video-griglia { grid-template-columns: minmax(0, 1fr) minmax(0, 640px); align-items: start; gap: var(--s-7); }
+    .video-cornice.verticale { justify-self: center; }
+  }
+
+  .video-altri { margin-top: var(--s-6); }
+  .video-altri-titolo { font-size: var(--t-m); margin-bottom: var(--s-3); }
+  .video-lista { list-style: none; padding: 0; border-top: var(--filetto); }
+  /* List rows are built in the browser, so they need :global. */
+  .video-lista :global(.video-voce) {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 6.5rem 1fr auto;
+    align-items: baseline;
+    gap: var(--s-3);
+    min-height: 56px;
+    padding: var(--s-3) var(--s-2);
+    border: 0;
+    border-bottom: 1px solid var(--carta);
+    background: transparent;
+    color: var(--carta);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .video-lista :global(.video-voce:hover) { background: var(--teal-scuro); }
+  .video-lista :global(.video-voce[aria-current='true']) { background: var(--carta); color: var(--ink); }
+  .video-lista :global(.video-voce-fonte) { font-size: var(--t-s); font-weight: 700; }
+  .video-lista :global(.video-voce-nome) { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; line-height: 1.05; }
+  .video-lista :global(.video-voce-guarda) { font-size: var(--t-s); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }
+  @media (max-width: 520px) {
+    .video-lista :global(.video-voce) { grid-template-columns: 1fr auto; }
+    .video-lista :global(.video-voce-fonte) { grid-column: 1 / -1; }
   }
 
   /* ---------- The back: booking form ---------- */

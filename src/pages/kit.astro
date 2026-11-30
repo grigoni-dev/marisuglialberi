@@ -5,7 +5,7 @@ import Barra from '../components/Barra.astro';
 import Piede from '../components/Piede.astro';
 import Freccia from '../components/Freccia.astro';
 import Icona from '../components/Icona.astro';
-import { bioCorta, bioLunga, scheda, fotoKit } from '../lib/kit';
+import { bioCorta, bioLunga, canali, monitor, notaMonitor, scheda, fotoKit } from '../lib/kit';
 
 const loghi = [
   { file: 'mari-sugli-alberi-logo-nero.svg', nome: 'Logo nero', formato: 'SVG' },
@@ -56,6 +56,8 @@ const loghi = [
         <div><dt>Montaggio</dt><dd>{scheda.montaggio}</dd></div>
         <div><dt>Durata</dt><dd>{scheda.durata}</dd></div>
         <div><dt>Extra</dt><dd>{scheda.extra}</dd></div>
+        <div><dt>Canali</dt><dd><ol class="canali">{canali.map((c) => <li><span>{c.cosa}</span><span>{c.mic}</span></li>)}</ol></dd></div>
+        <div><dt>Monitor</dt><dd><ul>{monitor.map((m) => <li>{m}</li>)}</ul><p class="nota">{notaMonitor}</p></dd></div>
         <div><dt>Da concordare</dt><dd>{scheda.daConcordare}</dd></div>
         <div><dt>Prezzo</dt><dd>{scheda.prezzo}</dd></div>
       </dl>
@@ -130,6 +132,11 @@ const loghi = [
 </script>
 
 <style>
+  .canali { margin: 0; padding-left: 1.6em; display: grid; gap: 2px; }
+  .canali li { padding-left: var(--s-1); }
+  .canali li span:first-child { font-weight: 700; }
+  .canali li span:first-child::after { content: ' · '; font-weight: 400; color: var(--ink-2); }
+  .nota { color: var(--ink-2); }
   .kit { padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-8); }
   .kit-testa { display: grid; gap: var(--s-4); padding-bottom: var(--s-5); border-bottom: var(--filetto); }
   h1 { font-size: var(--t-xxl); }

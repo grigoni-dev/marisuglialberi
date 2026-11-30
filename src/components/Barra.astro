@@ -11,7 +11,7 @@ const voci = [
   { href: '/#lato-b', nome: 'Lato B', nota: 'per chi viene a sentirci' },
   { href: '/date', nome: 'Date', nota: 'prossime e passate' },
   { href: '/foto', nome: 'Foto', nota: 'dai concerti' },
-  { href: '/merch', nome: 'Merch', nota: 'lo ritiri al live' },
+  { href: '/merch', nome: 'Merch', nota: 'in arrivo per Natale' },
   { href: '/gioco', nome: 'Gioca', nota: 'sfida la band' },
   { href: '/collab', nome: 'Collab', nota: 'i nostri amici' },
   { href: '/kit', nome: 'Kit', nota: 'per chi organizza' },
@@ -23,7 +23,7 @@ const voci = [
 
     <nav class="nav-desktop" aria-label="Sezioni">
       <ul class="nav-lista">
-        {voci.slice(0, 6).map((v) => <li><a href={v.href}>{v.nome}</a></li>)}
+        {voci.slice(0, 7).map((v) => <li><a href={v.href}>{v.nome}</a></li>)}
         <li><a class="nav-portaci" href="/#portaci">Portaci alla tua festa</a></li>
       </ul>
     </nav>

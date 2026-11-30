@@ -6,22 +6,24 @@ Il sito è online su https://marisuglialberi.vercel.app. Ci sono queste pagine:
 - home ("Il retro del vinile"), con il modulo "Portaci alla tua festa", la scelta del DJ e "Siamo liberi quella sera?";
 - `/link`, `/date` (con l'archivio e la mappa "Il giro delle osterie"), `/foto`, `/kit`, `/collab`, `/merch`, `/privacy`;
 - `/gioco` ("Gioca" nel menu), con "3 tequila sul palco, grazie", "Arrivo comunque in ritardo", "In Caddy fino in Toscana" e le classifiche. Tutti hanno la pausa e la musica a 8 bit; il Caddy fa il percorso vero Oderzo–Capannoli e ritorno (vedi "Fatto", 15/11);
-- il pannello `/admin`, con le schede Date, Richieste, Foto, Frasi, Testimonianze, Ospiti, Collab, Merch e Giochi.
+- il pannello `/admin`, con le schede Date, Richieste, Foto, Frasi, Testimonianze, Ospiti, Collab, Merch, Giochi, Canzoni e Video.
 
-Le migrazioni sono eseguite su dev e su prod fino alla 0013, e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
+Le migrazioni sono eseguite su dev e su prod fino alla 0014 (la 0015 è da eseguire, vedi sotto), e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
 
 Le Fasi 1 e 2 sono complete; il merch è una vetrina in attesa di foto e prezzi. Della Fase 3 sono fatti la mappa, la mancia, l'albo degli ospiti e i giochi; "Stasera" è in sospeso e "Avvisami" è rimandata finché non c'è un dominio. Il controllo Impeccable di tutto il sito ha dato 20/20 (`.impeccable/audit-2026-11-13.md`).
 
 ## Da qui si riparte
 
-1. **Provare sul telefono pausa, musica e il nuovo Caddy** (4 gomme, ponti dell'Autogrill, ragazza, puzzette di Coraz, arrivo a casa): volume della musica, effetti, e se la difficoltà del Caddy ora è giusta. Regolare la difficoltà se serve (velocità, frequenza di Braulio, caffè e polizia, discesa del tasso, marachelle, frequenza della ragazza). Per provare tutto il viaggio in locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
-2. **La prima gara dei giochi si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore si vede in /admin → Giochi → Premi. Decidere quale gadget dare.
-3. **Contenuti dal pannello**, da inserire da parte della band: le date nuove, le foto, le testimonianze, gli ospiti, i collaboratori. Dopo aver inserito date passate già salvate prima della mappa: Date → "Trova le posizioni".
-4. **Merch**: la vetrina c'è, con **foto di esempio da Unsplash** (etichetta "Foto di esempio", nomi dei fotografi in fondo alla pagina). Dal pannello vanno inseriti le foto vere, i prezzi, le descrizioni e gli artisti delle grafiche (in Collab → Grafica e disegni). Quando un articolo ha le sue foto, gli esempi spariscono da soli. Gli esempi sono scelti in base al nome dell'articolo (berretto, ricamato, t-shirt, felpa) in `src/pages/merch.astro`.
-5. **Dominio `marisuglialberi.it`** (comprato su Aruba il 30/11/2026, già collegato al progetto su Vercel): inserire i due record DNS su Aruba (vedi `SETUP.md` → Dominio), aspettare la verifica su Vercel, mettere `SITE_URL` = `https://marisuglialberi.it` su Vercel e fare il push. Poi: dominio su Resend (sblocca "Avvisami" e le email da un indirizzo vostro) e QR nuovi.
-6. **Statistiche**: attivare Web Analytics dal pannello di Vercel (il codice c'è già).
-7. Da completare nel kit: prese di corrente e lista dei canali; foto più grandi per la stampa.
-8. Ultima rilettura dei testi con la band: frase sotto la copertina, Aziendale, bonus track, storia del panificio, bio del kit.
+1. **Migrazione 0015** (`supabase/migrations/0015_video.sql`): eseguirla nel SQL Editor su dev e su prod. Finché manca, in home resta "Il video arriva presto" e la scheda Video del pannello dà errore; il resto funziona. Poi controllare la sezione B4 dal telefono e, se serve, cambiare i titoli dei due video dal pannello.
+2. **Foto di Giovanni Marinelli**: per ora no, per scelta. Se arriva, va accanto al suo nome nelle note di copertina.
+3. **Gara dei giochi**: dal pannello (Giochi) scegliere il gioco che vale per la gara. All'avvio è "3 tequila". **La gara si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore compare in Giochi → Vincitori e premi, dove si segna il premio consegnato. Decidere quale gadget dare.
+4. **Provare sul telefono pausa, musica e il nuovo Caddy** (volume, effetti, difficoltà). In locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
+5. **Contenuti dal pannello**, da inserire da parte della band: le date nuove, le foto, le testimonianze, gli ospiti, i collaboratori. Dopo aver inserito date passate già salvate prima della mappa: Date → "Trova le posizioni".
+6. **Merch**: per ora `/merch` dice "in arrivo per Natale"; la vetrina completa si controlla su `/merch?anteprima`. Dal pannello vanno inseriti le foto vere, i prezzi, le descrizioni e gli artisti delle grafiche. Per aprirla a tutti: vedi `LOGICHE.md` → Merch.
+7. **Dominio**: `marisuglialberi.it` è online (30/11/2026). Poi: dominio su Resend (sblocca "Avvisami" e le email da un indirizzo vostro) e QR nuovi.
+8. **Statistiche**: attivare Web Analytics dal pannello di Vercel (il codice c'è già).
+9. Da completare nel kit: prese di corrente; foto più grandi per la stampa. (La lista dei canali c'è dal 30/11.)
+10. Ultima rilettura dei testi con la band: Aziendale, bonus track, storia del panificio, bio del kit.
 
 ## Scelte sui testi (12/11/2026)
 
@@ -140,6 +142,9 @@ Nella scaletta ho sistemato alcuni titoli. Da confermare con la band:
 - **13/11/2026, link e merch:** in `/link` icone dedicate (joypad, maglietta, macchina fotografica, disco) al posto del logo. In `/merch` foto di esempio da Unsplash: copie ridotte in `src/assets/foto/merch-esempio/`, originali in `assets/images/merch_mockups/` (fuori da git).
 - **13/11/2026, terzo gioco "In Caddy fino in Toscana":** il viaggio al Pachamama Festival nel Caddy verde (Chambers guida, Coraz accanto, Celi e Giova dietro). Gomme, Braulio contro polizia, caffè, tappe fino alla Toscana, marachelle, arrivo con Iaia e Matti e lo yoga, ritorno di notte. Migrazione 0013 su dev e prod; salvataggio e anti-imbroglio provati su dev. Regole in `LOGICHE.md`.
 - **15/11/2026, pausa, musica e vite:** pausa in tutti i giochi (tasto, P o Esc, automatica se si cambia app) con il gioco velato; musica a 8 bit originale e effetti, generati nel browser (`src/lib/giochi/audio.ts`), spegnibili. Caddy: 4 gomme senza scorta; le puzzette di Coraz (nuvola verde attorno al Caddy) da Bologna; le gomme si recuperano sotto il ponte dell'Autogrill (uno all'andata, uno al ritorno) e dalla ragazza a bordo strada. Il ritorno è lungo quanto l'andata (stesse tappe al contrario, più veloce): al Pachamama yoga con Matti e Iaia (gomme e tasso a posto), concerto (+200) e notte nel Caddy; a 710 km si torna a Oderzo e la partita finisce. Il percorso è quello vero (Oderzo, Padova, Ferrara, Bologna, Appennino, Firenze, Toscana, 355 km). In sviluppo `?da=<km>` fa partire da un punto del viaggio. Tequila invariato (5 vite, Coraz 6). Classifica della gara in corso lasciata com'è. Partite valide fino a 6 ore.
+- **30/11/2026, dominio:** il sito è su https://marisuglialberi.it (Aruba, DNS verso Vercel, `www` e `http` rimandano lì). `marisuglialberi.vercel.app` funziona ancora.
+- **30/11/2026, fix chiesti dalla band:** "Chiedicela" salva la canzone e la mostra nel pannello (scheda Canzoni); nuova frase sotto la copertina; Giovanni Marinelli, presidente onorario, nelle note di copertina dopo Chambers; video di Instagram in B4 che si carica al tocco (manca il link); titolo della home "Trio acustico per osterie, matrimoni e feste"; kit con la nuova durata ed extra e rider su fondo bianco (PDF e ZIP rifatti); il vinile esce dalla copertina anche sul telefono; `/merch` "in arrivo per Natale"; "Gioca" nel menu del computer; la gara dei giochi vale su un solo gioco scelto dal pannello, con azzeramento, cancellazione dei punteggi, classifica completa e premi consegnati (migrazione 0014, provata in locale con PGlite). Privacy aggiornata.
+- **30/11/2026, video, foto di gruppo e rider:** scheda Video nel pannello (Instagram o YouTube, uno in evidenza, gli altri in lista) e sezione B4 "In video" che carica i lettori solo al tocco (migrazione 0015, con il reel e la puntata 94 di MeteoRitivo); foto di gruppo in fondo alle note di copertina; lista dei canali e monitor nel rider (PDF e ZIP rifatti, una pagina A4). Migrazione 0014 eseguita su dev e prod.
 - **13/11/2026, testi e dati:** "Gioca" nel menu, "Meno male che domani è domenica", Pachamama pubblico, Setten "luogo segreto" (dev e prod).
 
 ## Da fare

@@ -5,13 +5,11 @@ import repertorio from '../data/repertorio.json';
 
 interface Props {
   id: string;
-  /** Where "Chiedicela" points when a song isn't in the setlist. */
-  richiesta?: string;
 }
-const { id, richiesta = '/#portaci' } = Astro.props;
+const { id } = Astro.props;
 ---
 
-<div class="cerca-scaletta" data-cerca-scaletta data-richiesta={richiesta}>
+<div class="cerca-scaletta" data-cerca-scaletta>
   <form class="cerca" role="search">
     <label for={id} class="solo-lettori">Cerca una canzone nella scaletta</label>
     <input id={id} type="search" placeholder="Scrivi una canzone o un cantante" autocomplete="off" enterkeyhint="search" />
@@ -34,6 +32,23 @@ const { id, richiesta = '/#portaci' } = Astro.props;
     s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const indice = repertorio.map((r) => ({ ...r, chiave: normalizza(`${r.titolo} ${r.artista}`) }));
 
+  // "Chiedicela": saves the song (only its text) for the band to see in the panel.
+  async function chiedila(testo: string, esito: HTMLElement, tasto: HTMLButtonElement) {
+    tasto.disabled = true;
+    tasto.textContent = 'La segno…';
+    let risposta = 'Non sono riuscito a segnarla. Riprova tra poco, o scrivicela su Instagram.';
+    try {
+      const r = await fetch('/api/canzone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: testo.trim() }) });
+      const body = await r.json().catch(() => ({}));
+      if (r.ok) risposta = 'Segnata! La passiamo alla band: magari al prossimo live la sentite.';
+      else if (body.errore === 'troppe') risposta = 'Ne hai chieste parecchie di fila: riprova tra un\'ora.';
+      else if (body.errore === 'non-attivo') risposta = 'Le richieste non sono ancora attive. Scrivicela su Instagram.';
+    } catch {
+      risposta = 'Manca la connessione: riprova appena torna il segnale.';
+    }
+    esito.replaceChildren(risposta);
+  }
+
   for (const box of document.querySelectorAll<HTMLElement>('[data-cerca-scaletta]')) {
     const campo = box.querySelector<HTMLInputElement>('input[type="search"]')!;
     const esito = box.querySelector<HTMLElement>('[data-esito]')!;
@@ -46,8 +61,9 @@ const { id, richiesta = '/#portaci' } = Astro.props;
       const trovati = indice.filter((r) => ` ${r.chiave}`.includes(` ${q}`)).slice(0, 3);
       if (!trovati.length) {
         esito.append('Questa non la facciamo, per ora. ');
-        const a = Object.assign(document.createElement('a'), { href: box.dataset.richiesta!, textContent: 'Chiedicela' });
-        esito.append(a, '.');
+        const chiedi = Object.assign(document.createElement('button'), { type: 'button', className: 'chiedi', textContent: 'Chiedicela' });
+        chiedi.addEventListener('click', () => chiedila(campo.value, esito, chiedi));
+        esito.append(chiedi);
         return;
       }
       const si = document.createElement('strong');
@@ -72,6 +88,23 @@ const { id, richiesta = '/#portaci' } = Astro.props;
   .cerca input::placeholder { color: var(--cerca-tenue, var(--teal-chiaro)); opacity: 0.85; }
   .cerca input:focus-visible { outline-color: var(--carta); }
   .cerca-esito { min-height: 3em; padding-top: var(--s-3); font-size: var(--t-m); }
+  .cerca-esito :global(.chiedi) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 2px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-family: var(--f-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .cerca-esito :global(.chiedi:hover) { background: var(--carta); color: var(--ink); }
+  .cerca-esito :global(.chiedi:disabled) { opacity: 0.7; cursor: progress; }
   .cerca-esito :global(strong) { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; }
   .scaletta summary {
     display: flex;

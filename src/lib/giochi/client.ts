@@ -36,9 +36,9 @@ export async function classifica(gioco: Gioco, periodo: Periodo, quanti = 10): P
   }
 }
 
-export type Gara = { gara: 'corrente' | 'precedente'; inizio: string | null; fine: string | null; live_data: string | null; live_citta: string | null; live_locale: string | null };
+export type Gara = { gara: 'corrente' | 'precedente'; inizio: string | null; fine: string | null; gioco: Gioco; live_data: string | null; live_citta: string | null; live_locale: string | null };
 
-/** The current round (and the previous one): from one public gig to the next. */
+/** The current round (and the previous one): from one public gig to the next, on one game only. */
 export async function gare(): Promise<{ corrente: Gara | null; precedente: Gara | null }> {
   if (!PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_ANON_KEY) return { corrente: null, precedente: null };
   try {
@@ -49,6 +49,12 @@ export async function gare(): Promise<{ corrente: Gara | null; precedente: Gara 
     return { corrente: null, precedente: null };
   }
 }
+
+export const NOMI_GIOCHI: Record<Gioco, string> = {
+  tequila: '3 tequila sul palco, grazie',
+  ritardo: 'Arrivo comunque in ritardo',
+  caddy: 'In Caddy fino in Toscana',
+};
 
 const giorno = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
