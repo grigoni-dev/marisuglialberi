@@ -402,10 +402,10 @@ const striscia = [
             <div class="scelte">
               <label><input type="radio" name="dj_tipo" value="" checked /> <span>No, grazie</span></label>
               <label><input type="radio" name="dj_tipo" value="chambers" /> <span>Il DJ set di Chambers</span></label>
-              <label data-dj-collab-scelta hidden><input type="radio" name="dj_tipo" value="collab" /> <span>Un DJ dei collaboratori</span></label>
+              <label><input type="radio" name="dj_tipo" value="collab" /> <span>Un altro DJ</span></label>
             </div>
             <div class="campo dj-quale" data-dj-quale hidden>
-              <label for="f-dj-collab">Quale DJ <span class="facoltativo">(li trovi in <a href="/collab#dj">Collab</a>)</span></label>
+              <label for="f-dj-collab">Quale DJ <span class="facoltativo">(li trovi in <a href="/collab#dj">Collab</a>; se non sai, te lo consigliamo noi)</span></label>
               <select id="f-dj-collab" name="dj_collab"><option>Consigliatemelo voi</option></select>
             </div>
             <p class="errore" id="errore-dj_tipo" data-errore="dj_tipo"></p>
@@ -546,24 +546,18 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     document.querySelector<HTMLElement>('[data-albo]')!.hidden = false;
   })();
 
-  // DJ after the gig: the collaborators' option appears only for weddings and corporate
-  // events, and only if there is at least one DJ among the collaborators.
+  // DJ after the gig: no, Chambers, or another DJ. "Another DJ" opens the list of the
+  // collaborator DJs (from Collab), with "Consigliatemelo voi" first.
   (async () => {
-    const dj = await leggi<{ nome: string }>('collab', 'select=nome&categoria=eq.dj&pubblicato=eq.true&order=ordine,nome');
-    const scelta = document.querySelector<HTMLElement>('[data-dj-collab-scelta]')!;
     const quale = document.querySelector<HTMLElement>('[data-dj-quale]')!;
     const menu = document.querySelector<HTMLSelectElement>('#f-dj-collab')!;
-    for (const d of dj) menu.append(new Option(d.nome, d.nome));
     const aggiorna = () => {
-      const tipo = (modulo.querySelector<HTMLInputElement>('input[name="tipo"]:checked')?.value ?? '');
-      const ammesso = dj.length > 0 && ['matrimonio', 'aziendale'].includes(tipo);
-      scelta.hidden = !ammesso;
-      const collab = modulo.querySelector<HTMLInputElement>('input[name="dj_tipo"][value="collab"]')!;
-      if (!ammesso && collab.checked) modulo.querySelector<HTMLInputElement>('input[name="dj_tipo"][value=""]')!.checked = true;
-      quale.hidden = !(ammesso && collab.checked);
+      quale.hidden = !modulo.querySelector<HTMLInputElement>('input[name="dj_tipo"][value="collab"]')!.checked;
     };
     modulo.addEventListener('change', aggiorna);
     aggiorna();
+    const dj = await leggi<{ nome: string }>('collab', 'select=nome&categoria=eq.dj&pubblicato=eq.true&order=ordine,nome');
+    for (const d of dj) menu.append(new Option(d.nome, d.nome));
   })();
 
   // Testimonials: shown only when there is at least one real, published one.
@@ -1296,6 +1290,7 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   .scelte input:checked + span { background: var(--ink); color: var(--carta); }
   .scelte input:focus-visible + span { outline: 3px solid var(--rosso); outline-offset: 3px; }
 
+  .dj-quale[hidden] { display: none; }
   .dj-quale select {
     min-height: 52px;
     padding: var(--s-2) var(--s-3);

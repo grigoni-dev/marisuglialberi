@@ -5,7 +5,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 ## Modulo "Portaci alla tua festa" (in uso dal 12/11/2026)
 
 - **Chi lo usa:** chiunque, senza registrarsi.
-- **Cosa chiede:** che festa è (bar/osteria, matrimonio, aziendale, salotto, altra festa), dove, il nome e un contatto (email o telefono). La data, il numero di persone e il messaggio sono facoltativi. Con una spunta si può aggiungere il DJ set dello zio dopo il concerto.
+- **Cosa chiede:** che festa è (bar/osteria, matrimonio, aziendale, salotto, altra festa), dove, il nome e un contatto (email o telefono). La data, il numero di persone e il messaggio sono facoltativi. Si può aggiungere un DJ dopo il concerto: Chambers o un altro DJ (vedi "Collab e scelta del DJ").
 - **Data:** può essere vuota ("non lo so ancora"). Se c'è, non può essere già passata.
 - **Dove va la richiesta:** si salva nella tabella `richieste` su Supabase e arriva per email alla Gmail del progetto. Se l'email non parte, la richiesta resta comunque salvata; se il salvataggio non va, basta che parta l'email. Se non riesce nessuna delle due, chi scrive vede un errore e il suggerimento di scrivere su Instagram.
 - **Rispondere:** risponde la band, a mano. Se il contatto è un'email, nella notifica basta premere "Rispondi".
@@ -71,7 +71,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 ## Collab e scelta del DJ (13/11/2026)
 
 - **Collab** (`/collab`): DJ, foto e video, altri musicisti, locali amici. Si gestiscono dal pannello (scheda Collab), solo con il loro permesso. Le categorie vuote non compaiono; se sono tutte vuote, la pagina dice "arrivano presto".
-- **DJ nel modulo:** tre scelte. "No, grazie", "Il DJ set di Chambers" (per qualsiasi festa) e "Un DJ dei collaboratori", che compare **solo per matrimoni ed eventi aziendali** e solo se in Collab c'è almeno un DJ. Si può indicare quale, oppure "Consigliatemelo voi". La scelta arriva nell'email e nel pannello.
+- **DJ nel modulo (aggiornato il 30/11/2026):** tre scelte, per qualsiasi festa: "No, grazie", "Il DJ set di Chambers" e "Un altro DJ". Con "Un altro DJ" si apre il menu "Quale DJ": "Consigliatemelo voi" oppure uno dei DJ pubblicati in Collab (categoria DJ). La scelta arriva nell'email e nel pannello.
 
 ## Merch (13/11/2026, scelte dell'utente)
 

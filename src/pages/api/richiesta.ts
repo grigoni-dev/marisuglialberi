@@ -98,7 +98,7 @@ function testoEmail(r: Richiesta): string {
     `Quando: ${r.data ? formattaData(r.data) : 'da decidere'}`,
     `Dove: ${r.luogo}`,
     `Persone: ${r.persone ?? 'non indicato'}`,
-    `DJ: ${r.djTipo === 'chambers' ? 'il DJ set di Chambers' : r.djTipo === 'collab' ? `un DJ dei collaboratori (${r.djCollab})` : 'no'}`,
+    `DJ: ${r.djTipo === 'chambers' ? 'il DJ set di Chambers' : r.djTipo === 'collab' ? `un altro DJ (${r.djCollab})` : 'no'}`,
     `Chi: ${r.nome}`,
     `Contatto: ${r.contatto}`,
     ``,

@@ -673,7 +673,7 @@ import Logo from '../../components/Logo.astro';
           <dl>
             <div><dt>Quando</dt><dd>${x.data_evento ? esc(giorno(x.data_evento)) : 'da decidere'}</dd></div>
             <div><dt>Persone</dt><dd>${x.persone ?? '—'}</dd></div>
-            <div><dt>DJ</dt><dd>${x.dj_tipo === 'chambers' ? 'il DJ set di Chambers' : x.dj_tipo === 'collab' ? `un DJ dei collaboratori: ${esc(x.dj_collab ?? '')}` : x.dj ? 'sì' : 'no'}</dd></div>
+            <div><dt>DJ</dt><dd>${x.dj_tipo === 'chambers' ? 'il DJ set di Chambers' : x.dj_tipo === 'collab' ? `un altro DJ: ${esc(x.dj_collab ?? '')}` : x.dj ? 'sì' : 'no'}</dd></div>
             <div><dt>Chi</dt><dd>${esc(x.nome)} · ${contatto}</dd></div>
             <div><dt>Arrivata</dt><dd>${esc(new Date(x.created_at).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }))}</dd></div>
           </dl>
