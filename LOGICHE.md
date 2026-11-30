@@ -116,7 +116,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 - I video si gestiscono dal pannello, scheda **Video**: link (post o reel di Instagram, o video di YouTube), titolo, ordine, "In evidenza", "Mostra sul sito". Il link viene controllato: altri siti non sono accettati.
 - In home, sezione **B4 "In video"**: il video **in evidenza** è grande, con "Guarda il video"; sotto, la lista **"Altri video"** con tutti i video pubblicati. Toccandone uno, va nel lettore. Ce n'è **uno solo in evidenza** (il database non ne accetta due); se nessuno lo è, va in alto il primo per ordine.
 - **Si carica al tocco:** prima c'è la foto della band in completo nero; Instagram o YouTube si caricano solo quando qualcuno preme Guarda, quindi la pagina resta senza cookie di terzi e senza banner. YouTube usa il lettore `youtube-nocookie`. Per i reel di Instagram, dentro il lettore va premuto anche il play di Instagram.
-- Senza video pubblicati (o senza la migrazione 0015) resta il riquadro "Il video arriva presto".
+- Senza video pubblicati (o senza le migrazioni 0015 e 0016) resta il riquadro "Il video arriva presto".
 - Primi video (migrazione 0015): il reel dello spettacolo a tema (in evidenza) e la puntata 94 del podcast MeteoRitivo, "Tra Mari e Meteo", con la band ospite. I titoli si cambiano dal pannello.
 
 ## Note di copertina (30/11/2026)

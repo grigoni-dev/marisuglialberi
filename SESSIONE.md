@@ -8,13 +8,13 @@ Il sito è online su https://marisuglialberi.vercel.app. Ci sono queste pagine:
 - `/gioco` ("Gioca" nel menu), con "3 tequila sul palco, grazie", "Arrivo comunque in ritardo", "In Caddy fino in Toscana" e le classifiche. Tutti hanno la pausa e la musica a 8 bit; il Caddy fa il percorso vero Oderzo–Capannoli e ritorno (vedi "Fatto", 15/11);
 - il pannello `/admin`, con le schede Date, Richieste, Foto, Frasi, Testimonianze, Ospiti, Collab, Merch, Giochi, Canzoni e Video.
 
-Le migrazioni sono eseguite su dev e su prod fino alla 0014 (la 0015 è da eseguire, vedi sotto), e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
+Le migrazioni sono eseguite su dev e su prod fino alla 0015 (la 0016 è da eseguire, vedi sotto), e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
 
 Le Fasi 1 e 2 sono complete; il merch è una vetrina in attesa di foto e prezzi. Della Fase 3 sono fatti la mappa, la mancia, l'albo degli ospiti e i giochi; "Stasera" è in sospeso e "Avvisami" è rimandata finché non c'è un dominio. Il controllo Impeccable di tutto il sito ha dato 20/20 (`.impeccable/audit-2026-11-13.md`).
 
 ## Da qui si riparte
 
-1. **Migrazione 0015** (`supabase/migrations/0015_video.sql`): eseguirla nel SQL Editor su dev e su prod. Finché manca, in home resta "Il video arriva presto" e la scheda Video del pannello dà errore; il resto funziona. Poi controllare la sezione B4 dal telefono e, se serve, cambiare i titoli dei due video dal pannello.
+1. **Migrazione 0016** (`supabase/migrations/0016_video_lettura.sql`): eseguirla su dev e su prod. Corregge la 0015 (già eseguita): senza, il pubblico non legge i video e in home resta "Il video arriva presto". Poi controllare la sezione B4 dal telefono e, se serve, cambiare i titoli dei due video dal pannello.
 2. **Foto di Giovanni Marinelli**: per ora no, per scelta. Se arriva, va accanto al suo nome nelle note di copertina.
 3. **Gara dei giochi**: dal pannello (Giochi) scegliere il gioco che vale per la gara. All'avvio è "3 tequila". **La gara si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore compare in Giochi → Vincitori e premi, dove si segna il premio consegnato. Decidere quale gadget dare.
 4. **Provare sul telefono pausa, musica e il nuovo Caddy** (volume, effetti, difficoltà). In locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
