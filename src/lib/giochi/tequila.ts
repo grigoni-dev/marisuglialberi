@@ -16,7 +16,7 @@ type Oggetto = { tipo: Tipo; x: number; x0: number; y: number; v: number; s: P.S
 /** Each band member: speed (px/s), catch width, lives, and their weak spot. */
 export const PERSONAGGI: Record<Personaggio, { nome: string; velocita: number; presa: number; vite: number; pro: string; contro: string }> = {
   giova: { nome: 'Giova', velocita: 112, presa: 18, vite: 5, pro: 'il frontman: la tequila per lui vale 10', contro: 'la visiera: quello che gli cade sopra la testa sparisce all\'ultimo' },
-  celi: { nome: 'Celi', velocita: 125, presa: 15, vite: 5, pro: 'il più veloce', contro: 'vescica piccola: ogni 5 bevute, bagno' },
+  celi: { nome: 'Celi', velocita: 225, presa: 15, vite: 5, pro: 'il più veloce', contro: 'vescica piccola: ogni 5 bevute, bagno' },
   coraz: { nome: 'Coraz', velocita: 112, presa: 18, vite: 6, pro: 'una vita in più', contro: 'se passa una ragazza, va in tilt' },
 };
 

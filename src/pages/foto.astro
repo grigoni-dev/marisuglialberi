@@ -1,26 +1,70 @@
 ---
-// The photo gallery: a contact sheet of every published photo, newest first,
-// with a full-screen viewer (arrows, swipe, Esc, download). Rendered per request, CDN-cached.
+// Photos and videos: the videos from the panel (Instagram and YouTube), then a contact sheet of every
+// published photo, newest first, with a full-screen viewer (arrows, swipe, Esc, download).
+// Rendered per request, CDN-cached.
 import Base from '../layouts/Base.astro';
 import Barra from '../components/Barra.astro';
 import Piede from '../components/Piede.astro';
 import Icona from '../components/Icona.astro';
 import { fotoPubbliche } from '../lib/foto';
 import { INSTAGRAM } from '../lib/sito';
+import { supabasePubblico } from '../lib/supabase';
+import { NOME_FONTE, embed, type Video } from '../lib/video';
+import { Picture } from 'astro:assets';
+import completo from '../assets/foto/completo-bn.jpg';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
 
 const foto = await fotoPubbliche();
+
+let video: (Video & { e: NonNullable<ReturnType<typeof embed>> })[] = [];
+const sb = supabasePubblico();
+if (sb) {
+  const { data, error } = await sb.from('video').select('id,url,titolo,in_evidenza').eq('pubblicato', true)
+    .order('in_evidenza', { ascending: false }).order('ordine').order('created_at', { ascending: false });
+  if (error) console.error('video', error);
+  video = ((data ?? []) as Video[]).map((v) => ({ ...v, e: embed(v.url)! })).filter((v) => v.e);
+}
 ---
 
 <Base
-  title="Foto · Mari sugli alberi"
-  description="Le foto dai concerti di Mari sugli alberi: osterie, piazze, feste. Ti riconosci? Scaricala."
+  title="Foto e video · Mari sugli alberi"
+  description="Le foto e i video dai concerti di Mari sugli alberi: osterie, piazze, feste. Ti riconosci? Scaricala."
 >
   <Barra />
   <main id="contenuto" class="wrap galleria">
-    <h1>Foto</h1>
+    <h1>Foto e video</h1>
+
+    {video.length > 0 && (
+      <section class="video-blocco" aria-labelledby="video-titolo">
+        <div class="video-testa">
+          <h2 id="video-titolo">Video</h2>
+          <div data-consenso-qui></div>
+        </div>
+        <ul class="video-elenco">
+          {video.map((v) => (
+            <li class:list={['video-scheda', { verticale: v.e.verticale }]}>
+              <div class="riquadro" data-riquadro data-src={v.e.src} data-fonte={v.e.fonte} data-titolo={v.titolo}>
+                <button type="button" class="riquadro-anteprima" aria-label={`Guarda: ${v.titolo}`}>
+                  {v.e.anteprima ? (
+                    <img src={v.e.anteprima} alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  ) : (
+                    <Picture src={completo} formats={['avif', 'webp']} widths={[400, 800]} sizes="(min-width: 900px) 400px, 100vw" alt="" class="foto-band" />
+                  )}
+                  <span class="riquadro-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg></span>
+                </button>
+              </div>
+              <p class="video-fonte">{NOME_FONTE[v.e.fonte]}</p>
+              <h3 class="video-nome">{v.titolo}</h3>
+              <a class="video-apri" href={v.url}>Aprilo su {NOME_FONTE[v.e.fonte]}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {video.length > 0 && foto.length > 0 && <h2 class="foto-titolo">Foto</h2>}
 
     {foto.length === 0 ? (
       <p class="vuoto">Le foto arrivano presto. Intanto ce ne sono tante su <a href={INSTAGRAM}>Instagram</a>.</p>
@@ -59,6 +103,27 @@ const foto = await fotoPubbliche();
 </Base>
 
 <script>
+  // Videos: with the visitor's consent every player loads with the page; otherwise the preview stays
+  // and a tap loads just that video. The choice is remembered on the device (see lib/video.ts).
+  import { barraConsenso, consensoVideo, lettore, type Fonte } from '../lib/video';
+  const riquadri = [...document.querySelectorAll<HTMLElement>('[data-riquadro]')];
+  if (riquadri.length) {
+    document.querySelector('[data-consenso-qui]')?.replaceWith(barraConsenso());
+    const anteprime = new Map(riquadri.map((r) => [r, r.firstElementChild!]));
+    const carica = (r: HTMLElement, avvia: boolean) => {
+      const e = { fonte: r.dataset.fonte as Fonte, src: r.dataset.src!, verticale: false, anteprima: null };
+      r.classList.add('in-onda');
+      r.replaceChildren(lettore(e, r.dataset.titolo!, avvia));
+    };
+    const aggiorna = (si: boolean) => riquadri.forEach((r) => {
+      if (si) carica(r, false);
+      else { r.classList.remove('in-onda'); r.replaceChildren(anteprime.get(r)!); }
+    });
+    riquadri.forEach((r) => anteprime.get(r)!.addEventListener('click', () => carica(r, true)));
+    document.addEventListener('consenso-video', (ev) => aggiorna((ev as CustomEvent<boolean>).detail));
+    if (consensoVideo()) aggiorna(true);
+  }
+
   // Viewer: a native <dialog> over the contact sheet. Arrows, swipe and Esc work;
   // without JS each thumbnail simply opens the full-size photo.
   const visore = document.querySelector<HTMLDialogElement>('.visore');
@@ -118,6 +183,32 @@ const foto = await fotoPubbliche();
   .galleria { padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-6); }
   h1 { font-size: var(--t-xxl); padding-bottom: var(--s-4); border-bottom: var(--filetto); }
   .vuoto { font-size: var(--t-l); line-height: 1.35; }
+
+  /* Videos: a grid of players (or their previews), vertical ones narrower */
+  .video-blocco { display: grid; gap: var(--s-5); }
+  .video-testa { display: grid; gap: var(--s-3); }
+  .video-testa h2, .foto-titolo { font-size: var(--t-xl); }
+  .video-elenco { list-style: none; padding: 0; display: grid; gap: var(--s-6) var(--s-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .video-scheda { display: grid; gap: var(--s-2); min-width: 0; }
+  .riquadro { aspect-ratio: 16 / 9; background: var(--ink); overflow: hidden; }
+  .verticale .riquadro { aspect-ratio: 4 / 5; }
+  .verticale .riquadro.in-onda { aspect-ratio: auto; height: 640px; background: #fff; }
+  .riquadro :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .riquadro-anteprima { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: var(--ink); cursor: pointer; }
+  .riquadro-anteprima img, .riquadro-anteprima :global(picture), .riquadro-anteprima :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .riquadro-anteprima :global(.foto-band) { filter: grayscale(1) contrast(1.2); opacity: 0.6; }
+  .riquadro-play {
+    position: absolute; inset: 0; margin: auto; width: 68px; height: 68px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--rosso); color: var(--carta);
+    transition: transform 200ms var(--esce);
+  }
+  .riquadro-play svg { margin-left: 4px; }
+  .riquadro-anteprima:hover .riquadro-play { transform: scale(1.08); }
+  .video-fonte { font-size: var(--t-s); font-weight: 700; color: var(--teal); margin-top: var(--s-1); }
+  .video-nome { font-size: var(--t-l); line-height: 1.05; }
+  .video-apri { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; font-weight: 700; font-size: var(--t-s); }
+  .foto-titolo { padding-top: var(--s-5); border-top: var(--filetto); }
 
   /* Contact sheet: the same square cell for every frame, in true colour */
   .provino {

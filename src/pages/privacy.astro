@@ -41,7 +41,8 @@ const aggiornata = '13 novembre 2026';
 
     <section>
       <h2>Statistiche e cookie</h2>
-      <p>Contiamo le visite con Vercel Web Analytics: <strong>niente cookie</strong>, nessun profilo, solo numeri complessivi (quante visite, da quali pagine, da che tipo di dispositivo). Per questo non c'è nessun banner da accettare.</p>
+      <p>Contiamo le visite con Vercel Web Analytics: <strong>niente cookie</strong>, nessun profilo, solo numeri complessivi (quante visite, da quali pagine, da che tipo di dispositivo).</p>
+      <p>Il sito di suo non usa cookie. L'unica eccezione sono i video di Instagram e YouTube, e solo se scegli di caricarli: lo spieghiamo qui sotto.</p>
       <p>Il pannello riservato alla band salva sul dispositivo di chi entra i dati della sessione, solo per restare collegati. Il pubblico non lo usa.</p>
     </section>
 
@@ -66,10 +67,21 @@ const aggiornata = '13 novembre 2026';
       <p>Il merch non si compra sul sito e qui non lasciamo nessun dato: per prenderlo ci scrivi su Instagram e valgono le regole di Instagram.</p>
     </section>
 
+    <section id="video">
+      <h2>Video di Instagram e YouTube</h2>
+      <p>In home e nella pagina Foto e video ci sono video ospitati da Instagram (Meta) e YouTube (Google). Quando un video si carica, quei servizi ricevono il tuo indirizzo IP e possono salvare i loro cookie sul tuo dispositivo, secondo le loro regole sulla privacy. Per questo <strong>i video si caricano solo se lo vuoi tu</strong>:</p>
+      <ul>
+        <li>finché non scegli, vedi solo un'anteprima. Per YouTube l'anteprima passa dal nostro sito, quindi Google non sa che sei qui;</li>
+        <li>se premi Guarda su un video, si carica solo quel video;</li>
+        <li>se premi «Carica sempre i video», da quel momento i video si caricano con la pagina. Ricordiamo questa scelta solo sul tuo dispositivo.</li>
+      </ul>
+      <p>Puoi cambiare idea quando vuoi: <button type="button" class="revoca" data-revoca-video>Non caricare più i video</button> <span class="revoca-esito" data-revoca-esito aria-live="polite"></span></p>
+    </section>
+
     <section>
       <h2>Link ad altri siti</h2>
       <p>Instagram, Spotify e PayPal sono semplici link: finché non li tocchi, non caricano niente e non sanno che sei qui. Quando li apri valgono le loro regole sulla privacy.</p>
-      <p>Lo stesso vale per il video in home: è ospitato da Instagram e si carica solo quando premi «Guarda il video». Da quel momento Instagram può salvare i suoi cookie, secondo le sue regole.</p>
+
     </section>
 
     <section>
@@ -82,7 +94,21 @@ const aggiornata = '13 novembre 2026';
   <Piede />
 </Base>
 
+<script>
+  import { consensoVideo, salvaConsensoVideo } from '../lib/video';
+  const tasto = document.querySelector<HTMLButtonElement>('[data-revoca-video]');
+  const esito = document.querySelector<HTMLElement>('[data-revoca-esito]');
+  if (tasto && esito) {
+    const aggiorna = () => { esito.textContent = consensoVideo() ? 'Ora i video si caricano con la pagina.' : 'Ora i video non si caricano da soli.'; };
+    tasto.addEventListener('click', () => { salvaConsensoVideo(false); aggiorna(); });
+    aggiorna();
+  }
+</script>
+
 <style>
+  .revoca { min-height: 44px; padding: 0 var(--s-4); border: var(--filetto); background: var(--carta); font-weight: 700; cursor: pointer; }
+  .revoca:hover { background: var(--ink); color: var(--carta); }
+  .revoca-esito { font-weight: 700; color: var(--teal); }
   .privacy { padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-6); max-width: calc(760px + 2 * var(--margine)); margin-inline: 0; }
   h1 { font-size: var(--t-xxl); padding-bottom: var(--s-4); border-bottom: var(--filetto); }
   .attacco { font-size: var(--t-l); line-height: 1.35; font-weight: 700; }

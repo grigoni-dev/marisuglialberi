@@ -8,13 +8,13 @@ Il sito è online su https://marisuglialberi.vercel.app. Ci sono queste pagine:
 - `/gioco` ("Gioca" nel menu), con "3 tequila sul palco, grazie", "Arrivo comunque in ritardo", "In Caddy fino in Toscana" e le classifiche. Tutti hanno la pausa e la musica a 8 bit; il Caddy fa il percorso vero Oderzo–Capannoli e ritorno (vedi "Fatto", 15/11);
 - il pannello `/admin`, con le schede Date, Richieste, Foto, Frasi, Testimonianze, Ospiti, Collab, Merch, Giochi, Canzoni e Video.
 
-Le migrazioni sono eseguite su dev e su prod fino alla 0015 (la 0016 è da eseguire, vedi sotto), e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
+Le migrazioni sono eseguite su dev e su prod fino alla 0016, e la pulizia automatica dei dati è attiva. Lo storico dei concerti è su prod: il Pachamama è pubblico e Setten compare come "Festa privata, luogo segreto". La frase è "Meno male che domani è domenica".
 
 Le Fasi 1 e 2 sono complete; il merch è una vetrina in attesa di foto e prezzi. Della Fase 3 sono fatti la mappa, la mancia, l'albo degli ospiti e i giochi; "Stasera" è in sospeso e "Avvisami" è rimandata finché non c'è un dominio. Il controllo Impeccable di tutto il sito ha dato 20/20 (`.impeccable/audit-2026-11-13.md`).
 
 ## Da qui si riparte
 
-1. **Migrazione 0016** (`supabase/migrations/0016_video_lettura.sql`): eseguirla su dev e su prod. Corregge la 0015 (già eseguita): senza, il pubblico non legge i video e in home resta "Il video arriva presto". Poi controllare la sezione B4 dal telefono e, se serve, cambiare i titoli dei due video dal pannello.
+1. **Provare dal telefono** Foto e video (anteprime, "Carica sempre i video", revoca dalla Privacy) e Celi più veloce nel primo gioco. Poi controllare la sezione B4 dal telefono e, se serve, cambiare i titoli dei due video dal pannello.
 2. **Foto di Giovanni Marinelli**: per ora no, per scelta. Se arriva, va accanto al suo nome nelle note di copertina.
 3. **Gara dei giochi**: dal pannello (Giochi) scegliere il gioco che vale per la gara. All'avvio è "3 tequila". **La gara si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore compare in Giochi → Vincitori e premi, dove si segna il premio consegnato. Decidere quale gadget dare.
 4. **Provare sul telefono pausa, musica e il nuovo Caddy** (volume, effetti, difficoltà). In locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
@@ -145,6 +145,7 @@ Nella scaletta ho sistemato alcuni titoli. Da confermare con la band:
 - **30/11/2026, dominio:** il sito è su https://marisuglialberi.it (Aruba, DNS verso Vercel, `www` e `http` rimandano lì). `marisuglialberi.vercel.app` funziona ancora.
 - **30/11/2026, fix chiesti dalla band:** "Chiedicela" salva la canzone e la mostra nel pannello (scheda Canzoni); nuova frase sotto la copertina; Giovanni Marinelli, presidente onorario, nelle note di copertina dopo Chambers; video di Instagram in B4 che si carica al tocco (manca il link); titolo della home "Trio acustico per osterie, matrimoni e feste"; kit con la nuova durata ed extra e rider su fondo bianco (PDF e ZIP rifatti); il vinile esce dalla copertina anche sul telefono; `/merch` "in arrivo per Natale"; "Gioca" nel menu del computer; la gara dei giochi vale su un solo gioco scelto dal pannello, con azzeramento, cancellazione dei punteggi, classifica completa e premi consegnati (migrazione 0014, provata in locale con PGlite). Privacy aggiornata.
 - **30/11/2026, video, foto di gruppo e rider:** scheda Video nel pannello (Instagram o YouTube, uno in evidenza, gli altri in lista) e sezione B4 "In video" che carica i lettori solo al tocco (migrazione 0015, con il reel e la puntata 94 di MeteoRitivo); foto di gruppo in fondo alle note di copertina; lista dei canali e monitor nel rider (PDF e ZIP rifatti, una pagina A4). Migrazione 0014 eseguita su dev e prod.
+- **30/11/2026, Foto e video, Celi, disco:** `/foto` diventa "Foto e video" con tutti i video in cima; i lettori di Instagram e YouTube si caricano con la pagina dopo il consenso ("Carica sempre i video", revocabile dalla Privacy), prima c'è l'anteprima (YouTube vera, dal nostro dominio). Privacy aggiornata: il sito non usa cookie, tranne i video se scelti. Celi +80% di velocità (125 → 225). Sul telefono il disco della copertina non esce più a sinistra né sotto. Migrazione 0016 (lettura pubblica dei video) su dev e prod.
 - **13/11/2026, testi e dati:** "Gioca" nel menu, "Meno male che domani è domenica", Pachamama pubblico, Setten "luogo segreto" (dev e prod).
 
 ## Da fare

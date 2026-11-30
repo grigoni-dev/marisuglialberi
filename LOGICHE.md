@@ -88,7 +88,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 - **Due giochi arcade in pixel art** su `/gioco`: "3 tequila sul palco, grazie" (`/gioco/tequila`) e "Arrivo comunque in ritardo" (`/gioco/ritardo`). Si gioca dal telefono con un dito, o da tastiera.
 - **3 tequila:** si sceglie Giova, Celi o Coraz. Si beve quello che cade: birra 1 punto, spritz 2, tequila 5. Sveglia del lunedì, conto, multa e acqua tolgono una vita (5 vite). **Se si prende Chambers la partita finisce**; prima di cadere è annunciato da un punto esclamativo rosso. Ci si muove liberamente a destra e a sinistra (dito o frecce): il personaggio resta dove lo si lascia.
   - Giova, il frontman: per lui la tequila vale 10, ma la visiera del cappellino copre la vista: quello che gli cade proprio sopra la testa sparisce negli ultimi centimetri.
-  - Celi: il più veloce, ma ogni 5 bevute va in bagno e resta fermo per circa 2 secondi.
+  - Celi: il più veloce (225 px/s contro 112 degli altri; +80% dal 30/11/2026), ma ogni 5 bevute va in bagno e resta fermo per circa 2 secondi.
   - Coraz: 6 vite, ma quando passa una ragazza che lo saluta va in tilt (comandi invertiti e tremolanti per circa 3 secondi).
   - **Livelli ogni 25 secondi**, annunciati a schermo: a ogni livello caduta più veloce, più cose da evitare, Chambers più frequente e con meno preavviso. Dal livello 3 il buttafuori entra da un lato (annunciato da una freccia rossa), arriva fino a metà palco circa, si ferma e torna indietro: si evita restando nell'altra metà; se lo tocchi perdi una vita e ti spinge via, dal 4 cadono due o tre cose insieme, dal 5 arrivano i bicchieri rotti a zig-zag.
 - **In ritardo:** corre sempre Giova. Tocco = salto (tenuto = più alto), scorri giù o freccia giù = si abbassa. Si perde al primo ostacolo. Un punto per metro, 10 per ogni plettro. Le tappe sono annunciate a schermo e aggiungono ostacoli: la piazza (casse, cavi, custodie, piccioni bassi da saltare), dai 250 m la sagra (transenne e lucine: non saltare; piccioni anche alti), dai 600 m l'osteria (bottiglie lanciate: abbassarsi), dai 1000 m il palco (lo striscione "Ultima e poi andiamo": abbassarsi). Poi ogni 400 m un "Bis!", sempre più veloce.
@@ -111,12 +111,15 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 - Si salva **solo il testo**, nessun dato di chi la chiede. Al massimo 10 richieste all'ora dallo stesso indirizzo (impronta cifrata dell'IP, come per il modulo).
 - Nel pannello, scheda **Canzoni**: le richieste raggruppate per titolo (senza badare a maiuscole e accenti), le più chieste in cima, con quante volte e quando l'ultima. "Togli" le cancella.
 
-## Video in home (30/11/2026)
+## Video: home e Foto e video (30/11/2026)
 
 - I video si gestiscono dal pannello, scheda **Video**: link (post o reel di Instagram, o video di YouTube), titolo, ordine, "In evidenza", "Mostra sul sito". Il link viene controllato: altri siti non sono accettati.
-- In home, sezione **B4 "In video"**: il video **in evidenza** è grande, con "Guarda il video"; sotto, la lista **"Altri video"** con tutti i video pubblicati. Toccandone uno, va nel lettore. Ce n'è **uno solo in evidenza** (il database non ne accetta due); se nessuno lo è, va in alto il primo per ordine.
-- **Si carica al tocco:** prima c'è la foto della band in completo nero; Instagram o YouTube si caricano solo quando qualcuno preme Guarda, quindi la pagina resta senza cookie di terzi e senza banner. YouTube usa il lettore `youtube-nocookie`. Per i reel di Instagram, dentro il lettore va premuto anche il play di Instagram.
-- Senza video pubblicati (o senza le migrazioni 0015 e 0016) resta il riquadro "Il video arriva presto".
+- **Home, sezione B4 "In video"**: il video **in evidenza** è grande; sotto, la lista **"Altri video"**. Toccandone uno, va nel lettore. Ce n'è **uno solo in evidenza** (il database non ne accetta due).
+- **Pagina Foto e video** (`/foto`, nel menu "Foto/Video"): in cima tutti i video pubblicati, a griglia, poi le foto.
+- **Consenso (scelta dell'utente: i lettori caricati subito):** Instagram e YouTube possono usare i loro cookie, quindi i lettori si caricano con la pagina **solo dopo "Carica sempre i video"** (barra sopra i video, in home e in Foto e video). La scelta resta sul dispositivo e si toglie con "Non caricarli più" o dalla pagina Privacy (sezione Video).
+  - Prima della scelta: YouTube mostra la sua anteprima vera, servita dal nostro dominio (`/api/anteprima/<id>`, in cache una settimana), quindi Google non riceve nulla; Instagram mostra la foto della band in completo nero. Il play carica solo quel video.
+  - YouTube usa il lettore `youtube-nocookie`. Per i reel di Instagram, dentro il lettore va premuto anche il play di Instagram.
+- Senza video pubblicati resta il riquadro "Il video arriva presto" in home, e in Foto e video ci sono solo le foto.
 - Primi video (migrazione 0015): il reel dello spettacolo a tema (in evidenza) e la puntata 94 del podcast MeteoRitivo, "Tra Mari e Meteo", con la band ospite. I titoli si cambiano dal pannello.
 
 ## Note di copertina (30/11/2026)

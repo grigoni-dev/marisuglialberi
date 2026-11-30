@@ -48,7 +48,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0013_caddy.sql` | Terzo gioco "In Caddy fino in Toscana" nella classifica | ✅ 13/11/2026 | ✅ 13/11/2026 |
 | `0014_canzoni_e_gara.sql` | Canzoni richieste ("Chiedicela"); gara su un solo gioco, ripartenze, premi consegnati, storico dei vincitori | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0015_video.sql` | Video (Instagram e YouTube) gestiti dal pannello, uno in evidenza, con i primi due | ✅ 30/11/2026 | ✅ 30/11/2026 |
-| `0016_video_lettura.sql` | Correzione della 0015: il pubblico può leggere i video (la regola non chiama più `is_admin()` per `anon`) | ⏳ | ⏳ |
+| `0016_video_lettura.sql` | Correzione della 0015: il pubblico può leggere i video (la regola non chiama più `is_admin()` per `anon`) | ✅ 30/11/2026 | ✅ 30/11/2026 |
 
 ## 2. Resend (email delle richieste)
 

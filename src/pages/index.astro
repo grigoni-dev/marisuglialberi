@@ -266,7 +266,7 @@ const striscia = [
 
         <div class="b-testa-foto">
           <h3 class="b-titolo-foto"><span class="formato-codice">B3</span> Dal vivo</h3>
-          <a class="link-freccia" href="/foto">Tutte le foto <Freccia /></a>
+          <a class="link-freccia" href="/foto">Tutte le foto e i video <Freccia /></a>
         </div>
       </div>
       <ul class="striscia" aria-label="Foto dai concerti">
@@ -313,7 +313,7 @@ const striscia = [
                 <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>
               </button>
               <a class="link-freccia" data-video-link href={INSTAGRAM}>Aprilo sul sito originale <Freccia /></a>
-              <p class="video-nota">Il video è ospitato da Instagram o YouTube e si carica solo quando premi Guarda.</p>
+              <div data-video-consenso></div>
             </div>
             <div class="video-cornice" data-video-cornice>
               <button type="button" class="video-poster" data-video-poster aria-label="Guarda il video">
@@ -438,7 +438,7 @@ const striscia = [
 <script>
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { validaRichiesta } from '../lib/richiesta';
-  import { NOME_FONTE, embed, type Video } from '../lib/video';
+  import { NOME_FONTE, barraConsenso, consensoVideo, embed, lettore, type Video } from '../lib/video';
 
 
 const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
@@ -604,42 +604,45 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     }
   });
 
-  // Videos: the featured one is ready to play; tapping another in the list moves it into the player.
-  // The player (Instagram or YouTube) is created only on "Guarda", so nothing loads from them before.
+  // Videos: the featured one is in the player; tapping another in the list moves it there.
+  // With the visitor's consent the player loads with the page; otherwise a preview and a tap.
   (async () => {
     const lista = await leggi<Video>('video', 'select=id,url,titolo,in_evidenza&pubblicato=eq.true&order=in_evidenza.desc,ordine.asc,created_at.desc');
-    const video = lista.map((v) => ({ ...v, e: embed(v.url) })).filter((v) => v.e);
+    const video = lista.map((v) => ({ ...v, e: embed(v.url)! })).filter((v) => v.e);
     if (!video.length) return;
     const sezione = document.querySelector<HTMLElement>('[data-video-sezione]')!;
     const cornice = sezione.querySelector<HTMLElement>('[data-video-cornice]')!;
     const poster = cornice.querySelector<HTMLElement>('[data-video-poster]')!;
+    const fotoBand = poster.querySelector('picture')!;
     const play = sezione.querySelector<HTMLButtonElement>('[data-video-play]')!;
     const altri = sezione.querySelector<HTMLElement>('[data-video-altri]')!;
+    sezione.querySelector('[data-video-consenso]')!.replaceWith(barraConsenso());
     let scelto = video[0];
 
-    const mostra = (v: typeof scelto, avvia: boolean) => {
+    const mostra = (v: typeof scelto, carica: boolean, avvia = false) => {
       scelto = v;
-      sezione.querySelector('[data-video-fonte]')!.textContent = NOME_FONTE[v.e!.fonte];
+      sezione.querySelector('[data-video-fonte]')!.textContent = NOME_FONTE[v.e.fonte];
       sezione.querySelector('[data-video-nome]')!.textContent = v.titolo;
       const link = sezione.querySelector<HTMLAnchorElement>('[data-video-link]')!;
       link.href = v.url;
-      link.firstChild!.textContent = `Aprilo su ${NOME_FONTE[v.e!.fonte]} `;
-      cornice.classList.toggle('verticale', v.e!.verticale);
+      link.firstChild!.textContent = `Aprilo su ${NOME_FONTE[v.e.fonte]} `;
+      cornice.classList.toggle('verticale', v.e.verticale);
       for (const b of altri.querySelectorAll<HTMLButtonElement>('[data-video-id]')) b.setAttribute('aria-current', String(b.dataset.videoId === v.id));
-      if (!avvia) {
+      if (!carica) {
+        // Preview: YouTube's real one (from our domain), or the band photo for Instagram.
+        const vecchia = poster.querySelector('img.anteprima-vera');
+        vecchia?.remove();
+        if (v.e.anteprima) {
+          poster.prepend(Object.assign(document.createElement('img'), { src: v.e.anteprima, alt: '', className: 'anteprima-vera', width: 480, height: 360 }));
+          fotoBand.hidden = true;
+        } else fotoBand.hidden = false;
         cornice.classList.remove('in-onda');
         cornice.replaceChildren(poster);
         play.hidden = false;
         return;
       }
-      const frame = Object.assign(document.createElement('iframe'), {
-        src: v.e!.src,
-        title: `${v.titolo}, video da ${NOME_FONTE[v.e!.fonte]}`,
-        allow: 'autoplay; encrypted-media; picture-in-picture; web-share; fullscreen',
-      });
-      frame.setAttribute('allowfullscreen', '');
       cornice.classList.add('in-onda');
-      cornice.replaceChildren(frame);
+      cornice.replaceChildren(lettore(v.e, v.titolo, avvia));
       play.hidden = true;
     };
 
@@ -649,12 +652,12 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
         const b = Object.assign(document.createElement('button'), { type: 'button', className: 'video-voce' });
         b.dataset.videoId = v.id;
         b.append(
-          Object.assign(document.createElement('span'), { className: 'video-voce-fonte', textContent: NOME_FONTE[v.e!.fonte] }),
+          Object.assign(document.createElement('span'), { className: 'video-voce-fonte', textContent: NOME_FONTE[v.e.fonte] }),
           Object.assign(document.createElement('span'), { className: 'video-voce-nome', textContent: v.titolo }),
           Object.assign(document.createElement('span'), { className: 'video-voce-guarda', textContent: 'Guarda' }),
         );
         b.addEventListener('click', () => {
-          mostra(v, true);
+          mostra(v, true, true);
           sezione.querySelector('.video-griglia')!.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
         li.append(b);
@@ -662,9 +665,10 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
       }
       sezione.querySelector<HTMLElement>('[data-video-altri-box]')!.hidden = false;
     }
-    play.addEventListener('click', () => mostra(scelto, true));
-    poster.addEventListener('click', () => mostra(scelto, true));
-    mostra(scelto, false);
+    play.addEventListener('click', () => mostra(scelto, true, true));
+    poster.addEventListener('click', () => mostra(scelto, true, true));
+    document.addEventListener('consenso-video', (e) => mostra(scelto, (e as CustomEvent<boolean>).detail));
+    mostra(scelto, consensoVideo());
     sezione.hidden = false;
     document.querySelector('[data-video-presto]')?.remove();
   })();
@@ -778,18 +782,20 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   /* The record slides out of the sleeve. On phones the sleeve is a little narrower,
      so the record peeks out on the right without leaving the screen. */
   .cover { width: 84%; }
+  /* Phone: a little smaller than the sleeve and centred on it, so it never pokes out
+     above, below or on the left; it starts hidden behind the sleeve and slides right. */
   .disco {
     position: absolute;
     z-index: 0;
-    top: 6%;
+    top: 4.8%;
     right: 0;
-    width: 80%;
+    width: 76%;
     aspect-ratio: 1;
     border-radius: 50%;
     background:
       radial-gradient(circle, var(--carta) 0 1.6%, var(--rosso) 1.9% 15%, var(--ink) 15.3%);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
-    animation: esce-il-disco 1400ms 200ms var(--esce) both;
+    box-shadow: 4px 0 14px rgb(0 0 0 / 0.2);
+    animation: esce-il-disco-tel 1400ms 200ms var(--esce) both;
   }
   .disco span {
     position: absolute;
@@ -882,6 +888,9 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   @keyframes esce-il-disco {
     from { transform: translateX(-30%) rotate(-40deg); }
   }
+  @keyframes esce-il-disco-tel {
+    from { transform: translateX(-20%) rotate(-40deg); }
+  }
 
   @media (min-width: 1024px) {
     .copertina {
@@ -893,7 +902,7 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     }
     .busta { max-width: min(560px, calc(100svh - 140px)); }
     .cover { width: 100%; }
-    .disco { top: 3%; right: -24%; width: 94%; }
+    .disco { top: 3%; right: -24%; width: 94%; box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); animation-name: esce-il-disco; }
     .retro-cover { max-width: 520px; }
   }
 
@@ -1174,7 +1183,6 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   .video-nome { font-size: var(--t-xl); line-height: 1; max-width: 18ch; text-wrap: balance; }
   .video-play[hidden] { display: none; }
   .video-scelto .link-freccia { margin-top: 0; }
-  .video-nota { font-size: var(--t-xs); color: var(--teal-chiaro); max-width: 40ch; }
   .video-cornice { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ink); }
   .video-cornice.verticale { max-width: 400px; aspect-ratio: 4 / 5; }
   .video-cornice.verticale.in-onda { aspect-ratio: auto; height: min(720px, 85svh); background: var(--carta); }
@@ -1182,6 +1190,8 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   .video-poster { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: var(--ink); cursor: pointer; }
   .video-poster :global(picture) { width: 100%; height: 100%; }
   .video-poster :global(img) { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); opacity: 0.6; transition: opacity 200ms ease; }
+  .video-poster :global(img.anteprima-vera) { filter: none; opacity: 0.85; }
+  .video-poster :global(picture[hidden]) { display: none; }
   .video-poster:hover :global(img) { opacity: 0.75; }
   .video-poster-play {
     position: absolute;
