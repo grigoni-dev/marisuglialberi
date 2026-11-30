@@ -53,7 +53,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 - **Trasferte lontane:** la mappa grande inquadra le città entro 150 km dal centro dei concerti; quelle più lontane compaiono come pallini rossi sulla piccola Italia nell'angolo (e nell'elenco).
 - **Nome della città:** la provincia, tra parentesi o dopo la virgola, non conta: "Motta di Livenza (TV)" e "Capannoli, Pisa" diventano "Motta di Livenza" e "Capannoli" sulla mappa.
 - **Coordinate:** quando si salva una data, il pannello cerca la città su OpenStreetMap e salva latitudine e longitudine **della città**, mai l'indirizzo del locale. Se una città non si trova, la data si salva lo stesso e non compare sulla mappa; il tasto "Trova le posizioni" riprova per tutte.
-- **Mancia:** in `/link` c'è "Offrici da bere", con il link PayPal.me scelto dalla band.
+- **Mancia:** tolta il 30/11/2026 su richiesta della band (non serve più): in `/link` non c'è più "Offrici da bere" e il sito non ha link a PayPal.
 
 ## Albo d'oro degli ospiti (13/11/2026)
 

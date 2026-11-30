@@ -12,7 +12,7 @@ Le migrazioni sono eseguite su dev e su prod fino alla **0016**, e la pulizia au
 
 **Cookie:** il sito di suo non ne usa. L'eccezione sono i lettori di Instagram e YouTube, che si caricano con la pagina solo dopo "Carica sempre i video" (scelta revocabile dalla Privacy). Prima c'è un'anteprima: quella di YouTube passa dal nostro dominio.
 
-Le Fasi 1 e 2 sono complete. Della Fase 3 sono fatti la mappa, la mancia, l'albo degli ospiti e i giochi; "Stasera" è in sospeso e "Avvisami" aspetta il dominio su Resend. Il controllo Impeccable di tutto il sito ha dato 20/20 (`.impeccable/audit-2026-11-13.md`); dopo i lavori del 30/11 non è stato rifatto (la skill non era disponibile).
+Le Fasi 1 e 2 sono complete. Della Fase 3 sono fatti la mappa, l'albo degli ospiti e i giochi; "Stasera" è in sospeso e "Avvisami" aspetta il dominio su Resend. Il controllo Impeccable di tutto il sito ha dato 20/20 (`.impeccable/audit-2026-11-13.md`); dopo i lavori del 30/11 non è stato rifatto (la skill non era disponibile).
 
 ## Da qui si riparte
 
@@ -108,7 +108,7 @@ Peso: 🟢 statica · 🟡 con pannello · 🔵 servizio esterno
 | # | Feature | Peso | Stato | Cosa serve |
 |---|---|---|---|---|
 | 15 | "Stasera": richieste dal pubblico con classifica dal vivo (13) | 🟡 | ⏸ in sospeso | L'utente non è convinto (13/11/2026): vedi "Idee per dopo" |
-| 16 | Mancia digitale via PayPal (18) | 🔵 | ✅ | Riga "Offrici da bere" in `/link` (`MANCIA` in `src/lib/sito.ts`). Il conto è personale, scelta confermata dall'utente il 13/11/2026 |
+| 16 | Mancia digitale via PayPal (18) | 🔵 | ❌ tolta | C'era la riga "Offrici da bere" in `/link`; tolta il 30/11/2026 perché non serve più |
 | 17 | Gli ospiti sul palco: albo d'oro (15) | 🟡 | ✅ codice · 🟠 contenuti | Scheda Ospiti nel pannello e albo nelle note di copertina, nascosto finché è vuoto (migrazione 0007). Mancano gli ospiti, con il loro permesso |
 | 18 | Il giro delle osterie: mappa (14) | 🟡 | ✅ | In `/date`: Italia disegnata (Natural Earth, `scripts/mappa-italia.mjs`) con un punto per ogni città dei concerti passati. Le coordinate le cerca il pannello su OpenStreetMap al salvataggio (migrazione 0006) |
 | 19 | "Avvisami quando suonate vicino a me" (17) | 🟡🔵 | ⏸ rimandata | Serve un dominio verificato su Resend (senza, Resend scrive solo alla Gmail del progetto). Scelte già fatte: newsletter con tutte le date pubbliche, invio a mano dal pannello, iscrizione con conferma via email e disiscrizione. Da aggiungere a `/privacy` prima di andare online |

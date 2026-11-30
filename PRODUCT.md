@@ -53,7 +53,7 @@ Tutte le 19 feature sono in programma. L'ordine e lo stato sono in `SESSIONE.md`
 
 **Fase 2:** repertorio con ricerca ("fate anche…?"), testimonianze, le frasi celebri (cose dette dalla band o dai fan, durante i concerti e non solo, con chi l'ha detta), "siamo liberi quella sera?" nel booking, merch con link PayPal.
 
-**Fase 3:** "Stasera" (richieste delle canzoni dal pubblico con classifica dal vivo), mancia via PayPal, albo d'oro degli ospiti sul palco, mappa delle osterie, "avvisami quando suonate vicino a me".
+**Fase 3:** "Stasera" (richieste delle canzoni dal pubblico con classifica dal vivo), mancia via PayPal, albo d'oro degli ospiti sul palco, mappa delle osterie, "avvisami quando suonate vicino a me". (La mancia è stata tolta il 30/11/2026: non serve più.)
 
 Vincoli:
 - Vercel Hobby, con il dominio `marisuglialberi.it` (registrato su Aruba). Resta valido anche `marisuglialberi.vercel.app`.

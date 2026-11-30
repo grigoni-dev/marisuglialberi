@@ -1,13 +1,14 @@
 ---
 // Link in bio and QR page: opened on the phone, often in a dark room during a gig.
 // Same world as the home (DESIGN.md), on the night ground: ink, paper, red and teal.
-import { siInstagram, siSpotify, siPaypal } from 'simple-icons';
+import { siInstagram, siSpotify } from 'simple-icons';
 import Base from '../layouts/Base.astro';
 import Logo from '../components/Logo.astro';
 import Freccia from '../components/Freccia.astro';
 import CercaScaletta from '../components/CercaScaletta.astro';
 import { dateConcerti, formatoDataLunga, formatoOra, dove } from '../lib/date';
-import { INSTAGRAM, SPOTIFY, MANCIA } from '../lib/sito';
+import { INSTAGRAM, SPOTIFY } from '../lib/sito';
+import { urlGoogle } from '../lib/calendario';
 
 // Rendered per request so "next gig" is always current; the CDN keeps it for a minute.
 export const prerender = false;
@@ -30,9 +31,8 @@ const ICONE = {
 const collegamenti = [
   { href: INSTAGRAM, nome: 'Instagram', nota: '@marisuglialberi', icona: siInstagram.path, pari: false },
   ...(SPOTIFY ? [{ href: SPOTIFY, nome: 'Spotify', nota: 'ascoltaci', icona: siSpotify.path, pari: false }] : []),
-  ...(MANCIA ? [{ href: MANCIA, nome: 'Offrici da bere', nota: 'mancia con PayPal', icona: siPaypal.path, pari: false }] : []),
   { href: '/gioco', nome: 'Sfida la band', nota: 'gioca e vinci merch', icona: ICONE.gioco, pari: true },
-  { href: '/merch', nome: 'Merch', nota: 'lo ritiri al banchetto', icona: ICONE.merch, pari: true },
+  { href: '/merch', nome: 'Merch', nota: 'in arrivo per Natale', icona: ICONE.merch, pari: true },
   { href: '/foto', nome: 'Foto e video', nota: 'ti riconosci? scaricala', icona: ICONE.foto, pari: true },
   { href: '/', nome: 'Il sito', nota: 'chi siamo, formati, date', icona: ICONE.sito, pari: true },
 ];
@@ -52,7 +52,7 @@ const collegamenti = [
         <h2 id="prossima-titolo"><span class="codice">Prossima data</span> {formatoDataLunga(prossimo.data)}</h2>
         <p class="prossima-dove">{dove(prossimo)}{prossimo.ora && ` · ore ${formatoOra(prossimo.ora)}`}</p>
         <p class="prossima-azioni">
-          <a href={`/date/${prossimo.id}.ics`}>Aggiungi al calendario</a>
+          <a href={`/date/${prossimo.id}.ics`} data-google={urlGoogle(prossimo, Astro.site!.href)}>Aggiungi al calendario</a>
           {prossimo.link && <a href={prossimo.link}>Dettagli dell'evento</a>}
           <a href="/date">Tutte le date</a>
         </p>
@@ -90,6 +90,12 @@ const collegamenti = [
     <p class="domenica">Meno male che domani è domenica.</p>
   </main>
 </Base>
+
+<script>
+  // Android: "Aggiungi al calendario" opens Google Calendar (it cannot open .ics files).
+  import { sistemaLinkCalendario } from '../lib/calendario';
+  sistemaLinkCalendario();
+</script>
 
 <style>
   :global(body) { background: var(--ink); color: var(--carta); }
@@ -161,6 +167,13 @@ const collegamenti = [
     text-transform: uppercase;
   }
   .riga-nota { font-size: var(--t-s); color: var(--carta-tenue); justify-self: end; text-align: right; }
+  /* Narrow phones: "@marisuglialberi" can't wrap, so the note goes under the name. */
+  @media (max-width: 380px) {
+    .riga { grid-template-columns: 28px minmax(0, 1fr) 22px; row-gap: 0; padding-block: var(--s-2); }
+    .riga-icona { grid-row: span 2; }
+    .riga-nota { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; }
+    .riga :global(.riga-freccia) { grid-column: 3; grid-row: 1 / span 2; }
+  }
   .riga :global(.riga-freccia) { width: 20px; height: 20px; transition: transform 200ms var(--esce); }
   .riga:hover :global(.riga-freccia) { transform: translateX(3px); }
   .riga:hover .riga-nota { color: var(--carta); }
