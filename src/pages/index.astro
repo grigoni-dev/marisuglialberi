@@ -438,6 +438,7 @@ const striscia = [
 <script>
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { validaRichiesta } from '../lib/richiesta';
+  import { sistemaLinkCalendario, urlGoogle } from '../lib/calendario';
   import { NOME_FONTE, barraConsenso, consensoVideo, embed, lettore, type Video } from '../lib/video';
 
 
@@ -480,9 +481,11 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
         const q = Object.assign(document.createElement('span'), { className: 'date-quando', textContent: quando + ora });
         const d = Object.assign(document.createElement('span'), { className: 'date-dove', textContent: dove });
         const cal = Object.assign(document.createElement('a'), { className: 'date-cal', href: `/date/${c.id}.ics`, textContent: 'Aggiungi al calendario' });
+        cal.dataset.google = urlGoogle(c, location.origin);
         li.append(q, d, cal);
         lista.append(li);
       }
+      sistemaLinkCalendario(lista);
       lista.hidden = false;
       document.querySelector('[data-date-vuoto]')?.remove();
     } catch {
@@ -989,7 +992,10 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     max-width: 22ch;
     font-family: var(--f-display);
     font-weight: 900;
-    font-size: var(--t-xxl);
+    /* Capped by the screen width: long words like INTELLIGENZA must fit on a phone. */
+    font-size: min(var(--t-xxl), 10.5vw);
+    hyphens: auto;
+    overflow-wrap: break-word;
     line-height: 0.92;
     letter-spacing: -0.04em;
     text-transform: uppercase;

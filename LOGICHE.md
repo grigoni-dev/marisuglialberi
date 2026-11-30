@@ -22,7 +22,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 - **"Mostra sul sito" spento:** la data resta solo nel pannello (per esempio una data ancora da confermare).
 - **Le note interne** non si vedono mai sul sito.
 - **Prossime e passate:** una data è "passata" dal giorno dopo. Le prossime stanno in home, in `/link` (la prima) e in cima a `/date`; le passate stanno nell'archivio di `/date`, anno per anno.
-- **Aggiungi al calendario:** ogni data pubblica ha un file `.ics` (durata di 3 ore se c'è l'ora; giornata intera se non c'è).
+- **Aggiungi al calendario (rivisto il 30/11/2026):** ogni data pubblica ha un file `.ics` (durata di 3 ore se c'è l'ora; giornata intera se non c'è; promemoria il giorno prima). Il file si apre direttamente nel calendario su iPhone e computer. **Su Android** il link apre invece Google Calendar con l'evento già compilato, perché Google Calendar non apre i file `.ics`. Gli orari sono salvati in UTC, con l'ora legale italiana giusta.
 
 ## Richieste di ingaggio nel pannello (12/11/2026)
 
@@ -75,7 +75,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 
 ## Merch (13/11/2026, scelte dell'utente)
 
-- **Per ora "in arrivo" (30/11/2026):** `/merch` mostra solo "Merch in arrivo per Natale. Così avrete qualcosa di bello da regalare, finalmente!!!". La vetrina completa resta pronta e si vede su `/merch?anteprima` (non indicizzata). Per aprirla a tutti: `IN_ARRIVO = false` in `src/pages/merch.astro` e, nel menu (`src/components/Barra.astro`), la nota di Merch torna "lo ritiri al live".
+- **Per ora "in arrivo" (30/11/2026):** `/merch` mostra solo "Merch in arrivo per Natale. Così avrete qualcosa di bello da regalare, finalmente!!!" e il link "Intanto, le prossime date" (a `/date`), senza logo. La vetrina completa resta pronta e si vede su `/merch?anteprima` (non indicizzata). Per aprirla a tutti: `IN_ARRIVO = false` in `src/pages/merch.astro` e, nel menu (`src/components/Barra.astro`), la nota di Merch torna "lo ritiri al live".
 
 - La sezione si chiama **Merch** (`/merch`). È una vetrina, **non un negozio**: il sito non incassa e non raccoglie ordini.
 - **Come si prende:** si ritira al prossimo live, al banchetto. La spedizione si fa su richiesta. Il bottone "Lo voglio" apre un messaggio Instagram alla band.

@@ -87,10 +87,9 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
   <Barra />
   {!vetrina ? (
     <main id="contenuto" class="wrap merch in-arrivo">
-      <Logo class="in-arrivo-logo" />
       <h1>Merch in arrivo per Natale</h1>
       <p class="in-arrivo-testo">Così avrete qualcosa di bello da regalare, finalmente!!!</p>
-      <a class="link-freccia" href="/#lato-b">Intanto, le prossime date <Freccia /></a>
+      <a class="link-freccia" href="/date">Intanto, le prossime date <Freccia /></a>
     </main>
   ) : (
   <main id="contenuto" class="wrap merch">
@@ -186,7 +185,6 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
 
   /* Placeholder until the merch is ready */
   .in-arrivo { gap: var(--s-5); justify-items: start; padding-block: var(--s-7) var(--s-8); }
-  .in-arrivo :global(.in-arrivo-logo) { width: 120px; color: var(--rosso); }
   .in-arrivo h1 { max-width: 12ch; line-height: 0.92; text-wrap: balance; }
   .in-arrivo-testo { font-size: var(--t-l); line-height: 1.35; font-weight: 700; max-width: 32ch; }
   .in-arrivo .link-freccia { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }

@@ -20,6 +20,7 @@ for (const c of passate) {
   const anno = c.data.slice(0, 4);
   perAnno.set(anno, [...(perAnno.get(anno) ?? []), c]);
 }
+import { urlGoogle } from '../lib/calendario';
 ---
 
 <Base
@@ -42,7 +43,7 @@ for (const c of passate) {
                 {c.ora && <span class="riga-ora"> · ore {formatoOra(c.ora)}</span>}
               </span>
               <span class="riga-azioni">
-                <a href={`/date/${c.id}.ics`}>Aggiungi al calendario</a>
+                <a href={`/date/${c.id}.ics`} data-google={urlGoogle(c, Astro.site!.href)}>Aggiungi al calendario</a>
                 {c.link && <a href={c.link}>Dettagli</a>}
               </span>
             </li>
@@ -114,6 +115,12 @@ for (const c of passate) {
   </main>
   <Piede />
 </Base>
+
+<script>
+  // Android: "Aggiungi al calendario" opens Google Calendar (it cannot open .ics files).
+  import { sistemaLinkCalendario } from '../lib/calendario';
+  sistemaLinkCalendario();
+</script>
 
 <style>
   .pagina-date { padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-8); }
