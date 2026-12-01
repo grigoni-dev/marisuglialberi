@@ -50,6 +50,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0015_video.sql` | Video (Instagram e YouTube) gestiti dal pannello, uno in evidenza, con i primi due | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0016_video_lettura.sql` | Correzione della 0015: il pubblico può leggere i video (la regola non chiama più `is_admin()` per `anon`) | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0017_instagram_giocatori.sql` | Instagram facoltativo e privato dei giocatori (`punteggi_contatti`), vincitore = primo contattabile, `ultimo_vincitore()` pubblico, pulizia dopo 30 giorni | ✅ 1/12/2026 | ✅ 1/12/2026 |
+| `0018_finestra_gara.sql` | Finestra della gara decisa a mano dal pannello (`gara_finestre`), premi legati alla gara (`premi_gare`, con i premi già segnati ripresi) | ✅ 1/12/2026 | ✅ 1/12/2026 |
 
 ## 2. Resend (email delle richieste)
 

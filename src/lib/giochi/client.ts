@@ -48,7 +48,7 @@ export async function ultimoVincitore(): Promise<{ gioco: Gioco; nome: string; p
   }
 }
 
-export type Gara = { gara: 'corrente' | 'precedente'; inizio: string | null; fine: string | null; gioco: Gioco; live_data: string | null; live_citta: string | null; live_locale: string | null };
+export type Gara = { gara: 'corrente' | 'precedente'; inizio: string | null; fine: string | null; gioco: Gioco; manuale?: boolean | null; live_data: string | null; live_citta: string | null; live_locale: string | null };
 
 /** The current round (and the previous one): from one public gig to the next, on one game only. */
 export async function gare(): Promise<{ corrente: Gara | null; precedente: Gara | null }> {
@@ -70,8 +70,14 @@ export const NOMI_GIOCHI: Record<Gioco, string> = {
 
 const giorno = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-/** "La gara si chiude all'inizio del live di giovedì 11 dicembre a Salgareda." */
+/** "La gara si chiude all'inizio del live di giovedì 11 dicembre a Salgareda." (or, when the band set the end by hand, the day and time) */
 export function testoChiusura(g: Gara | null) {
+  if (g?.manuale && g.fine) {
+    const d = new Date(g.fine);
+    const quando = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+    const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }).replace(':', '.');
+    return `La gara si chiude ${quando} alle ${ora}.`;
+  }
   if (!g?.live_data) return 'La gara si chiude al prossimo live (data da annunciare).';
   const dove = g.live_citta ? ` a ${g.live_citta.replace(/\s*\([^)]*\)/, '').split(',')[0]}` : '';
   return `La gara si chiude all'inizio del live di ${giorno(g.live_data)}${dove}.`;

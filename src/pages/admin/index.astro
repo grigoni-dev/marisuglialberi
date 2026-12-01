@@ -384,7 +384,7 @@ import Logo from '../../components/Logo.astro';
         <div class="adm-griglia">
           <div>
             <h2>La gara</h2>
-            <p class="facoltativo">Vale un solo gioco. La gara va da un live pubblico al successivo: vince il primo in classifica che ha lasciato il suo Instagram (così lo troviamo), e ritira il premio al live. Gli altri giochi hanno solo la classifica "di sempre". Gli Instagram li vedete solo voi e si cancellano 30 giorni dopo la fine della gara.</p>
+            <p class="facoltativo">Vale un solo gioco. La gara va da un live pubblico al successivo: vince il primo in classifica che ha lasciato il suo Instagram (così lo troviamo), e ritira il premio al live in cui si chiude la gara (o al primo live dopo, se la fine l'avete decisa voi). Gli altri giochi hanno solo la classifica "di sempre". Gli Instagram li vedete solo voi e si cancellano 30 giorni dopo la fine della gara.</p>
             <fieldset class="gara-gioco">
               <legend>Gioco della gara</legend>
               <div class="azioni" data-gara-giochi>
@@ -395,6 +395,26 @@ import Logo from '../../components/Logo.astro';
               <p class="facoltativo">Se cambi gioco, la gara riparte da zero adesso.</p>
             </fieldset>
             <p class="gara-stato" data-gara-stato></p>
+            <form class="gara-finestra" data-gara-finestra novalidate>
+              <fieldset>
+                <legend>Quando è aperta</legend>
+                <p class="facoltativo">Di base la gara va fino all'inizio del prossimo live pubblico. Qui puoi decidere tu inizio e fine: i live che cadono in mezzo non la chiudono. Quando finisce, la gara dopo riparte automatica fino al live successivo.</p>
+                <div class="due">
+                  <div class="campo">
+                    <label for="g-inizio">Inizio</label>
+                    <input id="g-inizio" name="inizio" type="datetime-local" required />
+                  </div>
+                  <div class="campo">
+                    <label for="g-fine">Fine</label>
+                    <input id="g-fine" name="fine" type="datetime-local" required />
+                  </div>
+                </div>
+                <div class="azioni">
+                  <button type="submit" class="bottone">Salva le date</button>
+                  <button type="button" class="secondario" data-gara-automatica hidden>Torna automatica</button>
+                </div>
+              </fieldset>
+            </form>
             <div class="azioni">
               <button type="button" class="secondario pericolo" data-gara-azzera>Azzera la gara in corso</button>
             </div>
@@ -1340,10 +1360,40 @@ import Logo from '../../components/Logo.astro';
     let giocoScelto: Gioco = 'tequila';
     let giocoGara: Gioco = 'tequila';
     type Punteggio = { id: string; nome: string; punti: number; personaggio: string | null; durata_s: number; created_at: string };
-    type Gara = { gara: string; inizio: string | null; fine: string | null; gioco: Gioco; live_data: string | null; live_citta: string | null; live_locale: string | null };
-    type Vincitore = { concerto_id: string; live_data: string; live_citta: string; live_locale: string | null; gioco: Gioco; nome: string | null; punti: number | null; instagram: string | null; primo_nome: string | null; primo_punti: number | null; consegnato: boolean };
+    type Gara = { gara: string; inizio: string | null; fine: string | null; gioco: Gioco; live_data: string | null; live_citta: string | null; live_locale: string | null; manuale: boolean | null; finestra_id: string | null };
+    type Vincitore = { fine: string; manuale: boolean; concerto_id: string | null; live_data: string | null; live_citta: string | null; live_locale: string | null; gioco: Gioco; nome: string | null; punti: number | null; instagram: string | null; primo_nome: string | null; primo_punti: number | null; consegnato: boolean };
     const linkIg = (ig: string | null) => ig ? `<a href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">@${esc(ig)}</a>` : '';
     const quandoOra = (iso: string) => new Date(iso).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+    // ---------- Race window set by hand ----------
+    let garaCorrente: Gara | null = null;
+    const formFinestra = $<HTMLFormElement>('[data-gara-finestra]');
+    const campoFinestra = (n: string) => formFinestra.elements.namedItem(n) as HTMLInputElement;
+    // ISO instant → "YYYY-MM-DDTHH:MM" in local (Italian) time, the format of datetime-local fields.
+    const perCampo = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+    formFinestra.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const i = campoFinestra('inizio').value, f = campoFinestra('fine').value;
+      if (!i || !f) return msg('Servono sia l\'inizio sia la fine.', true);
+      const inizio = new Date(i), fine = new Date(f);
+      if (fine <= inizio) return msg('La fine deve venire dopo l\'inizio.', true);
+      if (fine <= new Date()) return msg('La fine deve essere nel futuro: questa è la gara in corso.', true);
+      if (!confirm(`La gara sarà aperta dal ${quandoOra(inizio.toISOString())} al ${quandoOra(fine.toISOString())}. I punteggi fatti prima dell'inizio non contano per questa gara. Confermi?`)) return;
+      const riga = { inizio: inizio.toISOString(), fine: fine.toISOString() };
+      const r = garaCorrente?.finestra_id
+        ? await sb.from('gara_finestre').update(riga).eq('id', garaCorrente.finestra_id)
+        : await sb.from('gara_finestre').insert(riga);
+      if (r.error) return msg(`Non riesco a salvare le date: ${r.error.message}. È stata eseguita la migrazione 0018?`, true);
+      msg('Date della gara salvate. Sul sito si vedono subito.');
+      caricaPunteggi();
+    });
+    $('[data-gara-automatica]').addEventListener('click', async () => {
+      if (!garaCorrente?.finestra_id || !confirm('Tornare alla gara automatica? Finisce all\'inizio del prossimo live pubblico.')) return;
+      const { error } = await sb.from('gara_finestre').delete().eq('id', garaCorrente.finestra_id);
+      if (error) return msg(`Non riesco: ${error.message}`, true);
+      msg('Gara di nuovo automatica: finisce al prossimo live.');
+      caricaPunteggi();
+    });
 
     async function caricaGara() {
       const { data, error } = await sb.rpc('gare');
@@ -1352,9 +1402,15 @@ import Logo from '../../components/Logo.astro';
       if (!g) return;
       giocoGara = g.gioco;
       document.querySelectorAll<HTMLButtonElement>('[data-gara-gioco]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.garaGioco === giocoGara)));
+      garaCorrente = g;
       const dal = g.inizio ? `dal ${quandoOra(g.inizio)}` : 'da sempre';
-      const al = g.live_data ? `fino all'inizio del live di ${giorno(g.live_data)} a ${g.live_citta}` : 'fino al prossimo live (nessuna data pubblica in programma)';
+      const al = g.manuale && g.fine ? `fino a ${quandoOra(g.fine)} (date scelte da voi)`
+        : g.live_data ? `fino all'inizio del live di ${giorno(g.live_data)} a ${g.live_citta}` : 'fino al prossimo live (nessuna data pubblica in programma)';
       $('[data-gara-stato]').innerHTML = `<strong>${esc(NOMI_GIOCHI[giocoGara])}</strong>, ${esc(dal)}, ${esc(al)}.`;
+      // The window fields start from the race as it is now (by default: until the next public gig).
+      campoFinestra('inizio').value = g.inizio ? perCampo(g.inizio) : perCampo(new Date().toISOString());
+      campoFinestra('fine').value = g.fine ? perCampo(g.fine) : '';
+      $('[data-gara-automatica]').hidden = !g.manuale;
       const cl = await sb.rpc('classifica', { p_gioco: giocoGara, p_periodo: 'gara' }).order('punti', { ascending: false }).order('quando', { ascending: true });
       const righe = (cl.data as { nome: string; punti: number }[] | null) ?? [];
       // Instagram of each nickname (private: only the panel can read it).
@@ -1372,10 +1428,10 @@ import Logo from '../../components/Logo.astro';
           <div>
             <strong>${v.nome ? `${esc(v.nome)} · ${v.punti!.toLocaleString('it-IT')}` : 'Nessun vincitore contattabile'}</strong>
             ${v.instagram ? `<span>${linkIg(v.instagram)}</span>` : ''}
-            <span>Live di ${esc(giorno(v.live_data))}, ${esc(v.live_locale ? `${v.live_locale}, ${v.live_citta}` : v.live_citta)} · ${esc(NOMI_GIOCHI[v.gioco])}</span>
+            <span>${v.live_data ? `Live di ${esc(giorno(v.live_data))}, ${esc(v.live_locale ? `${v.live_locale}, ${v.live_citta}` : v.live_citta ?? '')}` : `Gara chiusa ${esc(quandoOra(v.fine))} (date scelte da voi): premio al primo live dopo`} · ${esc(NOMI_GIOCHI[v.gioco])}</span>
             ${v.primo_nome && v.primo_nome !== v.nome ? `<span class="etichette"><em>Primo in classifica: ${esc(v.primo_nome)} (${v.primo_punti}), senza Instagram</em></span>` : ''}
           </div>
-          ${v.nome ? `<label class="spunta"><input type="checkbox" data-premio="${v.concerto_id}" ${v.consegnato ? 'checked' : ''} /> <span>Premio consegnato</span></label>` : ''}
+          ${v.nome ? `<label class="spunta"><input type="checkbox" data-premio="${esc(v.fine)}" ${v.consegnato ? 'checked' : ''} /> <span>Premio consegnato</span></label>` : ''}
         </li>`).join('') || '<li class="vuota">Nessuna gara chiusa finora.</li>';
     }
 
@@ -1435,7 +1491,7 @@ import Logo from '../../components/Logo.astro';
     document.addEventListener('change', async (e) => {
       const c = (e.target as HTMLElement).closest<HTMLInputElement>('[data-premio]');
       if (!c) return;
-      const { error } = await sb.from('premi').upsert({ concerto_id: c.dataset.premio!, consegnato: c.checked, updated_at: new Date().toISOString() });
+      const { error } = await sb.from('premi_gare').upsert({ fine: c.dataset.premio!, consegnato: c.checked, updated_at: new Date().toISOString() });
       if (error) { c.checked = !c.checked; return msg(`Non riesco a salvarlo: ${error.message}`, true); }
       msg(c.checked ? 'Premio segnato come consegnato.' : 'Premio segnato come da consegnare.');
     });
@@ -1596,6 +1652,10 @@ import Logo from '../../components/Logo.astro';
   .gara-gioco legend { font-weight: 700; margin-bottom: var(--s-2); }
   [aria-pressed='true'].secondario { background: var(--ink); color: var(--carta); }
   .gara-stato { margin-bottom: var(--s-3); }
+  .gara-finestra { margin-bottom: var(--s-4); }
+  .gara-finestra fieldset { border: var(--filetto); padding: var(--s-4); display: grid; gap: var(--s-3); }
+  .gara-finestra legend { font-weight: 700; padding: 0 var(--s-2); }
+  .gara-finestra input { width: 100%; min-height: 48px; padding: var(--s-2) var(--s-3); border: 0; border-bottom: var(--filetto); border-radius: 0; background: var(--carta-2); font-size: var(--t-m); }
   .classifica-adm { list-style: none; padding: 0; border-top: var(--filetto); max-height: 28rem; overflow-y: auto; }
   .classifica-adm :global(li) { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: var(--s-3); padding: var(--s-2); border-bottom: 1px solid var(--ink); }
   .classifica-adm :global(.pos) { font-family: var(--f-display); font-weight: 900; }
