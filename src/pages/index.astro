@@ -311,8 +311,6 @@ const striscia = [
                 <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>
               </button>
               <a class="link-freccia video-tutti" href="/foto#video-titolo">Guarda tutti i video <Freccia /></a>
-              <a class="link-freccia video-originale" data-video-link href={INSTAGRAM}>Aprilo sul sito originale <Freccia /></a>
-              <div data-video-consenso></div>
             </div>
             <div class="video-cornice" data-video-cornice>
               <button type="button" class="video-poster" data-video-poster aria-label="Guarda il video">
@@ -435,7 +433,7 @@ const striscia = [
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { validaRichiesta } from '../lib/richiesta';
   import { sistemaLinkCalendario, urlGoogle } from '../lib/calendario';
-  import { NOME_FONTE, barraConsenso, consensoVideo, embed, lettore, type Video } from '../lib/video';
+  import { NOME_FONTE, consensoVideo, embed, lettore, type Video } from '../lib/video';
 
 
   const modulo = document.querySelector<HTMLFormElement>('[data-modulo]')!;
@@ -628,8 +626,8 @@ const striscia = [
     }
   });
 
-  // Videos: the featured one is in the player; tapping another in the list moves it there.
-  // With the visitor's consent the player loads with the page; otherwise a preview and a tap.
+  // Video: only the featured one. Nothing loads from Instagram or YouTube until "Guarda" is tapped,
+  // unless the visitor chose "Carica sempre i video" on the Foto e video page (then it loads with the page).
   (async () => {
     const lista = await leggi<Video>('video', 'select=id,url,titolo,in_evidenza&pubblicato=eq.true&order=in_evidenza.desc,ordine.asc,created_at.desc');
     const video = lista.map((v) => ({ ...v, e: embed(v.url)! })).filter((v) => v.e);
@@ -639,16 +637,12 @@ const striscia = [
     const poster = cornice.querySelector<HTMLElement>('[data-video-poster]')!;
     const fotoBand = poster.querySelector('picture')!;
     const play = sezione.querySelector<HTMLButtonElement>('[data-video-play]')!;
-    sezione.querySelector('[data-video-consenso]')!.replaceWith(barraConsenso());
     let scelto = video[0];
 
     const mostra = (v: typeof scelto, carica: boolean, avvia = false) => {
       scelto = v;
       sezione.querySelector('[data-video-fonte]')!.textContent = NOME_FONTE[v.e.fonte];
       sezione.querySelector('[data-video-nome]')!.textContent = v.titolo;
-      const link = sezione.querySelector<HTMLAnchorElement>('[data-video-link]')!;
-      link.href = v.url;
-      link.firstChild!.textContent = `Aprilo su ${NOME_FONTE[v.e.fonte]} `;
       cornice.classList.toggle('verticale', v.e.verticale);
       if (!carica) {
         // Preview: YouTube's real one (from our domain), or the band photo for Instagram.
@@ -1122,7 +1116,6 @@ const striscia = [
   .foto-video .striscia { scrollbar-color: var(--carta) var(--ink-2); }
   /* "All videos" is the secondary action: a link, larger than "open it on…", never a second button */
   .video-scelto .video-tutti { font-size: var(--t-l); margin-top: var(--s-2); }
-  .video-scelto .video-originale { font-size: var(--t-s); }
   /* The consent buttons are ink on ink here: turn them to paper */
   .foto-video :global(.consenso-video .consenso-si) { background: var(--carta); border-color: var(--carta); color: var(--ink); }
   .striscia {
