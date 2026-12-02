@@ -90,7 +90,7 @@ const striscia = [
 
         <div class="tracklist-testa">
           <h2 class="tracklist-titolo" id="che-festa">Lato A: che festa è?</h2>
-          <span class="tracklist-scegli" aria-hidden="true">Tocca e scegli</span>
+          <span class="tracklist-scegli" aria-hidden="true">Tocca la tua festa ↓</span>
         </div>
         <ol class="tracklist" aria-labelledby="che-festa">
           {brani.map((b) => (
@@ -355,6 +355,7 @@ const striscia = [
               <label><input type="radio" name="tipo" value="salotto" /> <span>Salotto</span></label>
               <label><input type="radio" name="tipo" value="altro" /> <span>Altra festa</span></label>
             </div>
+            <p class="scelta-fatta" role="status" aria-live="polite" data-scelta-fatta></p>
             <p class="errore" id="errore-tipo" data-errore="tipo"></p>
           </fieldset>
 
@@ -446,7 +447,14 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   const modulo = document.querySelector<HTMLFormElement>('[data-modulo]')!;
   const radio = (tipo: string) => modulo.querySelector<HTMLInputElement>(`input[name="tipo"][value="${tipo}"]`);
 
-  // Signature interaction: picking a "track" lights it up and fills in the form below.
+  // Signature interaction: picking a "track" lights it up, fills in the form below and takes
+  // you there, with the choice already made and a line that says what to do next.
+  const SCELTA: Record<string, string> = {
+    osteria: 'Bar/Osteria: la nostra casa.',
+    matrimonio: 'Matrimonio: ottima scelta.',
+    aziendale: 'Aziendale: le cravatte le togliamo noi.',
+    salotto: 'Salotto: sposta il divano.',
+  };
   function scegli(tipo: string | null) {
     for (const b of brani) b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo));
     if (tipo) {
@@ -454,12 +462,32 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
       if (r) r.checked = true;
     }
   }
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function vaiAlModulo(tipo: string) {
+    const campo = modulo.querySelector<HTMLElement>('.campo-tipo')!;
+    const conferma = modulo.querySelector<HTMLElement>('[data-scelta-fatta]')!;
+    conferma.textContent = `${SCELTA[tipo]} Ora dicci quando e dove.`;
+    campo.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'start' });
+    // The chosen chip blinks once, so it's clear the choice is already there.
+    const chip = radio(tipo)?.nextElementSibling as HTMLElement | null;
+    chip?.classList.remove('lampeggia'); void chip?.offsetWidth; chip?.classList.add('lampeggia');
+    // Keyboard and screen readers land on the next field to fill in, without a second jump.
+    setTimeout(() => modulo.querySelector<HTMLInputElement>('#f-data')?.focus({ preventScroll: true }), calmo ? 0 : 600);
+  }
   for (const b of brani) {
-    b.addEventListener('click', () => scegli(b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.tipo!));
+    b.addEventListener('click', () => {
+      const tipo = b.dataset.tipo!;
+      scegli(tipo);
+      // A short moment to see the track light up, then down to the form.
+      setTimeout(() => vaiAlModulo(tipo), calmo ? 0 : 220);
+    });
   }
   modulo.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.name === 'tipo') scegli(t.value);
+    if (t.name === 'tipo') {
+      scegli(t.value);
+      modulo.querySelector<HTMLElement>('[data-scelta-fatta]')!.textContent = '';
+    }
   });
 
   // Upcoming dates, read in the browser from the public view so the home stays static.
@@ -1295,6 +1323,13 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   .scelte label:hover span { background: var(--carta-2); }
   .scelte input:checked + span { background: var(--ink); color: var(--carta); }
   .scelte input:focus-visible + span { outline: 3px solid var(--rosso); outline-offset: 3px; }
+  .campo-tipo { scroll-margin-top: 80px; }
+  .scelta-fatta { font-weight: 700; color: var(--teal); }
+  .scelta-fatta:empty { display: none; }
+  .scelte :global(span.lampeggia) { animation: lampeggia 900ms var(--esce); }
+  @keyframes lampeggia {
+    0%, 60% { background: var(--rosso); border-color: var(--rosso); color: var(--carta); }
+  }
 
   .dj-quale[hidden] { display: none; }
   .dj-quale select {

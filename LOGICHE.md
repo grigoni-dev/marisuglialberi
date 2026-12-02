@@ -5,6 +5,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 ## Modulo "Portaci alla tua festa" (in uso dal 12/11/2026)
 
 - **Chi lo usa:** chiunque, senza registrarsi.
+- **Dalla tracklist in copertina (2/12/2026):** toccando una festa ("Lato A: che festa è?", con l'invito "Tocca la tua festa ↓") la riga si accende e la pagina scende al modulo, con quella festa già scelta (lampeggia una volta) e la riga "…: ottima scelta. Ora dicci quando e dove."; il cursore va sul campo "Quando". Prima il tocco segnava la scelta nel modulo senza portarci, e chi toccava pensava che non succedesse niente.
 - **Cosa chiede:** che festa è (bar/osteria, matrimonio, aziendale, salotto, altra festa), dove, il nome e un contatto (email o telefono). La data, il numero di persone e il messaggio sono facoltativi. Si può aggiungere un DJ dopo il concerto: Chambers o un altro DJ (vedi "Collab e scelta del DJ").
 - **Data:** può essere vuota ("non lo so ancora"). Se c'è, non può essere già passata.
 - **Dove va la richiesta:** si salva nella tabella `richieste` su Supabase e arriva per email alla Gmail del progetto. Se l'email non parte, la richiesta resta comunque salvata; se il salvataggio non va, basta che parta l'email. Se non riesce nessuna delle due, chi scrive vede un errore e il suggerimento di scrivere su Instagram.
