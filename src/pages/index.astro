@@ -34,13 +34,6 @@ const membri: { nome: string; ruolo: string; strumento: string; instagram?: stri
   { nome: 'Giovanni Marinelli', ruolo: 'Presidente onorario', strumento: 'Felice papà di Nina: lo vedi poco, ma c\'è sempre. Dà il nome alla band.', instagram: 'ciaomariiii' },
 ];
 
-const brani = [
-  { codice: 'A1', tipo: 'osteria', nome: 'Bar/Osteria', nota: 'la nostra casa' },
-  { codice: 'A2', tipo: 'matrimonio', nome: 'Matrimonio', nota: 'dopo la torta' },
-  { codice: 'A3', tipo: 'aziendale', nome: 'Aziendale', nota: 'senza cravatta' },
-  { codice: 'A4', tipo: 'salotto', nome: 'Salotto', nota: 'a casa tua' },
-];
-
 // Daylight photos go black and white; stage-lit ones keep their colour.
 const striscia = [
   { src: palcoTrio, alt: 'I tre sul palco all\'aperto: Celi canta, Giova suona in giacca gialla, Coraz dietro', bn: true },
@@ -88,26 +81,18 @@ const striscia = [
       <div class="retro-cover">
         <p class="claim">Due chitarre, una batteria, parecchie birre bevute e tutto il pubblico che canta. Quando vuoi tu, dove vuoi tu.</p>
 
-        <div class="tracklist-testa">
-          <h2 class="tracklist-titolo" id="che-festa">Lato A: che festa è?</h2>
-          <span class="tracklist-scegli" aria-hidden="true">Tocca la tua festa ↓</span>
+        <!-- Next gig, filled in from the database; hidden when there is none. -->
+        <div class="prossima-cover" data-prossima-cover hidden>
+          <p class="prossima-etichetta">Prossima data</p>
+          <p class="prossima-quando" data-pc-quando></p>
+          <p class="prossima-dove" data-pc-dove></p>
         </div>
-        <ol class="tracklist" aria-labelledby="che-festa">
-          {brani.map((b) => (
-            <li>
-              <button type="button" class="brano" data-tipo={b.tipo} aria-pressed="false">
-                <span class="brano-codice">{b.codice}</span>
-                <span class="brano-nome">{b.nome}</span>
-                <span class="brano-nota">{b.nota}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
 
         <a class="bottone cta" href="#portaci" data-cta>
           <span>Portaci alla tua festa</span>
           <Freccia />
         </a>
+        <a class="link-freccia cover-lato-a" href="#lato-a">Che festa è? Lato A <Freccia class="giu" /></a>
       </div>
     </section>
 
@@ -125,21 +110,25 @@ const striscia = [
             <p class="formato-codice">A1</p>
             <h3>Bar/Osteria</h3>
             <p>È casa nostra. Tavoli vicini, bicchieri pieni e la gente che canta con noi. Si comincia seduti e si finisce in piedi, meno sobri di prima.</p>
+            <a class="link-freccia formato-vai" href="#portaci" data-scegli="osteria">Portaci in osteria <Freccia /></a>
           </article>
           <article class="formato">
             <p class="formato-codice">A2</p>
             <h3>Matrimonio</h3>
             <p>Ne abbiamo già fatti, e sono feste vere. Dai nonni ai cugini ventenni, le canzoni le conoscono tutti e la scaletta la facciamo assieme.</p>
+            <a class="link-freccia formato-vai" href="#portaci" data-scegli="matrimonio">Portaci al tuo matrimonio <Freccia /></a>
           </article>
           <article class="formato">
             <p class="formato-codice">A3</p>
             <h3>Aziendale</h3>
             <p>Anche le aziende fanno festa. Ci siamo già stati e chi c'era si è divertito. Le cravatte le togliamo noi per primi.</p>
+            <a class="link-freccia formato-vai" href="#portaci" data-scegli="aziendale">Portaci in azienda <Freccia /></a>
           </article>
           <article class="formato">
             <p class="formato-codice">A4</p>
             <h3>Salotto</h3>
             <p>Sposti il divano, chiami gli amici e per una sera casa tua diventa un locale. Noi portiamo le chitarre, e a volte la tequila.</p>
+            <a class="link-freccia formato-vai" href="#portaci" data-scegli="salotto">Portaci in salotto <Freccia /></a>
           </article>
         </div>
 
@@ -162,15 +151,18 @@ const striscia = [
 
         <article class="bonus-dj">
           <h3><span class="formato-codice">Bonus track 2</span> Concerto + DJ set</h3>
-          <p>Finito il concerto, lo zio Chambers passa dal mixer alla consolle e si balla fino a tardi. Ci proponiamo spesso in coppia: lo aggiungi con un tocco nel modulo. Per matrimoni e aziende c'è anche un DJ dei nostri <a href="/collab">collaboratori</a>.</p>
+          <p>Finito il concerto, lo zio Chambers passa dal mixer alla consolle e si balla fino a tardi. Ci proponiamo spesso in coppia: lo aggiungi con un tocco nel modulo. Se preferisci, c'è anche un altro DJ tra i nostri <a href="/collab">collaboratori</a>.</p>
         </article>
 
-        <section class="dicono" aria-labelledby="dicono-titolo" data-testimonianze hidden>
-          <h3 id="dicono-titolo"><span class="formato-codice">Note a margine</span> Dicono di noi</h3>
-          <ol class="dicono-lista" data-testimonianze-lista></ol>
-        </section>
-
         <a class="link-freccia kit-link" href="/kit">Organizzi tu la serata? Bio, scheda tecnica, rider, logo e foto <Freccia /></a>
+      </div>
+    </section>
+
+    <!-- What people say about us: a black band, like the motto. Hidden until there is one. -->
+    <section class="dicono" aria-labelledby="dicono-titolo" data-testimonianze hidden>
+      <div class="wrap">
+        <h2 id="dicono-titolo" class="dicono-titolo"><span class="formato-codice">Note a margine</span> Dicono di noi</h2>
+        <ol class="dicono-lista" data-testimonianze-lista></ol>
       </div>
     </section>
 
@@ -443,12 +435,11 @@ const striscia = [
   import { NOME_FONTE, barraConsenso, consensoVideo, embed, lettore, type Video } from '../lib/video';
 
 
-const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   const modulo = document.querySelector<HTMLFormElement>('[data-modulo]')!;
   const radio = (tipo: string) => modulo.querySelector<HTMLInputElement>(`input[name="tipo"][value="${tipo}"]`);
 
-  // Signature interaction: picking a "track" lights it up, fills in the form below and takes
-  // you there, with the choice already made and a line that says what to do next.
+  // Signature interaction: each format of side A ends with "Portaci…", which takes you to the form
+  // with that party already chosen and a line that says what to do next.
   const SCELTA: Record<string, string> = {
     osteria: 'Bar/Osteria: la nostra casa.',
     matrimonio: 'Matrimonio: ottima scelta.',
@@ -456,7 +447,6 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     salotto: 'Salotto: sposta il divano.',
   };
   function scegli(tipo: string | null) {
-    for (const b of brani) b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo));
     if (tipo) {
       const r = radio(tipo);
       if (r) r.checked = true;
@@ -474,12 +464,12 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     // Keyboard and screen readers land on the next field to fill in, without a second jump.
     setTimeout(() => modulo.querySelector<HTMLInputElement>('#f-data')?.focus({ preventScroll: true }), calmo ? 0 : 600);
   }
-  for (const b of brani) {
-    b.addEventListener('click', () => {
-      const tipo = b.dataset.tipo!;
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-scegli]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();   // without JS the link still goes to the form
+      const tipo = a.dataset.scegli!;
       scegli(tipo);
-      // A short moment to see the track light up, then down to the form.
-      setTimeout(() => vaiAlModulo(tipo), calmo ? 0 : 220);
+      vaiAlModulo(tipo);
     });
   }
   modulo.addEventListener('change', (e) => {
@@ -500,6 +490,12 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
       if (!res.ok) return;
       const date: { id: string; data: string; ora: string | null; citta: string; locale: string | null; privato: boolean }[] = await res.json();
       if (!date.length) return;
+      // Cover: the first one.
+      const p0 = date[0];
+      const pc = document.querySelector<HTMLElement>('[data-prossima-cover]')!;
+      pc.querySelector('[data-pc-quando]')!.textContent = new Date(`${p0.data}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + (p0.ora ? ` · ${p0.ora.slice(0, 5).replace(':', '.')}` : '');
+      pc.querySelector('[data-pc-dove]')!.textContent = p0.privato ? `Festa privata, ${p0.citta}` : p0.locale ? `${p0.locale}, ${p0.citta}` : p0.citta;
+      pc.hidden = false;
       const lista = document.querySelector<HTMLOListElement>('[data-prossime]')!;
       for (const c of date) {
         const li = document.createElement('li');
@@ -835,77 +831,24 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
     font-weight: 700;
     line-height: 1.3;
   }
-  .tracklist-testa {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--s-3);
-    margin-top: var(--s-3);
-    margin-bottom: var(--s-3);
-  }
-  .tracklist-titolo {
-    font-size: var(--t-s);
-    letter-spacing: 0.02em;
-  }
-  .tracklist-scegli { font-size: var(--t-s); font-weight: 700; color: var(--teal); }
-  .tracklist {
-    list-style: none;
-    padding: 0;
-    border-bottom: var(--filetto);
-  }
-  .brano {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 2.25rem 1fr auto;
-    align-items: center;
-    gap: var(--s-3);
-    min-height: 48px;
-    padding: 0 var(--s-2);
-    border: 0;
-    border-top: var(--filetto);
-    background: transparent;
-    text-align: left;
-    transition: background-color 180ms ease, color 180ms ease;
-  }
-  .brano-codice { font-weight: 700; font-size: var(--t-s); position: relative; }
-  .brano-nome {
+  .cta { margin-top: var(--s-5); }
+  .cover-lato-a { margin-top: var(--s-3); }
+  .cover-lato-a :global(.giu) { transform: rotate(90deg); }
+  .link-freccia.cover-lato-a:hover :global(.giu) { transform: rotate(90deg) translateX(4px); }
+
+  /* Next gig on the cover: a small label and the date set large, like a track */
+  .prossima-cover { margin-top: var(--s-5); padding-top: var(--s-4); border-top: var(--filetto); }
+  .prossima-etichetta { font-size: var(--t-s); font-weight: 700; color: var(--rosso); }
+  .prossima-quando {
     font-family: var(--f-display);
     font-weight: 900;
-    font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+    font-size: var(--t-xl);
+    line-height: 1;
     letter-spacing: -0.03em;
     text-transform: uppercase;
-    line-height: 1;
+    margin-top: var(--s-1);
   }
-  .brano-nota { font-size: var(--t-s); color: var(--ink-2); }
-  .brano-nota::after {
-    content: '';
-    display: inline-block;
-    margin-left: var(--s-2);
-    width: 0;
-    height: 0;
-    border-style: solid;
-    border-width: 5px 0 5px 9px;
-    border-color: transparent transparent transparent var(--rosso);
-    vertical-align: 0.05em;
-  }
-  .brano[aria-pressed='true'] .brano-nota::after { border-left-color: var(--carta); }
-  .brano:hover { background: var(--carta-2); }
-  .brano[aria-pressed='true'] { background: var(--rosso); color: var(--carta); }
-  .brano[aria-pressed='true'] .brano-nota { color: var(--carta); }
-  .brano[aria-pressed='true'] .brano-codice { color: transparent; }
-  .brano[aria-pressed='true'] .brano-codice::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 0;
-    height: 0;
-    border-style: solid;
-    border-width: 7px 0 7px 12px;
-    border-color: transparent transparent transparent var(--carta);
-    transform: translateY(-50%);
-  }
-  .cta { margin-top: var(--s-4); }
+  .prossima-dove { color: var(--ink-2); margin-top: var(--s-1); }
 
   @keyframes esce-dalla-busta {
     from { transform: translateY(14px); }
@@ -970,6 +913,7 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   .formato .formato-codice { grid-row: span 2; padding-top: 0.35em; }
   .formato h3 { font-size: var(--t-xl); margin-bottom: var(--s-3); }
   .formato p:not(.formato-codice) { color: var(--ink-2); }
+  .formato .formato-vai { grid-column: 2; justify-self: start; }
   @media (min-width: 900px) {
     .formati { grid-template-columns: repeat(2, 1fr); }
     .formato { padding: var(--s-6) var(--s-5) var(--s-6) 0; }
@@ -1002,13 +946,25 @@ const brani = [...document.querySelectorAll<HTMLButtonElement>('.brano')];
   .bonus-dj p { color: var(--ink-2); }
   .kit-link { margin-top: var(--s-6); }
 
-  .dicono { margin-top: var(--s-7); padding-top: var(--s-5); border-top: var(--filetto); }
-  .dicono h3 { font-size: var(--t-xl); display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-5); }
-  .dicono h3 .formato-codice { flex: none; }
-  .dicono-lista { list-style: none; padding: 0; display: grid; gap: var(--s-6); }
-  @media (min-width: 900px) { .dicono-lista { grid-template-columns: repeat(2, 1fr); gap: var(--s-6) var(--s-7); } }
-  .dicono-lista :global(blockquote) { margin: 0; font-size: var(--t-l); line-height: 1.35; font-weight: 700; }
-  .dicono-lista :global(.dicono-chi) { margin-top: var(--s-2); color: var(--ink-2); font-size: var(--t-s); }
+  /* What people say: a black band between side A and the liner notes */
+  .dicono { background: var(--ink); color: var(--carta); padding-block: var(--s-8); }
+  .dicono-titolo { font-size: var(--t-xxl); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-4); margin-bottom: var(--s-6); }
+  .dicono-titolo .formato-codice { color: var(--rosso); }
+  .dicono-lista { list-style: none; padding: 0; display: grid; gap: var(--s-7); }
+  @media (min-width: 900px) { .dicono-lista { grid-template-columns: repeat(2, 1fr); gap: var(--s-7) var(--s-8); } }
+  .dicono-lista :global(li) { border-top: 2px solid var(--carta); padding-top: var(--s-4); }
+  .dicono-lista :global(blockquote) {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: var(--t-xl);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .dicono-lista :global(.dicono-chi) { margin-top: var(--s-3); font-weight: 700; color: var(--rosso); }
+  .dicono :focus-visible { outline-color: var(--carta); }
 
   /* Famous lines: paper ground, the quote set large in display type */
   .frasi { padding-block: var(--s-8); border-top: var(--filetto); }

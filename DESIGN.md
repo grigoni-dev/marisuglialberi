@@ -109,7 +109,7 @@ components:
 
 **Creative North Star: "Manifesto, ma cool"**
 
-Il sito è il retro di copertina di un disco a 33 giri. C'è una copertina quadrata con la foto della band. Accanto c'è la tracklist, che è già il modo per chiedere una data. Il resto della pagina segue il disco: Lato A per chi organizza una festa, le note di copertina per raccontare chi siamo, Lato B per chi viene ai concerti, e il retro con il modulo per prenotare.
+Il sito è il retro di copertina di un disco a 33 giri. C'è una copertina quadrata con la foto della band. Accanto ci sono la frase, la prossima data e il bottone per portarci alla tua festa. I formati del Lato A sono la tracklist, e ognuno è già il modo per chiedere una data. Il resto della pagina segue il disco: Lato A per chi organizza una festa, le note di copertina per raccontare chi siamo, Lato B per chi viene ai concerti, e il retro con il modulo per prenotare.
 
 Il materiale è quello di un manifesto stampato: fondo color carta, inchiostro nero, due colori pieni e niente altro. Tutto è piatto, con angoli vivi e filetti neri spessi. I titoli sono grandi, in maiuscolo e stretti, come il logo. Il testo è semplice e molto leggibile, perché si legge spesso dal telefono, in un locale buio e rumoroso.
 
@@ -128,7 +128,7 @@ Il movimento è poco. All'apertura la copertina esce dalla busta una volta sola;
 Due colori pieni su carta e inchiostro: il rosso fa agire, il teal fa respirare.
 
 ### Primary
-- **Rosso Luce di Scena** (`rosso`): il colore dell'azione. Lo usano il bottone, la voce "Portaci alla tua festa" nel menu, la riga scelta nella tracklist, il contorno di focus, la selezione del testo e il cursore nei campi. È anche il colore delle luci rosse sul palco.
+- **Rosso Luce di Scena** (`rosso`): il colore dell'azione. Lo usano il bottone, la voce "Portaci alla tua festa" nel menu, i link "Portaci…" del Lato A, il contorno di focus, la selezione del testo e il cursore nei campi. È anche il colore delle luci rosse sul palco.
 - **Rosso Scuro** (`rosso-scuro`): il bottone quando ci passi sopra, i messaggi di errore, il fondo della copertina mentre la foto carica.
 
 ### Secondary
@@ -157,7 +157,7 @@ Due colori pieni su carta e inchiostro: il rosso fa agire, il teal fa respirare.
 ### Hierarchy
 - **Display** (900, `--t-xxl`, interlinea 0.9, maiuscolo): i grandi titoli di sezione, come "Lato A", "Note di copertina", "Portaci alla tua festa".
 - **Headline** (900, `--t-xl`, interlinea 0.9, maiuscolo): i titoli dei formati (Bar/Osteria, Matrimonio, Aziendale, Salotto) e dei blocchi del Lato B.
-- **Title** (900, misura dei brani, interlinea 1, maiuscolo): i nomi dei brani nella tracklist. Lo stesso carattere in maiuscolo serve anche per il bottone, le scelte del modulo e le voci dei crediti.
+- **Title** (900, misura dei brani, interlinea 1, maiuscolo): la prossima data in copertina e i nomi nelle liste. Lo stesso carattere in maiuscolo serve anche per il bottone, le scelte del modulo e le voci dei crediti.
 - **Lead** (700, `--t-l`, interlinea 1.3): la frase di apertura sotto la copertina e all'inizio delle sezioni.
 - **Body** (400, `--t-m`, interlinea 1.5): il testo normale. Massimo 65 caratteri per riga.
 - **Label** (700, `--t-s`, spaziatura 0.02em): i codici A1/B1, le etichette dei campi, il menu.
@@ -172,7 +172,7 @@ Due colori pieni su carta e inchiostro: il rosso fa agire, il teal fa respirare.
 
 Un'unica colonna larga al massimo 1240px (`--larghezza`), con un margine di 16px sul telefono e 32px da 768px in su (`--margine`).
 
-Sul telefono tutto sta in una colonna: barra in alto, copertina quadrata a tutta larghezza, frase, tracklist e bottone rosso a tutta larghezza. Da 1024px la copertina va a sinistra e la tracklist con il bottone a destra, come sul retro di un disco. I tre formati del Lato A diventano tre colonne da 900px, separate da filetti verticali.
+Sul telefono tutto sta in una colonna: barra in alto, copertina quadrata a tutta larghezza, frase, prossima data, bottone rosso a tutta larghezza e il link "Che festa è? Lato A ↓". Da 1024px la copertina va a sinistra e il resto a destra, come sul retro di un disco. I tre formati del Lato A diventano tre colonne da 900px, separate da filetti verticali.
 
 Lo spazio segue la scala da `s-1` a `s-8`. Tra una sezione e l'altra c'è sempre `s-8`. La barra in alto resta ferma mentre scorri, con un filetto sotto.
 
@@ -205,11 +205,12 @@ Un solo bottone, deciso: un blocco rosso.
 - **Disabled:** fondo `ink-2` mentre il modulo si invia.
 - **Link con freccia:** per le azioni secondarie si usa un link sottolineato in grassetto con la stessa freccia, mai un secondo bottone.
 
-### Tracklist (componente firma)
-La tracklist è il cuore del sito: scegli che festa è, e il modulo si compila da solo.
-- **Righe:** ogni brano sta tra due filetti da 2px. Tre colonne: codice (A1), nome in maiuscolo, nota breve con un triangolino rosso.
-- **Hover:** il fondo diventa `carta-2`.
-- **Scelto:** la riga diventa rossa con il testo carta, e al posto del codice compare un triangolo "play".
+### Formati del Lato A (componente firma)
+I formati sono la tracklist del disco: codice (A1–A4), nome in maiuscolo e una descrizione. Ognuno finisce con un link con freccia ("Portaci in osteria", "Portaci al tuo matrimonio", "Portaci in azienda", "Portaci in salotto") che porta al modulo con quella festa già scelta: la scelta lampeggia una volta, compare la riga "Ora dicci quando e dove" e il cursore va su "Quando".
+(Fino al 2/12/2026 c'era anche una tracklist in copertina che compilava il modulo senza portarci: chi la toccava pensava che non succedesse niente, e ripeteva la stessa lista del Lato A. Tolta.)
+
+### Fascia nera
+Il motto e "Dicono di noi" sono fasce nere a tutta larghezza, con il testo in display maiuscolo color carta e gli accenti in rosso. Separano le parti della pagina come il silenzio tra due brani.
 
 ### Chips (scelte del modulo)
 - **Style:** riquadro con filetto da 2px, testo in Schibsted 900 maiuscolo, alto almeno 48px.
