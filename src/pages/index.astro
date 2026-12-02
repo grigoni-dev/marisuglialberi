@@ -256,8 +256,14 @@ const striscia = [
           </div>
         </div>
 
+      </div>
+    </section>
+
+    <!-- Photos and videos: still side B, on a black ground so it stands apart from the teal -->
+    <section id="foto-video" class="foto-video" aria-labelledby="foto-video-titolo">
+      <div class="wrap">
         <div class="b-testa-foto">
-          <h3 class="b-titolo-foto"><span class="formato-codice">B3</span> Dal vivo</h3>
+          <h2 id="foto-video-titolo" class="lato-titolo">Dal vivo <span>Foto e video</span></h2>
           <a class="link-freccia" href="/foto">Tutte le foto e i video <Freccia /></a>
         </div>
       </div>
@@ -277,8 +283,8 @@ const striscia = [
       </ul>
 
       <div class="wrap">
-        <!-- B4: videos from the panel (Instagram or YouTube). One is featured; the others are listed below it.
-             Nothing loads from those sites until "Guarda" is tapped. Until the list arrives, "coming soon" stays. -->
+        <!-- B4: the featured video from the panel (Instagram or YouTube); all the others are on /foto.
+             The player loads with the page only with the visitor's consent. Until the list arrives, "coming soon" stays. -->
         <div class="video" data-video-presto>
           <Picture
             src={completo}
@@ -304,7 +310,8 @@ const striscia = [
                 <span>Guarda il video</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>
               </button>
-              <a class="link-freccia" data-video-link href={INSTAGRAM}>Aprilo sul sito originale <Freccia /></a>
+              <a class="link-freccia video-tutti" href="/foto#video-titolo">Guarda tutti i video <Freccia /></a>
+              <a class="link-freccia video-originale" data-video-link href={INSTAGRAM}>Aprilo sul sito originale <Freccia /></a>
               <div data-video-consenso></div>
             </div>
             <div class="video-cornice" data-video-cornice>
@@ -320,10 +327,6 @@ const striscia = [
                 <span class="video-poster-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg></span>
               </button>
             </div>
-          </div>
-          <div class="video-altri" data-video-altri-box hidden>
-            <h4 class="video-altri-titolo">Altri video</h4>
-            <ul class="video-lista" data-video-altri></ul>
           </div>
         </section>
       </div>
@@ -636,7 +639,6 @@ const striscia = [
     const poster = cornice.querySelector<HTMLElement>('[data-video-poster]')!;
     const fotoBand = poster.querySelector('picture')!;
     const play = sezione.querySelector<HTMLButtonElement>('[data-video-play]')!;
-    const altri = sezione.querySelector<HTMLElement>('[data-video-altri]')!;
     sezione.querySelector('[data-video-consenso]')!.replaceWith(barraConsenso());
     let scelto = video[0];
 
@@ -648,7 +650,6 @@ const striscia = [
       link.href = v.url;
       link.firstChild!.textContent = `Aprilo su ${NOME_FONTE[v.e.fonte]} `;
       cornice.classList.toggle('verticale', v.e.verticale);
-      for (const b of altri.querySelectorAll<HTMLButtonElement>('[data-video-id]')) b.setAttribute('aria-current', String(b.dataset.videoId === v.id));
       if (!carica) {
         // Preview: YouTube's real one (from our domain), or the band photo for Instagram.
         const vecchia = poster.querySelector('img.anteprima-vera');
@@ -667,25 +668,6 @@ const striscia = [
       play.hidden = true;
     };
 
-    if (video.length > 1) {
-      for (const v of video) {
-        const li = document.createElement('li');
-        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'video-voce' });
-        b.dataset.videoId = v.id;
-        b.append(
-          Object.assign(document.createElement('span'), { className: 'video-voce-fonte', textContent: NOME_FONTE[v.e.fonte] }),
-          Object.assign(document.createElement('span'), { className: 'video-voce-nome', textContent: v.titolo }),
-          Object.assign(document.createElement('span'), { className: 'video-voce-guarda', textContent: 'Guarda' }),
-        );
-        b.addEventListener('click', () => {
-          mostra(v, true, true);
-          sezione.querySelector('.video-griglia')!.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-        li.append(b);
-        altri.append(li);
-      }
-      sezione.querySelector<HTMLElement>('[data-video-altri-box]')!.hidden = false;
-    }
     play.addEventListener('click', () => mostra(scelto, true, true));
     poster.addEventListener('click', () => mostra(scelto, true, true));
     document.addEventListener('consenso-video', (e) => mostra(scelto, (e as CustomEvent<boolean>).detail));
@@ -1125,8 +1107,24 @@ const striscia = [
     .lato-b-griglia { grid-template-columns: 1fr 1fr; gap: var(--s-8); }
   }
 
-  .b-testa-foto { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s-5); margin-top: var(--s-8); }
-  .b-testa-foto .link-freccia { margin-top: 0; margin-bottom: var(--s-4); }
+  /* Photos and videos: the black ground, like a dark room */
+  .foto-video {
+    background: var(--ink);
+    color: var(--carta);
+    padding-block: var(--s-8);
+    --filetto: 2px solid var(--carta);
+  }
+  .foto-video :focus-visible { outline-color: var(--carta); }
+  .foto-video .formato-codice { color: var(--rosso); }
+  .b-testa-foto { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-3) var(--s-5); margin-bottom: var(--s-5); }
+  .b-testa-foto .lato-titolo { border-bottom: 0; padding-bottom: 0; }
+  .b-testa-foto .link-freccia { margin-top: 0; }
+  .foto-video .striscia { scrollbar-color: var(--carta) var(--ink-2); }
+  /* "All videos" is the secondary action: a link, larger than "open it on…", never a second button */
+  .video-scelto .video-tutti { font-size: var(--t-l); margin-top: var(--s-2); }
+  .video-scelto .video-originale { font-size: var(--t-s); }
+  /* The consent buttons are ink on ink here: turn them to paper */
+  .foto-video :global(.consenso-video .consenso-si) { background: var(--carta); border-color: var(--carta); color: var(--ink); }
   .striscia {
     list-style: none;
     display: flex;
@@ -1147,6 +1145,7 @@ const striscia = [
   .video {
     position: relative;
     margin-top: var(--s-7);
+    outline: 2px solid var(--carta);
     display: grid;
     background: var(--ink);
   }
@@ -1159,7 +1158,7 @@ const striscia = [
   }
 
   /* Videos from the panel: the chosen one (text + player), then the others as a list */
-  .video-sezione { margin-top: var(--s-8); }
+  .video-sezione { margin-top: var(--s-7); }
   .b-titolo-video { font-size: var(--t-xl); display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-5); }
   .video-griglia { display: grid; gap: var(--s-5); scroll-margin-top: 80px; }
   .video-scelto { display: grid; gap: var(--s-3); align-content: start; justify-items: start; }
@@ -1195,36 +1194,6 @@ const striscia = [
   @media (min-width: 900px) {
     .video-griglia { grid-template-columns: minmax(0, 1fr) minmax(0, 640px); align-items: start; gap: var(--s-7); }
     .video-cornice.verticale { justify-self: center; }
-  }
-
-  .video-altri { margin-top: var(--s-6); }
-  .video-altri-titolo { font-size: var(--t-m); margin-bottom: var(--s-3); }
-  .video-lista { list-style: none; padding: 0; border-top: var(--filetto); }
-  /* List rows are built in the browser, so they need :global. */
-  .video-lista :global(.video-voce) {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 6.5rem 1fr auto;
-    align-items: baseline;
-    gap: var(--s-3);
-    min-height: 56px;
-    padding: var(--s-3) var(--s-2);
-    border: 0;
-    border-bottom: 1px solid var(--carta);
-    background: transparent;
-    color: var(--carta);
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease;
-  }
-  .video-lista :global(.video-voce:hover) { background: var(--teal-scuro); }
-  .video-lista :global(.video-voce[aria-current='true']) { background: var(--carta); color: var(--ink); }
-  .video-lista :global(.video-voce-fonte) { font-size: var(--t-s); font-weight: 700; }
-  .video-lista :global(.video-voce-nome) { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; line-height: 1.05; }
-  .video-lista :global(.video-voce-guarda) { font-size: var(--t-s); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }
-  @media (max-width: 520px) {
-    .video-lista :global(.video-voce) { grid-template-columns: 1fr auto; }
-    .video-lista :global(.video-voce-fonte) { grid-column: 1 / -1; }
   }
 
   /* ---------- The back: booking form ---------- */

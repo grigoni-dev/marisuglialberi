@@ -176,7 +176,7 @@ Sul telefono tutto sta in una colonna: barra in alto, copertina quadrata a tutta
 
 Lo spazio segue la scala da `s-1` a `s-8`. Tra una sezione e l'altra c'è sempre `s-8`. La barra in alto resta ferma mentre scorri, con un filetto sotto.
 
-Le sezioni cambiano fondo come cambiano le facce del disco: carta per il Lato A, carta ingiallita per le note di copertina, teal pieno per il Lato B, carta per il retro, nero per il piè di pagina. Sul fondo teal i filetti diventano color carta.
+Le sezioni cambiano fondo come cambiano le facce del disco: carta per il Lato A, nero per "Dicono di noi", carta ingiallita per le note di copertina, teal pieno per il Lato B (date e scaletta), nero per foto e video (come una sala buia), carta per il retro, nero per il piè di pagina. Sul fondo teal i filetti diventano color carta.
 
 Le foto del Lato B scorrono in orizzontale, una alla volta, e su schermi larghi partono allineate al bordo della colonna.
 

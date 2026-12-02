@@ -118,7 +118,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 ## Video: home e Foto e video (30/11/2026)
 
 - I video si gestiscono dal pannello, scheda **Video**: link (post o reel di Instagram, o video di YouTube), titolo, ordine, "In evidenza", "Mostra sul sito". Il link viene controllato: altri siti non sono accettati.
-- **Home, sezione B4 "In video"**: il video **in evidenza** è grande; sotto, la lista **"Altri video"**. Toccandone uno, va nel lettore. Ce n'è **uno solo in evidenza** (il database non ne accetta due).
+- **Home, sezione B4 "In video"** (dal 2/12/2026): **solo il video in evidenza**, con "Guarda il video" e il link **"Guarda tutti i video"** che porta alla pagina Foto e video. Ce n'è **uno solo in evidenza** (il database non ne accetta due). Foto (B3) e video (B4) sono in una sezione a fondo nero, staccata dal teal del Lato B (date e "Fate anche…?").
 - **Pagina Foto e video** (`/foto`, nel menu "Foto/Video"): in cima tutti i video pubblicati, a griglia, poi le foto.
 - **Consenso (scelta dell'utente: i lettori caricati subito):** Instagram e YouTube possono usare i loro cookie, quindi i lettori si caricano con la pagina **solo dopo "Carica sempre i video"** (barra sopra i video, in home e in Foto e video). La scelta resta sul dispositivo e si toglie con "Non caricarli più" o dalla pagina Privacy (sezione Video).
   - Prima della scelta: YouTube mostra la sua anteprima vera, servita dal nostro dominio (`/api/anteprima/<id>`, in cache una settimana), quindi Google non riceve nulla; Instagram mostra la foto della band in completo nero. Il play carica solo quel video.
