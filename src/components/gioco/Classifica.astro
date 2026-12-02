@@ -13,7 +13,7 @@ const { gioco, unita } = Astro.props;
   </div>
   <ol class="cl-lista" data-cl-lista><li class="vuota">Carico…</li></ol>
   <p class="cl-gara" data-cl-gara></p>
-  <p class="cl-premio" data-cl-premio>Chi è primo quando si chiude la gara vince un gadget del merch e lo ritira al live in cui si chiude (o al primo live dopo). Lascia il tuo Instagram quando salvi: è così che ti troviamo. Poi si riparte da zero.</p>
+  <p class="cl-premio" data-cl-premio>Chi è primo quando si chiude la gara vince un gadget di Mari sugli alberi. Lascia il tuo Instagram quando salvi: se vinci, ti scriviamo noi per dirti come ritirarlo. Poi si riparte da zero.</p>
   <p class="cl-vinta" data-cl-vinta hidden></p>
 </section>
 
@@ -33,7 +33,7 @@ const { gioco, unita } = Astro.props;
         box.querySelector<HTMLElement>('[data-cl-premio]')!.hidden = true;
         box.querySelector('[data-cl-gara]')!.innerHTML = '';
         box.querySelector('[data-cl-gara]')!.append(
-          'Questa è la classifica di sempre. Per la gara, fino al prossimo live, vale ',
+          'Questa è la classifica di sempre. Per la gara in corso vale ',
           Object.assign(document.createElement('a'), { href: `/gioco/${corrente.gioco}`, textContent: `«${NOMI_GIOCHI[corrente.gioco]}»` }),
           '.',
         );

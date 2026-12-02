@@ -1,5 +1,6 @@
 // "Arrivo comunque in ritardo": Giova runs to the gig. Tap to jump (hold for higher),
 // swipe down (or arrow down) to duck. Endless runner at a low resolution, scaled up crisp.
+import { staScrivendo } from './tasti';
 import * as P from './pixel';
 import { effetto } from './audio';
 
@@ -75,10 +76,13 @@ export function creaRitardo(tela: HTMLCanvasElement, avvisa: (s: Stato) => void)
   const pGiuSalto = (e: PointerEvent) => { pGiu(e); attesa = window.setTimeout(() => { if (y0 !== null && !abbassato) salta(); }, 90); };
   const pSuSalto = () => { clearTimeout(attesa); if (premuto) { premuto = false; y0 = null; } else pSu(); };
   const tastoGiu = (e: KeyboardEvent) => {
+    if (staScrivendo(e)) return;
     if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) { e.preventDefault(); if (!e.repeat) salta(); }
     if (['ArrowDown', 's', 'S'].includes(e.key)) { e.preventDefault(); giuTenuto = true; abbassati(0.1); }
   };
   const tastoSu = (e: KeyboardEvent) => {
+    if (staScrivendo(e)) return;
+    
     if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) premuto = false;
     if (['ArrowDown', 's', 'S'].includes(e.key)) giuTenuto = false;
   };

@@ -199,8 +199,9 @@ import Pausa from '../../components/gioco/Pausa.astro';
     font-weight: 900;
     text-transform: uppercase;
     pointer-events: none;
-    color: var(--carta);
-    text-shadow: 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
+    /* Dark text on a light band: readable on every sky of the run. */
+    color: var(--ink);
+    background: color-mix(in srgb, var(--carta) 88%, transparent);
   }
   .hud strong { font-size: var(--t-l); font-variant-numeric: tabular-nums; }
   .tappa { font-size: var(--t-xs); }
@@ -246,6 +247,10 @@ import Pausa from '../../components/gioco/Pausa.astro';
     text-align: center;
   }
   .schermo[hidden] { display: none; }
+  /* End of the game: the form is taller than the stage, so the stage hides and the end screen
+     takes its place at its own height, on a solid ground (nothing of the game shows through). */
+  .palco:has(> .schermo[data-schermo='fine']:not([hidden])) > :global(:not([data-schermo='fine'])) { display: none; }
+  .schermo[data-schermo='fine'] { position: relative; inset: auto; background: var(--carta); align-content: start; }
   /* The end screen sits under the (short, wide) canvas instead of over it. */
   .schermo[data-schermo='fine'] { position: static; background: var(--carta); border-top: var(--filetto); padding-block: var(--s-5); }
   .schermo h2 { font-size: var(--t-l); }

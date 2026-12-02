@@ -384,7 +384,7 @@ import Logo from '../../components/Logo.astro';
         <div class="adm-griglia">
           <div>
             <h2>La gara</h2>
-            <p class="facoltativo">Vale un solo gioco. La gara va da un live pubblico al successivo: vince il primo in classifica che ha lasciato il suo Instagram (così lo troviamo), e ritira il premio al live in cui si chiude la gara (o al primo live dopo, se la fine l'avete decisa voi). Gli altri giochi hanno solo la classifica "di sempre". Gli Instagram li vedete solo voi e si cancellano 30 giorni dopo la fine della gara.</p>
+            <p class="facoltativo">Vale un solo gioco. Inizio e fine della gara li decidete voi qui sotto (se non li toccate, la gara va fino all'inizio del prossimo live pubblico). Vince il primo in classifica che ha lasciato il suo Instagram: gli scrivete voi per il premio. Sul sito i testi si aggiornano da soli con la data di chiusura. Gli altri giochi hanno solo la classifica "di sempre". Gli Instagram li vedete solo voi e si cancellano 30 giorni dopo la fine della gara.</p>
             <fieldset class="gara-gioco">
               <legend>Gioco della gara</legend>
               <div class="azioni" data-gara-giochi>
@@ -398,7 +398,7 @@ import Logo from '../../components/Logo.astro';
             <form class="gara-finestra" data-gara-finestra novalidate>
               <fieldset>
                 <legend>Quando è aperta</legend>
-                <p class="facoltativo">Di base la gara va fino all'inizio del prossimo live pubblico. Qui puoi decidere tu inizio e fine: i live che cadono in mezzo non la chiudono. Quando finisce, la gara dopo riparte automatica fino al live successivo.</p>
+                <p class="facoltativo">Decidi tu quando si apre e quando si chiude: i live che cadono in mezzo non la chiudono. Se non imposti niente, la gara va fino all'inizio del prossimo live pubblico. Quando finisce, la gara dopo riparte automatica fino al live successivo.</p>
                 <div class="due">
                   <div class="campo">
                     <label for="g-inizio">Inizio</label>
@@ -1428,7 +1428,7 @@ import Logo from '../../components/Logo.astro';
           <div>
             <strong>${v.nome ? `${esc(v.nome)} · ${v.punti!.toLocaleString('it-IT')}` : 'Nessun vincitore contattabile'}</strong>
             ${v.instagram ? `<span>${linkIg(v.instagram)}</span>` : ''}
-            <span>${v.live_data ? `Live di ${esc(giorno(v.live_data))}, ${esc(v.live_locale ? `${v.live_locale}, ${v.live_citta}` : v.live_citta ?? '')}` : `Gara chiusa ${esc(quandoOra(v.fine))} (date scelte da voi): premio al primo live dopo`} · ${esc(NOMI_GIOCHI[v.gioco])}</span>
+            <span>${v.live_data ? `Live di ${esc(giorno(v.live_data))}, ${esc(v.live_locale ? `${v.live_locale}, ${v.live_citta}` : v.live_citta ?? '')}` : `Gara chiusa ${esc(quandoOra(v.fine))} (date scelte da voi)`} · ${esc(NOMI_GIOCHI[v.gioco])}</span>
             ${v.primo_nome && v.primo_nome !== v.nome ? `<span class="etichette"><em>Primo in classifica: ${esc(v.primo_nome)} (${v.primo_punti}), senza Instagram</em></span>` : ''}
           </div>
           ${v.nome ? `<label class="spunta"><input type="checkbox" data-premio="${esc(v.fine)}" ${v.consegnato ? 'checked' : ''} /> <span>Premio consegnato</span></label>` : ''}

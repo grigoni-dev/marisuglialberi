@@ -68,19 +68,16 @@ export const NOMI_GIOCHI: Record<Gioco, string> = {
   caddy: 'In Caddy fino in Toscana',
 };
 
-const giorno = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-
-/** "La gara si chiude all'inizio del live di giovedì 11 dicembre a Salgareda." (or, when the band set the end by hand, the day and time) */
+/**
+ * "La gara si chiude venerdì 11 dicembre alle 20.00." The band decides when (from the panel);
+ * by default it is the start of the next public gig. No end set yet: "la data arriva presto".
+ */
 export function testoChiusura(g: Gara | null) {
-  if (g?.manuale && g.fine) {
-    const d = new Date(g.fine);
-    const quando = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
-    const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }).replace(':', '.');
-    return `La gara si chiude ${quando} alle ${ora}.`;
-  }
-  if (!g?.live_data) return 'La gara si chiude al prossimo live (data da annunciare).';
-  const dove = g.live_citta ? ` a ${g.live_citta.replace(/\s*\([^)]*\)/, '').split(',')[0]}` : '';
-  return `La gara si chiude all'inizio del live di ${giorno(g.live_data)}${dove}.`;
+  if (!g?.fine) return 'La data di chiusura della gara arriva presto.';
+  const d = new Date(g.fine);
+  const quando = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }).replace(':', '.');
+  return `La gara si chiude ${quando} alle ${ora}.`;
 }
 
 const CHIAVE = 'msa-soprannome';

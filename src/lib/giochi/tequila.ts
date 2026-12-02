@@ -1,5 +1,6 @@
 // "3 tequila sul palco, grazie": drink what falls, dodge the rest, never catch Chambers.
 // Canvas game at a fixed low resolution, scaled up crisp. Runs in the browser only.
+import { staScrivendo } from './tasti';
 import * as P from './pixel';
 import { effetto } from './audio';
 
@@ -71,10 +72,13 @@ export function creaTequila(tela: HTMLCanvasElement, personaggio: Personaggio, a
   const giu = (e: PointerEvent) => { tela.setPointerCapture(e.pointerId); versoX(e.clientX); };
   const muovi = (e: PointerEvent) => { if (e.buttons || e.pointerType !== 'mouse') versoX(e.clientX); };
   const tastoGiu = (e: KeyboardEvent) => {
+    if (staScrivendo(e)) return;
     if (['ArrowLeft', 'a', 'A'].includes(e.key)) { tasti = -1; e.preventDefault(); }
     if (['ArrowRight', 'd', 'D'].includes(e.key)) { tasti = 1; e.preventDefault(); }
   };
   const tastoSu = (e: KeyboardEvent) => {
+    if (staScrivendo(e)) return;
+    
     if (['ArrowLeft', 'a', 'A', 'ArrowRight', 'd', 'D'].includes(e.key)) tasti = 0;
   };
   tela.addEventListener('pointerdown', giu);

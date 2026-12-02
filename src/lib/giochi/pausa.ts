@@ -1,6 +1,7 @@
 // Pause for every game: the pause button, P or Esc, and an automatic pause when the player
 // leaves the page (another app, a call, another tab). The game picture is veiled while paused,
 // so nobody can stop and study the next move.
+import { staScrivendo } from './tasti';
 import { riprendiAudio, sospendiAudio } from './audio';
 
 type Partita = { pausa(): void; riprendi(): void };
@@ -50,7 +51,7 @@ export function riprendi() {
 const cambia = () => (ferma ? riprendi() : pausa());
 
 window.addEventListener('keydown', (e) => {
-  if (!partita || e.repeat) return;
+  if (!partita || e.repeat || staScrivendo(e)) return;
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); cambia(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });

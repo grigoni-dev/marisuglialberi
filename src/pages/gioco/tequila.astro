@@ -305,6 +305,10 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     text-align: center;
   }
   .schermo[hidden] { display: none; }
+  /* End of the game: the form is taller than the stage, so the stage hides and the end screen
+     takes its place at its own height, on a solid ground (nothing of the game shows through). */
+  .palco:has(> .schermo[data-schermo='fine']:not([hidden])) > :global(:not([data-schermo='fine'])) { display: none; }
+  .schermo[data-schermo='fine'] { position: relative; inset: auto; background: var(--carta); align-content: start; }
   .schermo h2 { font-size: var(--t-xl); }
 
   .scelte { list-style: none; padding: 0; display: grid; gap: var(--s-2); }

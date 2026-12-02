@@ -5,6 +5,7 @@
 // way back) and from a girl on the verge who sometimes shows up: she pumps one up if you drive
 // past her in the outer lane on her side. From Bologna on, Coraz farts: a green cloud wraps the
 // Caddy and hides the road right around it for a few seconds.
+import { staScrivendo } from './tasti';
 import * as P from './pixel';
 import { effetto } from './audio';
 
@@ -105,10 +106,14 @@ export function creaCaddy(tela: HTMLCanvasElement, avvisa: (s: Stato) => void) {
   const giu = (e: PointerEvent) => { tela.setPointerCapture(e.pointerId); versoX(e.clientX); };
   const muovi = (e: PointerEvent) => { if (e.buttons || e.pointerType !== 'mouse') versoX(e.clientX); };
   const tastoGiu = (e: KeyboardEvent) => {
+    if (staScrivendo(e)) return;
     if (['ArrowLeft', 'a', 'A'].includes(e.key)) { tasti = -1; e.preventDefault(); }
     if (['ArrowRight', 'd', 'D'].includes(e.key)) { tasti = 1; e.preventDefault(); }
   };
-  const tastoSu = (e: KeyboardEvent) => { if (['ArrowLeft', 'a', 'A', 'ArrowRight', 'd', 'D'].includes(e.key)) tasti = 0; };
+  const tastoSu = (e: KeyboardEvent) => {
+    if (staScrivendo(e)) return;
+    if (['ArrowLeft', 'a', 'A', 'ArrowRight', 'd', 'D'].includes(e.key)) tasti = 0;
+  };
   tela.addEventListener('pointerdown', giu);
   tela.addEventListener('pointermove', muovi);
   window.addEventListener('keydown', tastoGiu);
