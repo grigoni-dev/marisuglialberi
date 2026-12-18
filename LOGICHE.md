@@ -333,3 +333,12 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Esito:** note prese su quelle chieste e la nota tenuta più lunga; si salvano gli ultimi 20 riscaldamenti e il record in `localStorage`, e si mostrano gli ultimi 5.
 - **Cosa non fa:** non riconosce le vocali e non misura il fiato: sente solo l'altezza e se c'è voce.
 - **Codice:** `src/lib/plettro/voce/guidato.ts` (puro, testato), il disegno in `src/components/plettro/voce/gradini.ts`, i giri in `voce/vista.ts`.
+
+## Plettro: note della band e versioni delle canzoni (18/12/2026, scelte dell'utente)
+
+- **Solo canzoni della band**, con l'accesso al canzoniere e la rete: note e versioni stanno solo sul database, non sul telefono. Senza rete lo dicono; senza la migrazione 0021 non compaiono.
+- **Note della band:** sotto il testo, solo nel lettore (in modalità palco no). Ogni membro le legge e ne scrive (fino a 500 caratteri), con nome e data messi dal database. Ognuno modifica ed elimina le sue; l'admin della band elimina anche quelle degli altri. Una nota di un membro tolto dalla band resta, firmata «Un ex membro».
+- **Versioni:** il database tiene le **ultime 5** versioni precedenti di ogni canzone (titolo, artista e tutto `dati`: testo, accordi, capotasto, BPM, parti…). Una versione nasce quando qualcuno cambia la canzone; le modifiche della stessa persona entro 10 minuti dall'ultimo salvataggio valgono come una sola (l'editor salva mentre scrivi). Un salvataggio che non cambia niente non crea versioni. Le impostazioni personali non sono nella canzone e non creano versioni.
+- **Nel lettore:** «Versioni precedenti» elenca le versioni con data, autore e cosa è cambiato da quella versione ad adesso (titolo, righe di testo tolte e aggiunte, capotasto, trasporto, BPM, tempo, parti, melodia), e il testo da guardare.
+- **Ripristino:** solo l'**admin della band** (`plettro_membri.admin`, oppure l'admin del pannello del sito). Rimettere una versione la scrive nella canzone e la versione di adesso finisce nello storico, quindi non si perde niente. Se sul telefono dell'admin ci sono modifiche della canzone non ancora inviate, il ripristino aspetta (altrimenti le sovrascriverebbero).
+- **Codice:** `supabase/migrations/0021_plettro_commenti_versioni.sql` (tabelle, trigger delle versioni, funzione `plettro_ripristina`), verifica in `supabase/verifiche/plettro_commenti_versioni_rls.sql`; le differenze in `src/lib/plettro/songs/versioni.ts` (puro, testato), i pannelli in `src/components/plettro/canzoni/noteband.ts`.

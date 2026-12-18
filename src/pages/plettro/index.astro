@@ -263,6 +263,14 @@ const ESERCIZI = [['tenuta', 'Note tenute e respiro'], ['sirena', 'Sirena'], ['p
             <div id="c-parti-campi"></div>
           </div>
         </details>
+        <details class="pl-altro" id="c-versioni" hidden>
+          <summary>Versioni precedenti</summary>
+          <div class="pl-altro-corpo">
+            <p class="pl-muto pl-piccolo" id="c-versioni-aiuto"></p>
+            <p class="pl-msg" id="c-versioni-stato" role="status" aria-live="polite"></p>
+            <ol class="pl-versioni" id="c-versioni-lista"></ol>
+          </div>
+        </details>
         <details class="pl-altro" id="c-voce">
           <summary>La tua voce: tonalità consigliata</summary>
           <div class="pl-altro-corpo">
@@ -296,6 +304,16 @@ const ESERCIZI = [['tenuta', 'Note tenute e respiro'], ['sirena', 'Sirena'], ['p
         <p class="pl-msg" id="c-lettore-msg" role="status" aria-live="polite"></p>
         <div class="pl-ascolto" id="c-ascolto-stato" role="status" aria-live="polite"></div>
         <div class="pl-brano" id="c-testo"></div>
+        <section class="pl-note-band" id="c-note" hidden aria-labelledby="c-note-t">
+          <h3 id="c-note-t">Note della band</h3>
+          <p class="pl-muto pl-piccolo" id="c-note-stato" role="status" aria-live="polite"></p>
+          <ul class="pl-note-lista" id="c-note-lista"></ul>
+          <form class="pl-note-form" id="c-note-form">
+            <label class="pl-lbl" for="c-note-testo">Scrivi una nota per la band</label>
+            <textarea id="c-note-testo" rows="2" maxlength="500" placeholder="Es. attacco più lento, finale doppio"></textarea>
+            <button type="submit" class="pl-chip">Aggiungi la nota</button>
+          </form>
+        </section>
       </div>
 
       <dialog class="pl-dialogo" id="c-dialogo" aria-labelledby="c-dlg-nome">
