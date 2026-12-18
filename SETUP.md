@@ -51,6 +51,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0016_video_lettura.sql` | Correzione della 0015: il pubblico può leggere i video (la regola non chiama più `is_admin()` per `anon`) | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0017_instagram_giocatori.sql` | Instagram facoltativo e privato dei giocatori (`punteggi_contatti`), vincitore = primo contattabile, `ultimo_vincitore()` pubblico, pulizia dopo 30 giorni | ✅ 1/12/2026 | ✅ 1/12/2026 |
 | `0018_finestra_gara.sql` | Finestra della gara decisa a mano dal pannello (`gara_finestre`), premi legati alla gara (`premi_gare`, con i premi già segnati ripresi) | ✅ 1/12/2026 | ✅ 1/12/2026 |
+| `0019_plettro_canzoniere.sql` | Canzoniere della band di Plettro: membri (`plettro_membri`, funzione `is_band()`), canzoni (`plettro_brani`, già con le 43 della scaletta, solo titoli) e scalette (`plettro_scalette`), leggibili e modificabili solo dai membri | ⬜ | ⬜ |
 
 ## 2. Resend (email delle richieste)
 
@@ -139,3 +140,23 @@ Il pannello è su `/admin`. Per scelta della band c'è **un solo accesso condivi
 **Togliere l'accesso**: `delete from staff where user_id = (select id from auth.users where email = '…');`, poi si può eliminare l'utente da Authentication → Users.
 
 **Password dimenticata**: Authentication → Users → l'utente → *Send password recovery*, oppure si imposta una password nuova dallo stesso menu.
+
+## Canzoniere della band (Plettro)
+
+Su `/plettro` → Canzoni la band entra con **un account a testa** (email e password) e vede canzoni e scalette condivise. Chi non è nella tabella `plettro_membri` non vede niente. Gli account vanno creati su **entrambi** i progetti Supabase (dev e prod), dopo la migrazione 0019.
+
+**Aggiungere un membro**
+1. Supabase → **Authentication → Users → Add user → Create new user**: l'email del membro, una password (gliela dai tu, poi può cambiarla con *Send password recovery*), **Auto Confirm User** attivo.
+2. **SQL Editor** → incolla ed esegui, con l'email e il nome che comparirà in Plettro («ultima modifica di …»):
+   ```sql
+   insert into plettro_membri (user_id, nome)
+   select id, 'Giova' from auth.users where email = 'EMAIL-DEL-MEMBRO'
+   on conflict (user_id) do update set nome = excluded.nome;
+   ```
+3. Il membro apre `/plettro`, Canzoni → «Entra nel canzoniere».
+
+**Vedere i membri**: `select m.nome, u.email from plettro_membri m join auth.users u on u.id = m.user_id;`
+
+**Togliere un membro**: `delete from plettro_membri where user_id = (select id from auth.users where email = '…');`. Le canzoni restano; al prossimo aggiornamento il suo telefono non legge più niente.
+
+**Verificare le policy senza toccare dev o prod**: in `supabase/verifiche/` c'è uno script che prova le RLS con un membro, un estraneo e l'admin. Va eseguito solo su un Postgres locale vuoto (dentro c'è scritto come): non su dev né su prod.

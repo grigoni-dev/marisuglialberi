@@ -30,6 +30,9 @@ export interface Brano {
   melodia?: NotaMelodia[] | null;
   /** Came from the band's setlist (src/data/repertorio.json): title and artist only, lyrics added by hand. */
   repertorio?: boolean;
+  /** Also in the band's shared songbook (the database); `modificataDa` is the member who last changed it. */
+  remota?: boolean;
+  modificataDa?: string | null;
   creata: number;
   aggiornata: number;
 }
@@ -48,6 +51,8 @@ export interface Scaletta {
   /** By song id (phase 4, optional). */
   voci?: Record<string, VoceScaletta>;
   aggiornata: number;
+  remota?: boolean;
+  modificataDa?: string | null;
 }
 
 const DB = 'plettro';
@@ -110,23 +115,52 @@ export async function scaletta(id: string) {
   return (await elencoScalette()).find((s) => s.id === id) ?? null;
 }
 
-export async function salvaBrano(b: Brano) {
-  b.aggiornata = Date.now();
+/**
+ * Called on every change while signed in to the band's songbook, to queue it for the database.
+ * Null when signed out: then the library stays on this device only.
+ */
+export const osserva: { cambio: ((tipo: 'b' | 's', id: string, elimina: boolean) => void) | null } = { cambio: null };
+
+/** `soloQui`: a personal change (the favourite star) that doesn't go to the band. */
+export async function salvaBrano(b: Brano, soloQui = false) {
+  if (!soloQui) b.aggiornata = Date.now();
   await scrivi(BRANI, b);
+  if (!soloQui) osserva.cambio?.('b', b.id, false);
   // Ask the browser not to evict the library under storage pressure (iOS especially).
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 export async function salvaScaletta(s: Scaletta) {
   s.aggiornata = Date.now();
   await scrivi(SCALETTE, s);
+  osserva.cambio?.('s', s.id, false);
 }
 export async function eliminaBrano(id: string) {
   await togli(BRANI, id);
+  osserva.cambio?.('b', id, true);
   for (const s of await elencoScalette()) {
     if (s.brani.includes(id)) await salvaScaletta({ ...s, brani: s.brani.filter((x) => x !== id) });
   }
 }
-export const eliminaScaletta = (id: string) => togli(SCALETTE, id);
+export async function eliminaScaletta(id: string) {
+  await togli(SCALETTE, id);
+  osserva.cambio?.('s', id, true);
+}
+
+/** The local library as the sync sees it: plain reads and writes, nothing queued. */
+export const locale = {
+  brani: elencoBrani,
+  scalette: elencoScalette,
+  scriviBrano: (b: Brano) => scrivi(BRANI, b),
+  scriviScaletta: (s: Scaletta) => scrivi(SCALETTE, s),
+  togliBrano: (id: string) => togli(BRANI, id),
+  togliScaletta: (id: string) => togli(SCALETTE, id),
+};
+
+/** Signing out: the band's songs and setlists leave this device (they stay in the songbook). */
+export async function togliCopieBand() {
+  for (const b of await elencoBrani()) if (b.remota) await togli(BRANI, b.id);
+  for (const s of await elencoScalette()) if (s.remota) await togli(SCALETTE, s.id);
+}
 
 /** A new library entry from a parsed song. */
 export function branoDa(c: Canzone): Brano {
@@ -185,12 +219,13 @@ export async function importaFile(file: File): Promise<number> {
     let n = 0;
     for (const b of dati.brani ?? []) {
       const e = esistenti.get(b.id);
-      if (!e || e.aggiornata < b.aggiornata) { await scrivi(BRANI, b); n++; }
+      // A backup is someone's copy: once here it is this device's, and goes to the band if signed in.
+      if (!e || e.aggiornata < b.aggiornata) { await scrivi(BRANI, { ...b, remota: e?.remota }); osserva.cambio?.('b', b.id, false); n++; }
     }
     const sc = new Map((await elencoScalette()).map((s) => [s.id, s]));
     for (const s of dati.scalette ?? []) {
       const e = sc.get(s.id);
-      if (!e || e.aggiornata < s.aggiornata) await scrivi(SCALETTE, s);
+      if (!e || e.aggiornata < s.aggiornata) { await scrivi(SCALETTE, { ...s, remota: e?.remota }); osserva.cambio?.('s', s.id, false); }
     }
     return n;
   }

@@ -33,7 +33,32 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
       <!-- Library -->
       <div id="c-elenco" hidden>
         <h2 id="h-ca">Le tue canzoni</h2>
-        <p class="pl-muto">Testi e accordi restano solo su questo dispositivo: non vanno su nessun server.</p>
+        <p class="pl-muto" id="c-dove">Testi e accordi restano solo su questo dispositivo: non vanno su nessun server.</p>
+        <section class="pl-band" id="c-band" aria-labelledby="c-band-t" hidden>
+          <h3 class="pl-h4" id="c-band-t">Canzoniere della band</h3>
+          <div id="c-band-fuori">
+            <p>Canzoni, testi, accordi e scalette condivisi tra i membri della band, su tutti i vostri telefoni. Serve l'account che ti ha dato l'admin.</p>
+            <details class="pl-altro">
+              <summary>Entra nel canzoniere</summary>
+              <form class="pl-altro-corpo" id="c-band-entra">
+                <div class="pl-griglia-campi">
+                  <div class="pl-campo"><label class="pl-lbl" for="c-band-email">Email</label><input id="c-band-email" name="email" type="email" autocomplete="username" required /></div>
+                  <div class="pl-campo"><label class="pl-lbl" for="c-band-pw">Password</label><input id="c-band-pw" name="password" type="password" autocomplete="current-password" required /></div>
+                </div>
+                <button type="submit" class="pl-bottone">Entra</button>
+              </form>
+            </details>
+          </div>
+          <div id="c-band-dentro" hidden>
+            <p>Sei nel canzoniere come <b id="c-band-nome"></b>. <span id="c-band-stato" role="status" aria-live="polite"></span></p>
+            <div class="pl-bottoni">
+              <button type="button" class="pl-chip" id="c-band-aggiorna">Aggiorna</button>
+              <button type="button" class="pl-chip" id="c-band-carica" hidden></button>
+              <button type="button" class="pl-link" id="c-band-esci">Esci</button>
+            </div>
+          </div>
+          <p class="pl-msg" id="c-band-msg" role="status" aria-live="polite"></p>
+        </section>
         <p class="pl-nota pl-nota-avviso" id="c-memoria" hidden>Questo browser non permette di salvare le canzoni: restano solo finché la pagina è aperta. Esporta un backup prima di chiuderla.</p>
         <div class="pl-bottoni">
           <a class="pl-bottone" href="#canzoni/nuova">Nuova canzone</a>
@@ -122,6 +147,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
           <h2 id="c-titolo"></h2>
           <p class="pl-sub" id="c-artista"></p>
           <p class="pl-muto" id="c-tonalita"></p>
+          <p class="pl-muto pl-piccolo" id="c-modifica-info" hidden></p>
         </div>
         <p class="pl-nota-palco" id="c-nota-palco" hidden></p>
         <div class="pl-comandi" id="c-comandi">

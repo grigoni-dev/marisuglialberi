@@ -10,6 +10,7 @@ import { diagramma, legenda, manico, scalaSemitoni, schedaTono } from './disegni
 import { S, salva } from './stato';
 import { Accordatore } from './accordatore';
 import { VistaCanzoni } from './canzoni/vista';
+import { Band } from './canzoni/band';
 import { MotoreMetronomo, VistaMetronomo } from './metronomo';
 import { VistaVoce } from './voce/vista';
 
@@ -260,6 +261,9 @@ const accordatore = new Accordatore(suono, () => salva());
 const motore = new MotoreMetronomo(suono);
 const metronomo = new VistaMetronomo(motore);
 const canzoni = new VistaCanzoni(suono, motore);
+// The band's shared songbook: after a sync, the library redraws.
+const band = new Band(() => void canzoni.ridisegna());
+canzoni.band = band;
 const voce = new VistaVoce(suono);
 /** Section from the hash ("#canzoni/abc?s=1" → canzoni); songs are the default. */
 const attuale = (): Vista => {
@@ -315,6 +319,8 @@ collegaArmonia();
 collegaLezioni();
 accordatore.collega();
 canzoni.collega();
+band.collega();
+void band.avvia();
 metronomo.collega(suono);
 voce.collega();
 disegna();

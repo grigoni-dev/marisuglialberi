@@ -25,6 +25,7 @@ import { lampeggia, type MotoreMetronomo } from '../metronomo';
 import { Ascolto, MESSAGGIO_MICROFONO } from '../voce/ascolto';
 import { Rullo } from '../voce/rullo';
 import { pdfScaletta, type RigaPdf } from '../../../lib/plettro/songs/pdf';
+import type { Band } from './band';
 import { conOttava } from '../voce/vista';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -76,9 +77,13 @@ export class VistaCanzoni {
   /* ---------- Routing ---------- */
 
   private repertorioPronto: Promise<void> | null = null;
+  /** The band's shared songbook (set by app.ts); null when Supabase isn't configured. */
+  band: Band | null = null;
 
-  /** The band's setlist goes into the library once, before the first list is drawn. */
+  /** The band's setlist goes into the library once, before the first list is drawn. Signed-in
+   *  members skip it: the songbook already starts from the same list. */
   private repertorio() {
+    if (S.band) return Promise.resolve();
     this.repertorioPronto ??= A.caricaRepertorio(S.repertorio).then((r) => {
       if (!A.soloMemoria) { S.repertorio = r; salva(); }
     }).catch(() => undefined);
@@ -111,6 +116,22 @@ export class VistaCanzoni {
     for (const v of SOTTOVISTE) $(`#${v}`).hidden = v !== vista;
   }
 
+  /**
+   * Songs came in from the band: redraw the library or the open setlist, unless the person is
+   * typing in it (their field would lose focus). The open reader is left alone.
+   */
+  async ridisegna() {
+    if (!S.band) this.repertorioPronto = null;
+    const attivo = document.activeElement;
+    const scrive = attivo instanceof HTMLInputElement || attivo instanceof HTMLTextAreaElement || attivo instanceof HTMLSelectElement;
+    await this.repertorio();
+    if (!$('#c-elenco').hidden) { if (!scrive || !$('#c-elenco').contains(attivo)) await this.elenco(); }
+    else if (!$('#c-scaletta').hidden && this.scalettaAperta && !(scrive && $('#c-scaletta').contains(attivo))) {
+      if (await A.scaletta(this.scalettaAperta.id)) await this.scaletta(this.scalettaAperta.id);
+      else location.hash = 'canzoni/scalette';
+    }
+  }
+
   /** Called when leaving the reader: stop scrolling, leave the stage. */
   lascia() {
     this.fermaScorri();
@@ -141,7 +162,7 @@ export class VistaCanzoni {
     $('#c-lista').innerHTML = brani.map((b) => {
       const c = A.canzoneDi(b);
       const t = tonalitaMostrate(c, b, S.nota);
-      return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', b.capo ? `capo ${b.capo}` : '', A.senzaTesto(b) ? 'testo da aggiungere' : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
+      return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', b.capo ? `capo ${b.capo}` : '', A.senzaTesto(b) ? 'testo da aggiungere' : '', S.band && !b.remota ? 'solo su questo dispositivo' : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
     }).join('');
     const vuoto = $('#c-vuoto');
     vuoto.hidden = brani.length > 0;
@@ -289,6 +310,11 @@ export class VistaCanzoni {
     $('#c-scaletta-sel').innerHTML = sc.length
       ? sc.map((s) => `<option value="${s.id}">${esc(s.nome)}</option>`).join('')
       : '<option value="">Crea prima una scaletta</option>';
+    const chi = b.remota ? this.band?.nome(b.modificataDa) : '';
+    $('#c-modifica-info').hidden = !b.remota;
+    $('#c-modifica-info').textContent = b.remota
+      ? `Nel canzoniere della band · ultima modifica${chi ? ` di ${chi}` : ''} il ${new Date(b.aggiornata).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${new Date(b.aggiornata).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
+      : '';
     const serata = this.serata;
     $('#c-nota-palco').hidden = !serata.nota;
     $('#c-nota-palco').textContent = serata.nota;
@@ -588,7 +614,8 @@ export class VistaCanzoni {
       const br = await A.brano(b.dataset.pref!);
       if (!br) return;
       br.preferita = !br.preferita;
-      await A.salvaBrano(br);
+      // Favourites are personal: they don't go to the band.
+      await A.salvaBrano(br, true);
       await this.listaBrani();
       document.querySelector<HTMLElement>(`[data-pref="${br.id}"]`)?.focus();
     });
@@ -833,7 +860,7 @@ export class VistaCanzoni {
       b.preferita = !b.preferita;
       $('#c-preferita').setAttribute('aria-pressed', String(b.preferita));
       $('#c-preferita').textContent = b.preferita ? 'Preferita' : 'Segna come preferita';
-      void A.salvaBrano(b);
+      void A.salvaBrano(b, true);
     });
     $('#c-velocita').addEventListener('input', (e) => {
       const b = this.brano;
