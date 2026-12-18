@@ -234,3 +234,21 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Senza chiavi Supabase** l'accesso non compare e Canzoni funziona come prima, tutto nel browser, con il repertorio caricato da `repertorio.json`.
 - **Aggiungere canzoni a una scaletta:** nella scelta compaiono solo le canzoni che non sono già nella scaletta, così l'elenco si accorcia man mano. Una canzone tolta dalla scaletta torna nella scelta.
 - **Codice:** la logica di sincronizzazione è in `src/components/plettro/canzoni/sincronia.ts` (pura, testata), il collegamento a Supabase in `band.ts`. `supabase-js` si scarica solo quando si entra o se c'è già un login.
+
+## Plettro: modalità ascolto (fase 3, 18/12/2026, scelte dell'utente)
+
+- **Cosa fa:** con «Ascolta» (nel lettore e nella barra della modalità palco) Plettro ascolta dal microfono gli accordi che suoni. Quando arriva l'accordo atteso successivo evidenzia la sua riga e la porta a un terzo dello schermo. È sperimentale: «Scorri» resta sempre disponibile.
+- **Solo accordi, niente parole:** il riconoscimento della voce non c'è, per scelta. Tutto avviene sul telefono, funziona offline e l'audio non esce dal dispositivo: non viene registrato né inviato.
+- **Come riconosce l'accordo:** lo spettro del microfono diventa un cromagramma (12 classi di altezza), che si confronta con la «sagoma» degli accordi della canzone. Le sagome tengono conto delle armoniche della chitarra e del basso dello slash. Conta il suono reale: il trasporto e la tonalità della serata cambiano gli accordi attesi, il capotasto no (cambia solo le forme).
+- **Come avanza:**
+  - guarda solo i due accordi successivi;
+  - va avanti quando il prossimo somiglia abbastanza (soglia 0,72) e più di quello attuale, per almeno 0,35 secondi;
+  - salta di due accordi solo se è molto chiaro, mai di più;
+  - non torna mai indietro da solo;
+  - se suoni altro (un assolo, un errore) o c'è silenzio, aspetta.
+- **Accordi ripetuti:** lo stesso accordo due volte di fila conta come uno, perché a orecchio non si sente dove inizia il secondo. Una riga che ripete l'accordo della riga prima resta saltata finché non cambia accordo.
+- **Ritornelli e ripetizioni («x2»):** Plettro segue il testo come è scritto. Se la band ripete un pezzo che non è scritto due volte, si corregge a mano.
+- **Correzione a mano:** mentre ascolta, un tocco su una riga dice «siamo qui» e riparte da lì. In modalità palco il tocco su una riga corregge invece di girare pagina; fuori dalle righe si gira pagina come prima.
+- **Con le altre funzioni:** «Scorri» ferma l'ascolto e «Ascolta» ferma lo scorrimento. Passando alla canzone dopo della scaletta, l'ascolto continua e riparte dall'inizio. Cambiando trasporto o semplifica tiene il punto. Uscendo dal lettore il microfono si spegne.
+- **Canzoni senza accordi:** «Ascolta» dice che segue gli accordi e propone «Scorri».
+- **Microfono:** si chiedono audio senza cancellazione dell'eco e senza riduzione del rumore, perché quei filtri pensati per la voce taglierebbero la chitarra. Se il permesso è negato compare il messaggio.

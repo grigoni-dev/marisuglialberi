@@ -272,7 +272,7 @@ Riferimento di funzionalità: le pagine di accordiespartiti.it (trasposizione ±
 - **Libreria personale** in IndexedDB: elenco, ricerca, preferiti, scaletta, tonalità e capotasto salvati per canzone. Esportazione e importazione in ChordPro o JSON con un pulsante.
 - **Diritti d'autore**: i testi incollati restano **solo nel browser dell'utente**. Non vanno salvati nel repository né su un server pubblico del sito.
 
-## 5. Fase 3: modalità ascolto (sperimentale)
+## 5. Fase 3: modalità ascolto (sperimentale; passo 1 fatto il 18/12/2026, regole in `LOGICHE.md`)
 
 Obiettivo: l'app ascolta dal microfono l'utente che canta e suona dal vivo e fa avanzare il testo come un karaoke.
 
@@ -282,6 +282,10 @@ Obiettivo: l'app ascolta dal microfono l'utente che canta e suona dal vivo e fa 
   2. *Allineamento con la voce*: il riconoscimento vocale (Web Speech API, dove esiste) confrontato con le parole della riga successiva tramite fuzzy matching. Va verificata la disponibilità su iOS e Android e il funzionamento offline.
   3. Combinare i due segnali con una macchina a stati che non salti mai avanti di più di una o due righe e preveda una correzione manuale con un tocco.
 - **Criterio di successo**: su 3 canzoni di prova, il testo resta allineato entro una riga per almeno il 90% del brano.
+
+**Cosa è stato fatto (18/12/2026):** il passo 1, l'avanzamento per accordo, con la correzione a mano del passo 3 (un tocco sulla riga). Il riconoscimento della voce (passo 2) è rimandato per scelta: su Chrome Android manda l'audio ai server di Google e senza rete non funziona.
+- La logica è in `src/lib/plettro/ascolto/accordi.ts`, testata con spettri sintetici di chitarra, anche con una voce che canta sopra. Il microfono e il ciclo sono in `src/components/plettro/canzoni/orecchio.ts`.
+- È stata provata nel browser con un microfono simulato (un file audio di accordi). **Il criterio di successo va ancora verificato con la band**, su 3 canzoni vere.
 
 ## 6. Fase 4: voce, prove e band (parte locale fatta il 18/12/2026, regole in `LOGICHE.md`)
 

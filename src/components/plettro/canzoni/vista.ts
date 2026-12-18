@@ -27,6 +27,8 @@ import { Rullo } from '../voce/rullo';
 import { pdfScaletta, type RigaPdf } from '../../../lib/plettro/songs/pdf';
 import { bandConfigurata, type Band } from './band';
 import { conOttava } from '../voce/vista';
+import { eventi, Inseguitore } from '../../../lib/plettro/ascolto/accordi';
+import { Orecchio } from './orecchio';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -52,6 +54,10 @@ export class VistaCanzoni {
   private richiesta = 0;
 
   private ascolto: Ascolto;
+  /** Listening mode: the microphone and the chord follower of the open song. */
+  private orecchio: Orecchio;
+  private inseguitore: Inseguitore | null = null;
+  private branoAscolto: string | null = null;
   /** The reader started the metronome (count-in or clicks): it stops it when leaving. */
   private metroMio = false;
   private inConto = false;
@@ -61,6 +67,7 @@ export class VistaCanzoni {
 
   constructor(private suono: Suonatore, private motore: MotoreMetronomo) {
     this.ascolto = new Ascolto(suono);
+    this.orecchio = new Orecchio(suono);
   }
 
   /** Transposition shown: the setlist's "key of the night" wins over the song's own. */
@@ -160,6 +167,7 @@ export class VistaCanzoni {
     if (this.inPalco) this.esciPalco();
     this.fermaVoce();
     this.ascolto.chiudi();
+    this.fermaAscolto();
   }
 
   /* ---------- Library ---------- */
@@ -361,6 +369,7 @@ export class VistaCanzoni {
     const testo = $('#c-testo');
     testo.innerHTML = html || `<div class="pl-nota"><p>Questa canzone non ha ancora testo e accordi.${b.repertorio ? ' Viene dalla scaletta della band: ci sono solo titolo e artista.' : ''} Capotasto, BPM e conto iniziale si possono già impostare qui, e finiscono nel PDF della scaletta.</p><p><a class="pl-link" href="#canzoni/${b.id}/modifica">Aggiungi testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a></p></div>`;
     testo.style.setProperty('--dim', `${S.dim}px`);
+    if (this.orecchio.attivo) this.seguiBrano();
     const tr = vista.trasporto;
     $('#c-trasporto').textContent = tr > 0 ? `+${tr}` : String(tr);
     $('#c-capo').textContent = String(b.capo);
@@ -389,6 +398,7 @@ export class VistaCanzoni {
     const b = this.brano;
     if (this.scorrimento.attivo || this.inConto) { this.fermaScorri(); return; }
     if (!b) return;
+    this.fermaAscolto();
     const conto = b.conto ?? 0;
     const conMetro = !!b.bpm && (conto > 0 || S.cclic);
     if (!conMetro) { this.scorrimento.avvia(); this.aggiornaScorri(); return; }
@@ -422,6 +432,90 @@ export class VistaCanzoni {
     $('#c-palco-scorri').textContent = testo;
     if (attivo) void this.schermo.accendi();
     else if (!this.inPalco) void this.schermo.rilascia();
+  }
+
+  /* ---------- Listening mode ---------- */
+
+  /** Start or stop following the song by ear. */
+  private async ascolta() {
+    if (this.orecchio.attivo) { this.fermaAscolto(); return; }
+    const c = this.canzone;
+    if (!c || !eventi(c).length) {
+      this.statoAscolto('Questa canzone non ha accordi: l’ascolto segue gli accordi che suoni. Usa «Scorri».');
+      return;
+    }
+    if (this.scorrimento.attivo || this.inConto) this.fermaScorri();
+    this.statoAscolto('Chiedo il microfono…');
+    if (!(await this.orecchio.apri())) {
+      this.statoAscolto('<b>Il microfono non è disponibile.</b> Consenti il microfono nelle impostazioni del browser e riprova, oppure usa «Scorri».');
+      return;
+    }
+    this.branoAscolto = null;
+    this.seguiBrano();
+    this.orecchio.avvia(() => this.inseguitore, (r) => this.evidenzia(r, true));
+    this.aggiornaAscolta();
+    void this.schermo.accendi();
+  }
+
+  private fermaAscolto() {
+    if (!this.orecchio.attivo && !this.inseguitore) return;
+    this.orecchio.chiudi();
+    this.inseguitore = null;
+    this.branoAscolto = null;
+    $('#c-testo').querySelector('.pl-r-qui')?.classList.remove('pl-r-qui');
+    this.statoAscolto('');
+    this.aggiornaAscolta();
+    if (!this.inPalco && !this.scorrimento.attivo) void this.schermo.rilascia();
+  }
+
+  /**
+   * A new follower for the song on screen (after a redraw, a transposition, the next song of the
+   * setlist). The same song keeps its place; another one starts from the top.
+   */
+  private seguiBrano() {
+    const b = this.brano;
+    const c = this.canzone;
+    if (!b || !c) return;
+    const ev = eventi(c, this.trasportoMostrato);
+    if (!ev.length) {
+      this.orecchio.chiudi();
+      this.inseguitore = null;
+      this.aggiornaAscolta();
+      this.statoAscolto('Questa canzone non ha accordi: l’ascolto si è fermato. Usa «Scorri».');
+      return;
+    }
+    const prima = this.branoAscolto === b.id && this.inseguitore && this.inseguitore.pos >= 0 ? this.inseguitore.riga : null;
+    this.inseguitore = new Inseguitore(ev);
+    if (prima !== null) this.inseguitore.imposta(prima);
+    this.branoAscolto = b.id;
+    this.evidenzia(this.inseguitore.riga, false);
+    this.statoAscolto('<b>In ascolto.</b> Il testo segue gli accordi che suoni. Se perde il punto, tocca la riga giusta.');
+  }
+
+  /** Mark the line being played and bring it to the upper third of the screen. */
+  private evidenzia(riga: number, scorri: boolean) {
+    const righe = $('#c-testo').querySelectorAll<HTMLElement>('.pl-r');
+    $('#c-testo').querySelector('.pl-r-qui')?.classList.remove('pl-r-qui');
+    const el = righe[riga];
+    if (!el) return;
+    el.classList.add('pl-r-qui');
+    if (!scorri) return;
+    const alto = el.getBoundingClientRect().top;
+    const meta = innerHeight * (this.inPalco ? 0.3 : 0.35);
+    if (Math.abs(alto - meta) > innerHeight * 0.1) scrollBy({ top: alto - meta, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  private statoAscolto(html: string) {
+    $('#c-ascolto-stato').innerHTML = html;
+  }
+
+  private aggiornaAscolta() {
+    const attivo = this.orecchio.attivo;
+    for (const id of ['#c-ascolta', '#c-palco-ascolta']) {
+      $(id).setAttribute('aria-pressed', String(attivo));
+      $(id).textContent = attivo ? 'Smetti di ascoltare' : 'Ascolta';
+    }
+    $('#c-palco-ascolta').textContent = attivo ? 'Ascolto' : 'Ascolta';
   }
 
   private apriAccordo(i: number) {
@@ -770,6 +864,14 @@ export class VistaCanzoni {
       if (this.saltaClick) { this.saltaClick = false; return; }
       const ch = (e.target as HTMLElement).closest<HTMLElement>('[data-ch]');
       if (ch) { this.apriAccordo(Number(ch.dataset.ch)); return; }
+      // Listening: a tap on a line says "we're here".
+      const riga = (e.target as HTMLElement).closest<HTMLElement>('.pl-r');
+      if (this.inseguitore && riga) {
+        const i = [...$('#c-testo').querySelectorAll('.pl-r')].indexOf(riga);
+        this.inseguitore.imposta(i);
+        this.evidenzia(this.inseguitore.riga, false);
+        return;
+      }
       if (this.inPalco) pagina((e as MouseEvent).clientY < innerHeight / 3 ? -1 : 1);
     });
     // Long press on stage: next song of the setlist.
@@ -784,6 +886,8 @@ export class VistaCanzoni {
 
     $('#c-scorri').addEventListener('click', () => this.scorri());
     $('#c-palco-scorri').addEventListener('click', () => this.scorri());
+    $('#c-ascolta').addEventListener('click', () => void this.ascolta());
+    $('#c-palco-ascolta').addEventListener('click', () => void this.ascolta());
     this.motore.colpo((c) => { if (!$('#c-lettore').hidden && this.metroMio) lampeggia($('#c-palco-luce'), c); });
     this.motore.fine(() => { if (this.metroMio && !this.scorrimento.attivo) { this.metroMio = false; this.inConto = false; this.aggiornaScorri(); } });
     $<HTMLSelectElement>('#c-tempo').addEventListener('change', (e) => {

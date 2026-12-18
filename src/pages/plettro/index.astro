@@ -137,6 +137,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
           <div class="pl-palco-tasti">
             <button type="button" class="pl-chip pl-chip-notte" id="c-palco-prec">Prima</button>
             <button type="button" class="pl-chip pl-chip-notte" id="c-palco-scorri" aria-pressed="false">Scorri</button>
+            <button type="button" class="pl-chip pl-chip-notte" id="c-palco-ascolta" aria-pressed="false">Ascolta</button>
             <button type="button" class="pl-chip pl-chip-notte" id="c-palco-succ">Dopo</button>
             <button type="button" class="pl-chip pl-chip-notte" id="c-palco-esci">Esci</button>
           </div>
@@ -170,6 +171,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
         <p class="pl-muto pl-piccolo" id="c-capo-consiglio"></p>
         <div class="pl-bottoni">
           <button type="button" class="pl-bottone" id="c-scorri" aria-pressed="false"><span class="pl-triangolo" aria-hidden="true"></span><span>Scorri</span></button>
+          <button type="button" class="pl-chip" id="c-ascolta" aria-pressed="false" aria-describedby="c-ascolto-stato">Ascolta</button>
           <button type="button" class="pl-chip" id="c-palco">Modalità palco</button>
           <button type="button" class="pl-chip" id="c-preferita" aria-pressed="false">Preferita</button>
         </div>
@@ -233,6 +235,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
           </div>
         </details>
         <p class="pl-msg" id="c-lettore-msg" role="status" aria-live="polite"></p>
+        <div class="pl-ascolto" id="c-ascolto-stato" role="status" aria-live="polite"></div>
         <div class="pl-brano" id="c-testo"></div>
       </div>
 
