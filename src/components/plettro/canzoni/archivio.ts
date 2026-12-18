@@ -3,6 +3,7 @@ import { leggiCanzone, scriviChordPro, type Canzone } from '../../../lib/plettro
 import type { LivelloSemplifica } from '../../../lib/plettro/songs/simboli';
 import type { IdTempo } from '../../../lib/plettro/audio/metronomo';
 import type { NotaMelodia } from '../../../lib/plettro/theory/harmony';
+import repertorio from '../../../data/repertorio.json';
 
 export interface Brano {
   id: string;
@@ -27,6 +28,8 @@ export interface Brano {
   melodiaAlto?: number | null;
   /** Melody transcribed from the voice (beats), for the range and the second voice. */
   melodia?: NotaMelodia[] | null;
+  /** Came from the band's setlist (src/data/repertorio.json): title and artist only, lyrics added by hand. */
+  repertorio?: boolean;
   creata: number;
   aggiornata: number;
 }
@@ -137,6 +140,35 @@ export function branoDa(c: Canzone): Brano {
 
 export const canzoneDi = (b: Brano) => leggiCanzone(b.chordpro);
 
+/** True when the song has no lyrics or chords yet (only its metadata). */
+export const senzaTesto = (b: Brano) => !b.chordpro.replace(/\{[^}]*\}/g, '').trim();
+
+const chiave = (titolo: string, artista: string) =>
+  `${titolo}|${artista}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9|]+/g, '');
+
+/**
+ * Add the band's setlist to the library as title + artist entries, once per device.
+ * `fatti` lists the songs already offered here: one deleted on purpose doesn't come back,
+ * one added to repertorio.json later does. A song already in the library by title is skipped.
+ * Returns the updated list.
+ */
+export async function caricaRepertorio(fatti: string[]): Promise<string[]> {
+  const presenti = await elencoBrani();
+  // Without IndexedDB the library lives in memory: offer the whole setlist again every time.
+  const visti = new Set(soloMemoria ? [] : fatti);
+  const mancanti = repertorio.filter((r) => !visti.has(chiave(r.titolo, r.artista)));
+  if (!mancanti.length) return fatti;
+  const titoli = new Set(presenti.map((b) => chiave(b.titolo, '')));
+  for (const r of mancanti) {
+    visti.add(chiave(r.titolo, r.artista));
+    if (titoli.has(chiave(r.titolo, ''))) continue;
+    const b = branoDa({ titolo: r.titolo, artista: r.artista, tonalita: null, capo: 0, bpm: null, righe: [] });
+    b.repertorio = true;
+    await scrivi(BRANI, b);
+  }
+  return [...visti];
+}
+
 /* ---------- Export and import ---------- */
 
 export async function esportaTutto(): Promise<string> {
@@ -168,8 +200,8 @@ export async function importaFile(file: File): Promise<number> {
   return 1;
 }
 
-export function scarica(nome: string, contenuto: string, tipo: string) {
-  const url = URL.createObjectURL(new Blob([contenuto], { type: tipo }));
+export function scarica(nome: string, contenuto: string | Uint8Array, tipo: string) {
+  const url = URL.createObjectURL(new Blob([contenuto as BlobPart], { type: tipo }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nome;
