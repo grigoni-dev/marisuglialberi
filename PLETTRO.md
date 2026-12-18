@@ -242,7 +242,7 @@ Fascia superiore rosso `#e8412f`, barra delle schede color legno `#3a2418` (chia
 
 ---
 
-## 4. Fase 2: lettore di canzoni (da fare)
+## 4. Fase 2: lettore di canzoni (fatta il 18/12/2026, regole in `LOGICHE.md`)
 
 Riferimento di funzionalità: le pagine di accordiespartiti.it (trasposizione ±, semplifica, dimensione del testo, auto-scroll, preferiti, stampa).
 

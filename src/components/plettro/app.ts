@@ -9,6 +9,7 @@ import { Suonatore } from '../../lib/plettro/audio/synth';
 import { diagramma, legenda, manico, scalaSemitoni, schedaTono } from './disegni';
 import { S, salva } from './stato';
 import { Accordatore } from './accordatore';
+import { VistaCanzoni } from './canzoni/vista';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const suono = new Suonatore();
@@ -240,12 +241,14 @@ function collegaLezioni() {
 
 /* ---------- Routing ---------- */
 
-const VISTE = ['accordi', 'scale', 'armonia', 'lezioni', 'accordatore'] as const;
+const VISTE = ['canzoni', 'accordi', 'scale', 'armonia', 'lezioni', 'accordatore'] as const;
 type Vista = (typeof VISTE)[number];
 const accordatore = new Accordatore(suono, () => salva());
+const canzoni = new VistaCanzoni(suono);
+/** Section from the hash ("#canzoni/abc?s=1" → canzoni); songs are the default. */
 const attuale = (): Vista => {
-  const h = location.hash.slice(1) as Vista;
-  return VISTE.includes(h) ? h : 'accordi';
+  const h = location.hash.slice(1).split(/[/?]/)[0] as Vista;
+  return VISTE.includes(h) ? h : 'canzoni';
 };
 
 function vai(v: Vista) {
@@ -264,7 +267,8 @@ function disegna() {
   segna($('#nota'), 'n', S.nota);
   if (v !== 'armonia') fermaGiro();
   if (v !== 'accordatore') accordatore.ferma();
-  ({ accordi: vistaAccordi, scale: vistaScale, armonia: vistaArmonia, lezioni: vistaLezioni, accordatore: () => accordatore.disegna() })[v]();
+  if (v !== 'canzoni') canzoni.lascia();
+  ({ canzoni: () => void canzoni.disegna(location.hash.slice(1).replace(/^canzoni\/?/, '')), accordi: vistaAccordi, scale: vistaScale, armonia: vistaArmonia, lezioni: vistaLezioni, accordatore: () => accordatore.disegna() })[v]();
   salva();
 }
 
@@ -278,5 +282,20 @@ collegaScale();
 collegaArmonia();
 collegaLezioni();
 accordatore.collega();
+canzoni.collega();
 disegna();
 document.documentElement.classList.add('pl-pronto');
+
+// Offline support (stage mode): only in production, scoped to /plettro/.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register('/plettro/sw.js', { scope: '/plettro/' });
+      const pronto = await navigator.serviceWorker.ready;
+      const risorse = performance.getEntriesByType('resource').map((r) => r.name);
+      pronto.active?.postMessage({ tipo: 'precarica', risorse });
+    } catch {
+      // No offline support: the app still works online.
+    }
+  });
+}

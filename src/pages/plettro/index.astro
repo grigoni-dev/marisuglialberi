@@ -18,12 +18,163 @@ export const prerender = true;
   </header>
   <nav class="pl-schede" aria-label="Sezioni">
     <div class="wrap">
-      <a href="#accordi">Accordi</a><a href="#scale">Scale</a><a href="#armonia">Armonia</a><a href="#lezioni">Lezioni</a><a href="#accordatore">Accordatore</a>
+      <a href="#canzoni">Canzoni</a><a href="#accordi">Accordi</a><a href="#scale">Scale</a><a href="#armonia">Armonia</a><a href="#lezioni">Lezioni</a><a href="#accordatore"><span class="pl-lungo">Accordatore</span><span class="pl-corto">Accorda</span></a>
     </div>
   </nav>
 
   <main id="contenuto" class="wrap pl-main" tabindex="-1">
     <noscript><p class="pl-nota">Plettro ha bisogno di JavaScript per funzionare.</p></noscript>
+
+    <section id="v-canzoni" aria-label="Canzoni" hidden>
+      <!-- Library -->
+      <div id="c-elenco" hidden>
+        <h2 id="h-ca">Le tue canzoni</h2>
+        <p class="pl-muto">Testi e accordi restano solo su questo dispositivo: non vanno su nessun server.</p>
+        <p class="pl-nota pl-nota-avviso" id="c-memoria" hidden>Questo browser non permette di salvare le canzoni: restano solo finché la pagina è aperta. Esporta un backup prima di chiuderla.</p>
+        <div class="pl-bottoni">
+          <a class="pl-bottone" href="#canzoni/nuova">Nuova canzone</a>
+          <label class="pl-link pl-file">Importa file<span class="pl-freccia" aria-hidden="true"></span><input type="file" id="c-importa" multiple accept=".cho,.chopro,.chordpro,.crd,.pro,.txt,.json,text/plain,application/json" /></label>
+          <button type="button" class="pl-link" id="c-esporta">Esporta tutto (backup)<span class="pl-freccia" aria-hidden="true"></span></button>
+        </div>
+        <p class="pl-msg" id="c-msg" role="status" aria-live="polite"></p>
+        <div class="pl-seg pl-seg-largo" id="c-schede" role="group" aria-label="Mostra"><button type="button" data-c="brani">Canzoni</button><button type="button" data-c="scalette">Scalette</button></div>
+        <div id="c-pannello-brani">
+          <div class="pl-cerca">
+            <label class="pl-lbl" for="c-cerca">Cerca per titolo, artista o parole</label>
+            <input type="search" id="c-cerca" autocomplete="off" />
+            <label class="pl-spunta-campo"><input type="checkbox" id="c-preferite" /> Solo le preferite</label>
+          </div>
+          <ul class="pl-tracce" id="c-lista"></ul>
+          <p class="pl-muto" id="c-vuoto" hidden></p>
+        </div>
+        <div id="c-pannello-scalette" hidden>
+          <form class="pl-riga-form" id="c-nuova-scaletta">
+            <div class="pl-campo"><label class="pl-lbl" for="c-nome-scaletta">Nuova scaletta</label><input id="c-nome-scaletta" required maxlength="80" placeholder="Es. Osteria del 20 dicembre" /></div>
+            <button type="submit" class="pl-chip">Crea</button>
+          </form>
+          <ul class="pl-tracce" id="c-scalette"></ul>
+          <p class="pl-muto" id="c-scalette-vuoto" hidden>Ancora nessuna scaletta. Creane una e aggiungi le canzoni nell'ordine della serata.</p>
+        </div>
+      </div>
+
+      <!-- Setlist -->
+      <div id="c-scaletta" hidden>
+        <a class="pl-indietro" href="#canzoni/scalette">Scalette</a>
+        <div class="pl-campo"><label class="pl-lbl" for="c-sc-nome">Nome della scaletta</label><input id="c-sc-nome" class="pl-titolo-campo" maxlength="80" /></div>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-bottone" id="c-sc-palco"><span class="pl-triangolo" aria-hidden="true"></span>Suona dal vivo</button>
+        </div>
+        <ol class="pl-tracce pl-tracce-num" id="c-sc-lista"></ol>
+        <p class="pl-muto" id="c-sc-vuota" hidden>La scaletta è vuota.</p>
+        <form class="pl-riga-form" id="c-sc-aggiungi">
+          <div class="pl-campo"><label class="pl-lbl" for="c-sc-brano">Aggiungi una canzone</label><select id="c-sc-brano"></select></div>
+          <button type="submit" class="pl-chip">Aggiungi</button>
+        </form>
+        <button type="button" class="pl-link pl-pericolo" id="c-sc-elimina">Elimina la scaletta</button>
+      </div>
+
+      <!-- Editor -->
+      <form id="c-editor" hidden>
+        <a class="pl-indietro" href="#canzoni" id="c-ed-indietro">Canzoni</a>
+        <h2 id="c-ed-titolo">Nuova canzone</h2>
+        <div class="pl-griglia-campi">
+          <div class="pl-campo"><label class="pl-lbl" for="c-ed-nome">Titolo</label><input id="c-ed-nome" maxlength="120" /></div>
+          <div class="pl-campo"><label class="pl-lbl" for="c-ed-artista">Artista</label><input id="c-ed-artista" maxlength="120" /></div>
+          <div class="pl-campo"><label class="pl-lbl" for="c-ed-tonalita">Tonalità (facoltativa, es. Sol o Am)</label><input id="c-ed-tonalita" maxlength="12" /></div>
+          <div class="pl-campo"><label class="pl-lbl" for="c-ed-capo">Capotasto</label><input id="c-ed-capo" type="number" min="0" max="11" inputmode="numeric" /></div>
+        </div>
+        <div class="pl-campo">
+          <label class="pl-lbl" for="c-ed-testo">Testo con gli accordi</label>
+          <p class="pl-muto pl-piccolo" id="c-ed-aiuto">Incolla il testo con gli accordi sulla riga sopra le parole, come nei canzonieri, oppure in formato ChordPro. Gli accordi possono essere scritti Do Re Mi o C D E. Per un ritornello scrivi <code>{'{soc}'}</code> prima e <code>{'{eoc}'}</code> dopo.</p>
+          <textarea id="c-ed-testo" rows="16" spellcheck="false" autocapitalize="off" aria-describedby="c-ed-aiuto"></textarea>
+        </div>
+        <label class="pl-link pl-file">Prendi il testo da un file<span class="pl-freccia" aria-hidden="true"></span><input type="file" id="c-ed-file" accept=".cho,.chopro,.chordpro,.crd,.pro,.txt,text/plain" /></label>
+        <h3>Anteprima</h3>
+        <p class="pl-muto pl-piccolo" id="c-ed-conta"></p>
+        <div class="pl-brano pl-anteprima" id="c-ed-anteprima"></div>
+        <div class="pl-bottoni">
+          <button type="submit" class="pl-bottone">Salva</button>
+          <a class="pl-link" href="#canzoni" id="c-ed-annulla">Annulla</a>
+        </div>
+        <button type="button" class="pl-link pl-pericolo" id="c-ed-elimina" hidden>Elimina la canzone</button>
+      </form>
+
+      <!-- Reader -->
+      <div id="c-lettore" hidden>
+        <div class="pl-palco-barra" id="c-palco-barra">
+          <div class="pl-palco-titoli"><b id="c-palco-titolo"></b><span id="c-palco-prossima"></span></div>
+          <div class="pl-palco-tasti">
+            <button type="button" class="pl-chip pl-chip-notte" id="c-palco-prec">Prima</button>
+            <button type="button" class="pl-chip pl-chip-notte" id="c-palco-scorri" aria-pressed="false">Scorri</button>
+            <button type="button" class="pl-chip pl-chip-notte" id="c-palco-succ">Dopo</button>
+            <button type="button" class="pl-chip pl-chip-notte" id="c-palco-esci">Esci</button>
+          </div>
+        </div>
+        <div class="pl-lettore-testa">
+          <a class="pl-indietro" href="#canzoni" id="c-indietro">Canzoni</a>
+          <h2 id="c-titolo"></h2>
+          <p class="pl-sub" id="c-artista"></p>
+          <p class="pl-muto" id="c-tonalita"></p>
+        </div>
+        <div class="pl-comandi" id="c-comandi">
+          <div class="pl-comando" role="group" aria-labelledby="c-l-tr">
+            <span class="pl-lbl" id="c-l-tr">Trasponi</span>
+            <div class="pl-passo"><button type="button" data-tr="-1" aria-label="Un semitono giù">−</button><output id="c-trasporto">0</output><button type="button" data-tr="1" aria-label="Un semitono su">+</button></div>
+          </div>
+          <div class="pl-comando" role="group" aria-labelledby="c-l-capo">
+            <span class="pl-lbl" id="c-l-capo">Capotasto</span>
+            <div class="pl-passo"><button type="button" data-capo="-1" aria-label="Capotasto un tasto giù">−</button><output id="c-capo">0</output><button type="button" data-capo="1" aria-label="Capotasto un tasto su">+</button></div>
+          </div>
+          <div class="pl-comando" role="group" aria-labelledby="c-l-dim">
+            <span class="pl-lbl" id="c-l-dim">Testo</span>
+            <div class="pl-passo"><button type="button" data-dim="-2" aria-label="Testo più piccolo">A−</button><output id="c-dim">20</output><button type="button" data-dim="2" aria-label="Testo più grande">A+</button></div>
+          </div>
+          <div class="pl-comando">
+            <span class="pl-lbl" id="c-l-semp">Semplifica</span>
+            <div class="pl-seg" id="c-semplifica" role="group" aria-labelledby="c-l-semp"><button type="button" data-s="0">No</button><button type="button" data-s="1">Un po'</button><button type="button" data-s="2">Molto</button></div>
+          </div>
+        </div>
+        <p class="pl-muto pl-piccolo" id="c-capo-consiglio"></p>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-bottone" id="c-scorri" aria-pressed="false"><span class="pl-triangolo" aria-hidden="true"></span><span>Scorri</span></button>
+          <button type="button" class="pl-chip" id="c-palco">Modalità palco</button>
+          <button type="button" class="pl-chip" id="c-preferita" aria-pressed="false">Preferita</button>
+        </div>
+        <details class="pl-altro">
+          <summary>Scorrimento, scaletta, file</summary>
+          <div class="pl-altro-corpo">
+            <div class="pl-campo"><label class="pl-lbl" for="c-velocita">Velocità dello scorrimento: <b id="c-velocita-v"></b></label><input type="range" id="c-velocita" min="4" max="120" step="1" /></div>
+            <div class="pl-griglia-campi">
+              <div class="pl-campo"><label class="pl-lbl" for="c-bpm">BPM</label><input id="c-bpm" type="number" min="30" max="250" inputmode="numeric" /></div>
+              <div class="pl-campo"><label class="pl-lbl" for="c-battute">Battute per riga</label><input id="c-battute" type="number" min="1" max="16" inputmode="numeric" /></div>
+              <div class="pl-campo"><label class="pl-lbl" for="c-battiti">Battiti per battuta</label><input id="c-battiti" type="number" min="2" max="12" inputmode="numeric" /></div>
+            </div>
+            <div class="pl-bottoni">
+              <button type="button" class="pl-chip" id="c-tap">Batti il tempo</button>
+              <button type="button" class="pl-chip" id="c-da-bpm">Velocità dai BPM</button>
+            </div>
+            <form class="pl-riga-form" id="c-in-scaletta">
+              <div class="pl-campo"><label class="pl-lbl" for="c-scaletta-sel">Aggiungi a una scaletta</label><select id="c-scaletta-sel"></select></div>
+              <button type="submit" class="pl-chip">Aggiungi</button>
+            </form>
+            <div class="pl-bottoni">
+              <a class="pl-link" id="c-modifica" href="#canzoni">Modifica testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a>
+              <button type="button" class="pl-link" id="c-scarica">Scarica in ChordPro<span class="pl-freccia" aria-hidden="true"></span></button>
+              <button type="button" class="pl-link" id="c-stampa">Stampa<span class="pl-freccia" aria-hidden="true"></span></button>
+            </div>
+            <p class="pl-muto pl-piccolo">In modalità palco: tocca la parte bassa dello schermo per andare avanti, quella alta per tornare indietro. Con un pedale Bluetooth vanno bene Pagina giù, le frecce e la barra spaziatrice. Nella scaletta, tieni premuto per passare alla canzone dopo.</p>
+          </div>
+        </details>
+        <p class="pl-msg" id="c-lettore-msg" role="status" aria-live="polite"></p>
+        <div class="pl-brano" id="c-testo"></div>
+      </div>
+
+      <dialog class="pl-dialogo" id="c-dialogo" aria-labelledby="c-dlg-nome">
+        <div class="pl-dialogo-testa"><b id="c-dlg-nome"></b><button type="button" class="pl-chip" id="c-dlg-chiudi">Chiudi</button></div>
+        <p class="pl-muto pl-piccolo" id="c-dlg-nota"></p>
+        <div class="pl-forme" id="c-dlg-forme"></div>
+      </dialog>
+    </section>
 
     <section id="v-accordi" aria-labelledby="h-acc" hidden>
       <h2 id="h-acc">Esplora un accordo</h2>
