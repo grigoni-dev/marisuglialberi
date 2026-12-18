@@ -408,7 +408,9 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 
 - e le **parti per strumento** (le `parts` di sopra, senza tabella: stanno nella canzone): una parte per strumento e per tipo di sezione, letta dentro il testo da chi ha scelto quello strumento; la voce legge senza accordi (regole in `LOGICHE.md`).
 
-**Non ancora fatto:** commenti, storico delle versioni.
+- e le **note della band** e lo **storico delle versioni** (migrazione 0021): note brevi sotto ogni canzone; le ultime 5 versioni di ogni canzone con cosa è cambiato, che solo l'admin della band può rimettere (regole in `LOGICHE.md`).
+
+Con questo il punto 6.5 è completo.
 
 ### 6.6 Ordine suggerito per la Fase 4
 

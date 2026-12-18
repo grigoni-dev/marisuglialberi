@@ -348,10 +348,10 @@ a.pl-chip[hidden] { display: none; }
 #c-capo-consiglio .pl-link { min-height: 0; display: inline; }
 
 .pl-altro { border-top: var(--p-filetto); border-bottom: var(--p-filetto); margin: var(--s-3) 0 var(--s-4); max-width: 820px; }
-.pl-altro summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
-.pl-altro summary::-webkit-details-marker { display: none; }
-.pl-altro summary::after { content: '+'; margin-left: auto; font-family: var(--f-display); font-weight: 900; font-size: 1.5rem; }
-.pl-altro[open] summary::after { content: '−'; }
+.pl-altro > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
+.pl-altro > summary::-webkit-details-marker { display: none; }
+.pl-altro > summary::after { content: '+'; margin-left: auto; font-family: var(--f-display); font-weight: 900; font-size: 1.5rem; }
+.pl-altro[open] > summary::after { content: '−'; }
 .pl-altro-corpo { padding-bottom: var(--s-4); }
 
 /* The lyrics: chords on top of the word they fall on. */
@@ -678,3 +678,16 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
 @media (min-width: 861px) { .pl-gradini { height: 320px; } }
 .pl-risc-giro { margin: var(--s-2) 0 0; font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; font-size: var(--t-s); }
 .pl-risc-stato { min-height: 1.5em; font-weight: 700; }
+
+/* Band notes under the song (not on stage) and previous versions. */
+.pl-note-band { max-width: 640px; margin: var(--s-5) 0 var(--s-4); padding-top: var(--s-3); border-top: var(--p-filetto); }
+.pl-note-lista, .pl-versioni { list-style: none; padding: 0; margin: 0 0 var(--s-3); }
+.pl-note-lista li, .pl-versioni li { padding: var(--s-2) 0; border-bottom: 1px solid var(--p-tenue); }
+.pl-nota-chi { margin: 0; font-size: var(--t-s); }
+.pl-nota-testo { margin: 0.2em 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pl-note-form textarea, .pl-note-lista textarea { width: 100%; }
+.pl-note-form { display: grid; gap: var(--s-2); justify-items: start; }
+.pl-versione-testo pre { max-height: 16rem; overflow: auto; padding: var(--s-2); background: var(--p-carta2); font-size: var(--t-s); white-space: pre-wrap; }
+.pl-palco .pl-note-band { display: none; }
+.pl-versione-testo { margin: var(--s-1) 0 var(--s-2); }
+.pl-versione-testo > summary { cursor: pointer; font-size: var(--t-s); font-weight: 700; text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }

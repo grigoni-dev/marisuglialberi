@@ -53,6 +53,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0018_finestra_gara.sql` | Finestra della gara decisa a mano dal pannello (`gara_finestre`), premi legati alla gara (`premi_gare`, con i premi già segnati ripresi) | ✅ 1/12/2026 | ✅ 1/12/2026 |
 | `0019_plettro_canzoniere.sql` | Canzoniere della band di Plettro: membri (`plettro_membri`, funzione `is_band()`), canzoni (`plettro_brani`, già con le 43 della scaletta, solo titoli) e scalette (`plettro_scalette`), leggibili e modificabili solo dai membri | ✅ 18/12/2026 | ✅ 18/12/2026 |
 | `0020_plettro_impostazioni.sql` | Impostazioni personali di Plettro (`plettro_impostazioni`): capotasto, semplificazione, velocità e dimensione del testo di ogni membro, per canzone; ognuno vede e scrive solo le sue | ✅ 18/12/2026 | ✅ 18/12/2026 |
+| `0021_plettro_commenti_versioni.sql` | Note della band sulle canzoni (`plettro_commenti`) e storico delle ultime 5 versioni di ogni canzone (`plettro_versioni`, scritto dal database), admin della band (`plettro_membri.admin`) e ripristino (`plettro_ripristina`, solo l'admin) | ⚪ | ⚪ |
 
 ## 2. Resend (email delle richieste)
 
@@ -164,4 +165,11 @@ Su `/plettro` → Canzoni la band entra con **un account a testa** (email e pass
 
 **Impostazioni personali**: dopo la migrazione 0020 ognuno ritrova capotasto, semplificazione, velocità e dimensione del testo su ogni dispositivo con cui entra. Non c'è niente da gestire: le righe sono di ciascun membro e spariscono se si elimina la canzone o l'account. Se la 0020 manca, il canzoniere funziona lo stesso e le impostazioni restano in attesa sul telefono.
 
-**Verificare le policy senza toccare dev o prod**: in `supabase/verifiche/` ci sono gli script che provano le RLS con un membro, un estraneo e l'admin (`plettro_rls.sql`, poi `plettro_impostazioni_rls.sql`). Va eseguito solo su un Postgres locale vuoto (dentro c'è scritto come): non su dev né su prod.
+**Note e versioni** (migrazione 0021): sotto ogni canzone della band ci sono le «Note della band» e, tra i pannelli del lettore, le «Versioni precedenti». Si vedono solo con la rete; senza la 0021 non compaiono. L'**admin della band** rimette una versione ed elimina le note degli altri. Va scelto con una riga nel SQL Editor, su dev e su prod:
+```sql
+update plettro_membri set admin = true
+where user_id = (select id from auth.users where email = 'EMAIL-DELL-ADMIN');
+```
+Per toglierlo, la stessa riga con `admin = false`. Conta come admin anche l'account del pannello `/admin`. Il membro vede il cambio al prossimo aggiornamento del canzoniere.
+
+**Verificare le policy senza toccare dev o prod**: in `supabase/verifiche/` ci sono gli script che provano le RLS con un membro, un estraneo e l'admin (`plettro_rls.sql`, poi `plettro_impostazioni_rls.sql` e `plettro_commenti_versioni_rls.sql`). Va eseguito solo su un Postgres locale vuoto (dentro c'è scritto come): non su dev né su prod.

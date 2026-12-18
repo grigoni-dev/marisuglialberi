@@ -57,6 +57,8 @@ export interface Stato {
   /** The band's songbook on this device: who is signed in, member names, changes not sent yet, last sync. */
   band: { userId: string; nome: string } | null;
   bandNomi: Record<string, string>;
+  /** This member is the band's admin (restores versions, deletes anyone's notes). */
+  bandAdmin: boolean;
   coda: string[];
   /** Personal settings by song id (capo, simplification, speed, text size), and the ids not sent yet. */
   mie: Record<string, Personali>;
@@ -73,7 +75,7 @@ export const S: Stato = {
   metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
   estensione: null, storico: [], programmi: [], vrisc: [], vrecord: 0, vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
   vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [], strumento: '', accordiVoce: false,
-  band: null, bandNomi: {}, coda: [], bandOra: 0, mie: {}, mieCoda: [],
+  band: null, bandNomi: {}, bandAdmin: false, coda: [], bandOra: 0, mie: {}, mieCoda: [],
 };
 const PREDEFINITO_METRO = { ...S.metro };
 
@@ -97,6 +99,7 @@ try {
   if (!Array.isArray(S.coda)) S.coda = [];
   if (!S.band || typeof S.band.userId !== 'string') S.band = null;
   if (!S.bandNomi || typeof S.bandNomi !== 'object') S.bandNomi = {};
+  S.bandAdmin = Boolean(S.bandAdmin);
   S.mie = Object.fromEntries(Object.entries(S.mie && typeof S.mie === 'object' ? S.mie : {}).map(([k, v]) => [k, pulisci(v)]));
   if (!Array.isArray(S.mieCoda)) S.mieCoda = [];
   if (!STRUMENTI.some((x) => x.id === S.strumento)) S.strumento = '';

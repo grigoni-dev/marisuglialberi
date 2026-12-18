@@ -51,6 +51,53 @@ function remotoPersonali(c: SupabaseClient, userId: string): RemotoPersonali {
   };
 }
 
+export interface Nota {
+  id: string;
+  autore: string | null;
+  testo: string;
+  creato: string;
+  modificato: string | null;
+}
+export interface VersioneSalvata {
+  id: number;
+  titolo: string;
+  artista: string;
+  dati: Record<string, unknown>;
+  salvata: string;
+  autore: string | null;
+}
+/** Why notes or versions can't be shown: no network, or the database is not updated yet (0021). */
+export type Assenza = 'rete' | 'mancano';
+
+/** A missing table or function (migration 0021 not run yet) reads as "not there", not as an error. */
+const mancante = (e: { code?: string; message?: string }) => ['42P01', 'PGRST205', 'PGRST202', '42883'].includes(e.code ?? '') || /does not exist|schema cache/i.test(e.message ?? '');
+
+/** Band notes and song versions: online only, read and written straight on the database. */
+export function discussione() {
+  const chiama = async <T>(fn: (c: SupabaseClient) => PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>): Promise<T | Assenza> => {
+    if (!navigator.onLine) return 'rete';
+    try {
+      const r = await fn(await client());
+      if (r.error) {
+        if (mancante(r.error)) return 'mancano';
+        throw new Error(r.error.message);
+      }
+      return (r.data ?? []) as T;
+    } catch (e) {
+      if (e instanceof TypeError) return 'rete';
+      throw e;
+    }
+  };
+  return {
+    note: (brano: string) => chiama<Nota[]>((c) => c.from('plettro_commenti').select('id,autore,testo,creato,modificato').eq('brano_id', brano).order('creato')),
+    scrivi: (brano: string, testo: string) => chiama<Nota[]>((c) => c.from('plettro_commenti').insert({ brano_id: brano, testo }).select('id,autore,testo,creato,modificato')),
+    correggi: (id: string, testo: string) => chiama<Nota[]>((c) => c.from('plettro_commenti').update({ testo }).eq('id', id).select('id')),
+    elimina: (id: string) => chiama<Nota[]>((c) => c.from('plettro_commenti').delete().eq('id', id).select('id')),
+    versioni: (brano: string) => chiama<VersioneSalvata[]>((c) => c.from('plettro_versioni').select('id,titolo,artista,dati,salvata,autore').eq('brano_id', brano).order('id', { ascending: false })),
+    ripristina: (id: number) => chiama<null>((c) => c.rpc('plettro_ripristina', { versione: id })),
+  };
+}
+
 const ora = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
 export class Band {
@@ -143,7 +190,7 @@ export class Band {
     A.osserva.cambio = null;
     await A.togliCopieBand();
     // Back to the sign-in screen; the local setlist list starts over if Supabase ever goes away.
-    S.band = null; S.coda = []; S.bandNomi = {}; S.bandOra = 0; S.repertorio = [];
+    S.band = null; S.coda = []; S.bandNomi = {}; S.bandOra = 0; S.repertorio = []; S.bandAdmin = false;
     // Personal settings belong to the account: another member may sign in on this device.
     S.mie = {}; S.mieCoda = [];
     salva();
@@ -166,6 +213,9 @@ export class Band {
         this.sessioneScaduta = false;
         const { data: nomi } = await c.from('plettro_membri').select('user_id,nome');
         if (nomi?.length) S.bandNomi = Object.fromEntries((nomi as { user_id: string; nome: string }[]).map((m) => [m.user_id, m.nome]));
+        // The band's admin restores versions and deletes anyone's notes (no column before 0021: not admin).
+        const { data: io } = await c.from('plettro_membri').select('admin').eq('user_id', S.band?.userId ?? '').maybeSingle();
+        S.bandAdmin = Boolean((io as { admin?: boolean } | null)?.admin);
         const e = await sincronizza(A.locale, remoto(c), S.coda);
         S.coda = e.coda;
         if (!e.inSospeso) S.bandOra = Date.now();

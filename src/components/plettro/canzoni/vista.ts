@@ -28,6 +28,7 @@ import { Ascolto, MESSAGGIO_MICROFONO } from '../voce/ascolto';
 import { Rullo } from '../voce/rullo';
 import { pdfScaletta, type RigaPdf } from '../../../lib/plettro/songs/pdf';
 import { bandConfigurata, type Band } from './band';
+import { NoteBand } from './noteband';
 import { conOttava } from '../voce/vista';
 import { eventi, Inseguitore } from '../../../lib/plettro/ascolto/accordi';
 import { Orecchio } from './orecchio';
@@ -76,6 +77,12 @@ export class VistaCanzoni {
   /** The song we're moving to because the band went there (not a choice of ours). */
   private seguendo: Posto | null = null;
   private karaoke = new Karaoke();
+  /** Band notes and previous versions under a band song. */
+  private noteBand = new NoteBand(
+    (id) => this.band?.nome(id) ?? '',
+    (id) => this.ripristinata(id),
+    (id) => S.coda.some((x) => x[0] === 'b' && x.slice(x.indexOf(':') + 1) === id),
+  );
   /** Library filter: only the songs without lyrics yet. */
   private soloDaFare = false;
   /** Instrument whose part is open in the parts panel, and the redraw after typing in it. */
@@ -403,6 +410,8 @@ export class VistaCanzoni {
   private async lettore(b: A.Brano, scalettaId: string | null) {
     clearTimeout(this.salvataggio);
     this.originale = S.band ? { ...b } : null;
+    // Notes and versions compare with the band's song, not with this member's own capo and speed.
+    this.noteBand.apri(b);
     if (S.band) b = applica(b, S.mie[b.id]);
     this.brano = b;
     this.canzone = A.canzoneDi(b);
@@ -916,7 +925,15 @@ export class VistaCanzoni {
 
   /* ---------- Events ---------- */
 
+  /** A version was restored on the database: fetch it and reopen the song as it is now. */
+  private async ripristinata(id: string) {
+    await this.band?.sincronizza(true);
+    const b = await A.brano(id);
+    if (b && this.brano?.id === id) await this.lettore(b, this.scalettaAttiva?.id ?? null);
+  }
+
   collega() {
+    this.noteBand.collega();
     // Library
     $('#c-schede').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-c]');
