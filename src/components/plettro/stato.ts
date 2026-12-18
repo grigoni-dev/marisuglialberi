@@ -4,6 +4,9 @@ import type { Modo } from '../../lib/plettro/theory/diatonic';
 import type { Notazione } from '../../lib/plettro/theory/notes';
 import type { IdScala } from '../../lib/plettro/theory/scales';
 import type { IdStrumento } from '../../lib/plettro/tuner/tunings';
+import type { IdTempo, Suddivisione } from '../../lib/plettro/audio/metronomo';
+import { estensioneValida, type Estensione } from '../../lib/plettro/voce/estensione';
+import type { Programma } from '../../lib/plettro/voce/esercizi';
 
 export interface Stato {
   nota: Notazione;
@@ -27,6 +30,19 @@ export interface Stato {
   dim: number;
   cschede: 'brani' | 'scalette';
   csolopref: boolean;
+  /** Metronome settings. */
+  metro: { bpm: number; tempo: IdTempo; accento: boolean; sudd: Suddivisione; conto: 0 | 1 | 2; voce: boolean; volume: number };
+  /** Voice: current range, its history, saved warm-up programmes, exercise settings. */
+  estensione: Estensione | null;
+  storico: Estensione[];
+  programmi: Programma[];
+  vbpm: number;
+  vschema: string;
+  vfrase: string;
+  vtipo: string;
+  vvol: { melodia: number; accompagnamento: number };
+  /** Reader: keep the metronome clicking while scrolling. */
+  cclic: boolean;
 }
 
 const CHIAVE = 'plettro';
@@ -35,7 +51,11 @@ export const S: Stato = {
   nota: 'it', root: 0, type: 'maj', sroot: 9, scale: 'pmin', kroot: 0, kmode: 'major', sev: false,
   lab: 'deg', slab: 'deg', inst: 'guitar', tun: 0, a4: 440, chrom: false, lock: false, done: [], shape: -1,
   dim: 20, cschede: 'brani', csolopref: false,
+  metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
+  estensione: null, storico: [], programmi: [], vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
+  vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false,
 };
+const PREDEFINITO_METRO = { ...S.metro };
 
 try {
   const salvato = JSON.parse(localStorage.getItem(CHIAVE) ?? '{}');
@@ -43,6 +63,11 @@ try {
   S.sev = Boolean(S.sev);
   S.a4 = Math.min(450, Math.max(430, Number(S.a4) || 440));
   S.dim = Math.min(40, Math.max(14, Number(S.dim) || 20));
+  S.metro = { ...PREDEFINITO_METRO, ...(S.metro ?? {}) };
+  if (!estensioneValida(S.estensione)) S.estensione = null;
+  if (!Array.isArray(S.storico)) S.storico = [];
+  if (!Array.isArray(S.programmi)) S.programmi = [];
+  S.vvol = Object.assign({ melodia: 0.8, accompagnamento: 0.5 }, S.vvol);
 } catch {
   // Unreadable or blocked storage: keep the defaults.
 }

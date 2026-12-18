@@ -26,6 +26,8 @@ export class Suonatore {
   private master: GainNode | null = null;
   private cache = new Map<string, AudioBuffer>();
   private rif: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode } | null = null;
+  private canali = new Map<string, GainNode>();
+  private attive = new Set<AudioScheduledSourceNode>();
   la = 440;
 
   /** Create or resume the context. Call only from a user gesture. */
@@ -56,20 +58,147 @@ export class Suonatore {
     return b;
   }
 
-  pizzica(midi: number, quando = 0, volume = 0.32) {
+  /** A named output with its own volume (e.g. "melodia", "accompagnamento", "metronomo"). */
+  canale(nome: string): GainNode {
+    let g = this.canali.get(nome);
+    if (!g) {
+      const ctx = this.contesto();
+      g = ctx.createGain();
+      g.connect(this.master!);
+      this.canali.set(nome, g);
+    }
+    return g;
+  }
+
+  volume(nome: string, v: number) {
+    this.canale(nome).gain.value = v;
+  }
+
+  /** Current audio clock (seconds); creates the context if needed. */
+  get ora() {
+    return this.contesto().currentTime;
+  }
+
+  private segui(n: AudioScheduledSourceNode) {
+    this.attive.add(n);
+    n.onended = () => this.attive.delete(n);
+  }
+
+  /** Stop everything scheduled (exercises, phrases), not the reference tone. */
+  zittisci() {
+    for (const n of this.attive) { try { n.stop(); } catch { /* already stopped */ } }
+    this.attive.clear();
+  }
+
+  /** `quando` is relative to now unless `assoluto`. */
+  pizzica(midi: number, quando = 0, volume = 0.32, canale?: string, assoluto = false) {
     const ctx = this.contesto();
     const s = ctx.createBufferSource();
     const v = ctx.createGain();
     s.buffer = this.buffer(midi);
     v.gain.value = volume;
     s.connect(v);
-    v.connect(this.master!);
-    s.start(ctx.currentTime + quando);
+    v.connect(canale ? this.canale(canale) : this.master!);
+    s.start(assoluto ? quando : ctx.currentTime + quando);
+    this.segui(s);
   }
 
   /** Strum low to high, 35 ms between strings. */
-  pennata(midi: readonly number[], quando = 0, spazio = 0.035) {
-    midi.forEach((m, i) => this.pizzica(m, quando + i * spazio, 0.26));
+  pennata(midi: readonly number[], quando = 0, spazio = 0.035, canale?: string, assoluto = false) {
+    midi.forEach((m, i) => this.pizzica(m, quando + i * spazio, 0.26, canale, assoluto));
+  }
+
+  /**
+   * A soft sung-like note (triangle + sine, gentle attack and release) to sing along with.
+   * Times are absolute on the audio clock.
+   */
+  nota(midi: number, inizio: number, durata: number, volume = 0.3, canale?: string) {
+    const ctx = this.contesto();
+    const f = frequenzaMidi(midi, this.la);
+    const g = ctx.createGain();
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    o1.type = 'triangle';
+    o2.type = 'sine';
+    o1.frequency.value = f;
+    o2.frequency.value = f * 2;
+    g2.gain.value = 0.25;
+    o1.connect(g);
+    o2.connect(g2);
+    g2.connect(g);
+    g.connect(canale ? this.canale(canale) : this.master!);
+    const fine = inizio + Math.max(0.08, durata);
+    g.gain.setValueAtTime(0, inizio);
+    g.gain.linearRampToValueAtTime(volume, inizio + 0.04);
+    g.gain.setValueAtTime(volume, fine - 0.06);
+    g.gain.linearRampToValueAtTime(0, fine);
+    for (const o of [o1, o2]) { o.start(inizio); o.stop(fine + 0.02); this.segui(o); }
+  }
+
+  /** A glide between two notes (sirens). */
+  scivolata(da: number, a: number, inizio: number, durata: number, volume = 0.28, canale?: string) {
+    const ctx = this.contesto();
+    const g = ctx.createGain();
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(frequenzaMidi(da, this.la), inizio);
+    o.frequency.exponentialRampToValueAtTime(frequenzaMidi(a, this.la), inizio + durata);
+    o.connect(g);
+    g.connect(canale ? this.canale(canale) : this.master!);
+    g.gain.setValueAtTime(0, inizio);
+    g.gain.linearRampToValueAtTime(volume, inizio + 0.05);
+    g.gain.setValueAtTime(volume, inizio + durata - 0.06);
+    g.gain.linearRampToValueAtTime(0, inizio + durata);
+    o.start(inizio);
+    o.stop(inizio + durata + 0.02);
+    this.segui(o);
+  }
+
+  /** Metronome click: a short pitched blip; louder and higher on accents. */
+  clic(quando: number, livello: 'forte' | 'medio' | 'debole' | 'sotto' | 'conto') {
+    const ctx = this.contesto();
+    const freq = { forte: 1760, medio: 1320, debole: 1046, sotto: 880, conto: 1175 }[livello];
+    const vol = { forte: 0.9, medio: 0.7, debole: 0.55, sotto: 0.3, conto: 0.7 }[livello];
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.value = freq;
+    o.connect(g);
+    g.connect(this.canale('metronomo'));
+    g.gain.setValueAtTime(vol * 0.35, quando);
+    g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.045);
+    o.start(quando);
+    o.stop(quando + 0.05);
+  }
+
+  /** A held chord (drone) until the returned function is called. */
+  tieni(midi: readonly number[], volume = 0.12, canale?: string): () => void {
+    const ctx = this.contesto();
+    const g = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    lp.frequency.value = 1800;
+    g.connect(lp);
+    lp.connect(canale ? this.canale(canale) : this.master!);
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(volume, t + 0.3);
+    const osc = midi.map((m) => {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = frequenzaMidi(m, this.la);
+      o.detune.value = (Math.random() - 0.5) * 6;
+      o.connect(g);
+      o.start(t);
+      return o;
+    });
+    return () => {
+      const f = ctx.currentTime;
+      g.gain.cancelScheduledValues(f);
+      g.gain.setValueAtTime(g.gain.value, f);
+      g.gain.linearRampToValueAtTime(0, f + 0.25);
+      osc.forEach((o) => o.stop(f + 0.3));
+    };
   }
 
   arpeggio(midi: readonly number[], spazio = 0.32) {

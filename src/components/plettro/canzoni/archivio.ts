@@ -1,6 +1,8 @@
 // Personal song library in IndexedDB. Lyrics stay on this device only: nothing goes to a server.
 import { leggiCanzone, scriviChordPro, type Canzone } from '../../../lib/plettro/songs/canzone';
 import type { LivelloSemplifica } from '../../../lib/plettro/songs/simboli';
+import type { IdTempo } from '../../../lib/plettro/audio/metronomo';
+import type { NotaMelodia } from '../../../lib/plettro/theory/harmony';
 
 export interface Brano {
   id: string;
@@ -17,14 +19,31 @@ export interface Brano {
   battiti: number;
   /** Auto-scroll speed, px per second. */
   velocita: number;
+  /** Phase 4, optional on older songs: meter and count-in bars before scrolling. */
+  tempo?: IdTempo;
+  conto?: 0 | 1 | 2;
+  /** Melody range in the original key (MIDI), for the suggested key. */
+  melodiaBasso?: number | null;
+  melodiaAlto?: number | null;
+  /** Melody transcribed from the voice (beats), for the range and the second voice. */
+  melodia?: NotaMelodia[] | null;
   creata: number;
   aggiornata: number;
+}
+
+/** Per-song settings inside a setlist: a stage note and the key of the night. */
+export interface VoceScaletta {
+  nota?: string;
+  /** Transposition for this setlist only; null/absent = the song's own. */
+  trasporto?: number | null;
 }
 
 export interface Scaletta {
   id: string;
   nome: string;
   brani: string[];
+  /** By song id (phase 4, optional). */
+  voci?: Record<string, VoceScaletta>;
   aggiornata: number;
 }
 

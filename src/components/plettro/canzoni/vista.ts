@@ -14,6 +14,17 @@ import { S, salva } from '../stato';
 import * as A from './archivio';
 import { pagina, schermoIntero, SchermoAcceso, Scorrimento } from './palco';
 import { rendiCanzone } from './rendi';
+import { tempo as tempoDi, TEMPI, type IdTempo } from '../../../lib/plettro/audio/metronomo';
+import { nomeTonalita, trasponiTonalita } from '../../../lib/plettro/songs/simboli';
+import { tonalitaDi } from '../../../lib/plettro/songs/trasporto';
+import { NotaStabile, TESTO_ESITO, tonalitaConsigliate } from '../../../lib/plettro/voce/estensione';
+import type { Campione } from '../../../lib/plettro/voce/esercizi';
+import type { NotaMelodia } from '../../../lib/plettro/theory/harmony';
+import { estremi, trascrivi } from '../../../lib/plettro/voce/trascrivi';
+import { lampeggia, type MotoreMetronomo } from '../metronomo';
+import { Ascolto, MESSAGGIO_MICROFONO } from '../voce/ascolto';
+import { Rullo } from '../voce/rullo';
+import { conOttava } from '../voce/vista';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -38,7 +49,28 @@ export class VistaCanzoni {
   private saltaClick = false;
   private richiesta = 0;
 
-  constructor(private suono: Suonatore) {}
+  private ascolto: Ascolto;
+  /** The reader started the metronome (count-in or clicks): it stops it when leaving. */
+  private metroMio = false;
+  private inConto = false;
+  private bozza: NotaMelodia[] | null = null;
+  private rulloMelodia: Rullo | null = null;
+  private registra = 0;
+
+  constructor(private suono: Suonatore, private motore: MotoreMetronomo) {
+    this.ascolto = new Ascolto(suono);
+  }
+
+  /** Transposition shown: the setlist's "key of the night" wins over the song's own. */
+  private get serata() {
+    const b = this.brano;
+    const v = b && this.scalettaAttiva?.voci?.[b.id];
+    return { nota: v?.nota?.trim() || '', trasporto: typeof v?.trasporto === 'number' ? v.trasporto : null };
+  }
+
+  private get trasportoMostrato() {
+    return this.serata.trasporto ?? this.brano?.trasporto ?? 0;
+  }
 
   /* ---------- Routing ---------- */
 
@@ -69,9 +101,10 @@ export class VistaCanzoni {
 
   /** Called when leaving the reader: stop scrolling, leave the stage. */
   lascia() {
-    this.scorrimento.ferma();
-    this.aggiornaScorri();
+    this.fermaScorri();
     if (this.inPalco) this.esciPalco();
+    this.fermaVoce();
+    this.ascolto.chiudi();
   }
 
   /* ---------- Library ---------- */
@@ -122,7 +155,15 @@ export class VistaCanzoni {
     s.brani = s.brani.filter((x) => brani.has(x));
     $('#c-sc-lista').innerHTML = s.brani.map((id, i) => {
       const b = brani.get(id)!;
-      return `<li><a href="#canzoni/${id}?s=${s.id}"><b>${esc(b.titolo)}</b><span>${esc(b.artista)}</span></a><span class="pl-mini"><button type="button" class="pl-chip" data-su="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Sposta su ${esc(b.titolo)}">Su</button><button type="button" class="pl-chip" data-giu="${i}" ${i === s.brani.length - 1 ? 'disabled' : ''} aria-label="Sposta giù ${esc(b.titolo)}">Giù</button><button type="button" class="pl-chip" data-togli="${i}" aria-label="Togli ${esc(b.titolo)}">Togli</button></span></li>`;
+      const v = s.voci?.[id] ?? {};
+      const c = A.canzoneDi(b);
+      const t = tonalitaDi(c);
+      const ton = (k: number) => (t ? nomeTonalita(trasponiTonalita(t, k), S.nota) : '');
+      const opz = [`<option value="">Come la canzone${t ? ` (${ton(b.trasporto)})` : ''}</option>`]
+        .concat(Array.from({ length: 13 }, (_, k) => k - 6).map((k) => `<option value="${k}"${v.trasporto === k ? ' selected' : ''}>${k > 0 ? '+' : ''}${k}${t ? ` · ${ton(k)}` : ''}</option>`));
+      const info = [b.artista, v.trasporto != null && t ? `in ${ton(v.trasporto)}` : '', v.nota ?? ''].filter(Boolean).join(' · ');
+      return `<li class="pl-traccia-ricca"><a href="#canzoni/${id}?s=${s.id}"><b>${esc(b.titolo)}</b><span>${esc(info)}</span></a><span class="pl-mini"><button type="button" class="pl-chip" data-su="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Sposta su ${esc(b.titolo)}">Su</button><button type="button" class="pl-chip" data-giu="${i}" ${i === s.brani.length - 1 ? 'disabled' : ''} aria-label="Sposta giù ${esc(b.titolo)}">Giù</button><button type="button" class="pl-chip" data-togli="${i}" aria-label="Togli ${esc(b.titolo)}">Togli</button></span>`
+        + `<details class="pl-serata"><summary>Per questa serata</summary><div class="pl-griglia-campi"><div class="pl-campo"><label class="pl-lbl" for="sc-n-${i}">Nota da palco</label><input id="sc-n-${i}" data-nota="${id}" maxlength="80" value="${esc(v.nota ?? '')}" placeholder="Es. attacca la chitarra" /></div><div class="pl-campo"><label class="pl-lbl" for="sc-t-${i}">Tonalità della serata</label><select id="sc-t-${i}" data-ton="${id}">${opz.join('')}</select></div></div></details></li>`;
     }).join('');
     $('#c-sc-vuota').hidden = s.brani.length > 0;
     $<HTMLButtonElement>('#c-sc-palco').disabled = s.brani.length === 0;
@@ -201,11 +242,20 @@ export class VistaCanzoni {
     $<HTMLInputElement>('#c-bpm').value = b.bpm ? String(b.bpm) : '';
     $<HTMLInputElement>('#c-battute').value = String(b.battute);
     $<HTMLInputElement>('#c-battiti').value = String(b.battiti);
+    $('#c-tempo').innerHTML = TEMPI.map((t) => `<option value="${t.id}"${t.id === (b.tempo ?? '4/4') ? ' selected' : ''}>${t.id}</option>`).join('');
+    $<HTMLSelectElement>('#c-conto').value = String(b.conto ?? 0);
+    $<HTMLInputElement>('#c-clic').checked = S.cclic;
     this.scorrimento.velocita = b.velocita;
     const sc = await A.elencoScalette();
     $('#c-scaletta-sel').innerHTML = sc.length
       ? sc.map((s) => `<option value="${s.id}">${esc(s.nome)}</option>`).join('')
       : '<option value="">Crea prima una scaletta</option>';
+    const serata = this.serata;
+    $('#c-nota-palco').hidden = !serata.nota;
+    $('#c-nota-palco').textContent = serata.nota;
+    this.fermaVoce();
+    this.bozza = null;
+    this.pannelloVoce();
     this.barraPalco();
     this.testo();
     if (this.inPalco) { scrollTo({ top: 0 }); (document.activeElement as HTMLElement | null)?.blur(); }
@@ -215,19 +265,21 @@ export class VistaCanzoni {
   private testo() {
     const b = this.brano!;
     const c = this.canzone!;
-    const vista = { trasporto: b.trasporto, capo: b.capo, semplifica: b.semplifica };
+    const vista = { trasporto: this.trasportoMostrato, capo: b.capo, semplifica: b.semplifica };
     const { html, accordi } = rendiCanzone(c, trasformatore(c, vista), S.nota);
     this.accordiMostrati = accordi;
     const testo = $('#c-testo');
     testo.innerHTML = html || '<p class="pl-muto">Questa canzone non ha ancora un testo.</p>';
     testo.style.setProperty('--dim', `${S.dim}px`);
-    $('#c-trasporto').textContent = b.trasporto > 0 ? `+${b.trasporto}` : String(b.trasporto);
+    const tr = vista.trasporto;
+    $('#c-trasporto').textContent = tr > 0 ? `+${tr}` : String(tr);
     $('#c-capo').textContent = String(b.capo);
     $('#c-dim').textContent = String(S.dim);
     $('#c-semplifica').querySelectorAll<HTMLElement>('button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.s) === b.semplifica)));
     const t = tonalitaMostrate(c, vista, S.nota);
-    $('#c-tonalita').textContent = !t ? '' : t.forme ? `Suona in ${t.suona} · capotasto al ${b.capo}° tasto, forme di ${t.forme}` : `Tonalità: ${t.suona}`;
-    const proposte = proponiCapo(c, b.trasporto, S.nota);
+    const serata = this.serata.trasporto !== null ? ' · tonalità della serata' : '';
+    $('#c-tonalita').textContent = !t ? '' : (t.forme ? `Suona in ${t.suona} · capotasto al ${b.capo}° tasto, forme di ${t.forme}` : `Tonalità: ${t.suona}`) + serata;
+    const proposte = proponiCapo(c, tr, S.nota);
     const ora = proposte.find((p) => p.capo === b.capo);
     const meglio = proposte[0];
     const consiglio = $('#c-capo-consiglio');
@@ -242,15 +294,42 @@ export class VistaCanzoni {
     if (b) this.salvataggio = setTimeout(() => void A.salvaBrano(b), 400);
   }
 
+  /** Start or stop scrolling. With BPM and a count-in, the metronome counts first. */
+  private scorri() {
+    const b = this.brano;
+    if (this.scorrimento.attivo || this.inConto) { this.fermaScorri(); return; }
+    if (!b) return;
+    const conto = b.conto ?? 0;
+    const conMetro = !!b.bpm && (conto > 0 || S.cclic);
+    if (!conMetro) { this.scorrimento.avvia(); this.aggiornaScorri(); return; }
+    this.metroMio = true;
+    this.inConto = conto > 0;
+    this.motore.avvia(
+      { bpm: b.bpm!, tempo: b.tempo ?? '4/4', accento: true, suddivisione: 1, conto: conto as 0 | 1 | 2 },
+      { voce: S.metro.voce, soloConto: !S.cclic, quandoMusica: () => { this.inConto = false; this.scorrimento.avvia(); this.aggiornaScorri(); } },
+    );
+    if (!this.inConto) this.scorrimento.avvia();
+    this.aggiornaScorri();
+  }
+
+  private fermaScorri() {
+    this.scorrimento.ferma();
+    this.inConto = false;
+    if (this.metroMio) { this.metroMio = false; this.motore.ferma(); }
+    this.aggiornaScorri();
+  }
+
   private aggiornaScorri() {
-    const attivo = this.scorrimento.attivo;
+    if (!this.scorrimento.attivo && !this.inConto && this.metroMio && !this.motore.attivo) this.metroMio = false;
+    const attivo = this.scorrimento.attivo || this.inConto;
     for (const id of ['#c-scorri', '#c-palco-scorri']) {
       const el = $(id);
       el.setAttribute('aria-pressed', String(attivo));
     }
-    $('#c-scorri').lastElementChild!.textContent = attivo ? 'Ferma' : 'Scorri';
+    const testo = this.inConto ? 'Conto…' : attivo ? 'Ferma' : 'Scorri';
+    $('#c-scorri').lastElementChild!.textContent = testo;
     $('#c-scorri').firstElementChild!.className = attivo ? 'pl-pausa' : 'pl-triangolo';
-    $('#c-palco-scorri').textContent = attivo ? 'Ferma' : 'Scorri';
+    $('#c-palco-scorri').textContent = testo;
     if (attivo) void this.schermo.accendi();
     else if (!this.inPalco) void this.schermo.rilascia();
   }
@@ -279,11 +358,140 @@ export class VistaCanzoni {
     $<HTMLDialogElement>('#c-dialogo').showModal();
   }
 
+  /* ---------- Your voice: melody range, suggested key, transcription ---------- */
+
+  private pannelloVoce() {
+    const b = this.brano!;
+    const c = this.canzone!;
+    const haRange = b.melodiaBasso != null && b.melodiaAlto != null;
+    $('#c-voce-melodia').innerHTML = haRange
+      ? `Melodia nella tonalità originale: <b>${conOttava(b.melodiaBasso!)}–${conOttava(b.melodiaAlto!)}</b>${b.melodia?.length ? ` · trascritta, ${b.melodia.length} note` : ''}.`
+      : 'Per consigliarti la tonalità mi servono la nota più grave e la più acuta della melodia.';
+    const opz = (v: number | null | undefined, d: number) => Array.from({ length: 49 }, (_, i) => 36 + i).map((m) => `<option value="${m}"${m === (v ?? d) ? ' selected' : ''}>${conOttava(m)}</option>`).join('');
+    $('#c-mel-basso').innerHTML = opz(b.melodiaBasso, 55);
+    $('#c-mel-alto').innerHTML = opz(b.melodiaAlto, 67);
+    const link = $<HTMLAnchorElement>('#c-mel-armonia');
+    link.hidden = !b.melodia?.length;
+    link.href = `#voce/armonia?brano=${b.id}`;
+    $('#c-mel-editor').hidden = !this.bozza;
+    const out = $('#c-consigli');
+    const v = S.estensione;
+    if (!v) { out.innerHTML = '<p class="pl-muto">Misura prima la tua estensione: <a class="pl-link" href="#voce">vai alla sezione Voce</a>.</p>'; return; }
+    if (!haRange) { out.innerHTML = '<p class="pl-muto">Indica le note della melodia qui sopra.</p>'; return; }
+    const t = tonalitaDi(c);
+    const proposte = tonalitaConsigliate({ basso: b.melodiaBasso!, alto: b.melodiaAlto! }, v, (k) => {
+      const p = proponiCapo(c, k, S.nota)[0];
+      return p ? { capo: p.capo, forme: p.forme, barre: p.barre, costo: p.costo } : { capo: 0, forme: '', barre: 0, costo: 0 };
+    });
+    out.innerHTML = `<ul class="pl-consigli">${proposte.map((p) => {
+      const suona = t ? nomeTonalita(trasponiTonalita(t, p.trasporto), S.nota) : `${p.trasporto > 0 ? '+' : ''}${p.trasporto}`;
+      const chit = p.chitarra.capo ? `capo ${p.chitarra.capo}, forme di ${p.chitarra.forme}` : p.chitarra.forme ? `senza capo` : '';
+      const ora = p.trasporto === b.trasporto && p.chitarra.capo === b.capo;
+      return `<li><button type="button" class="pl-chip" data-consiglio="${p.trasporto}" data-capo-c="${p.chitarra.capo}" aria-pressed="${ora}">In ${esc(suona)}${chit ? ` · ${esc(chit)}` : ''}</button><span>${TESTO_ESITO[p.esito]}${p.chitarra.barre ? ` · ${p.chitarra.barre} barrè` : ' · nessun barrè'}</span></li>`;
+    }).join('')}</ul><p class="pl-muto pl-piccolo">Tocca una tonalità per applicarla alla canzone: trasporto e capotasto si salvano.</p>`;
+  }
+
+  private fermaVoce() {
+    this.registra++;
+    this.ascolto.pausa();
+    if (this.metroMio && !this.scorrimento.attivo && !this.inConto) { this.metroMio = false; this.motore.ferma(); }
+    $('#c-mel-ferma').hidden = true;
+    $('#c-mel-canta').hidden = false;
+    $('#c-mel-trascrivi').hidden = false;
+  }
+
+  private async micVoce(): Promise<boolean> {
+    const ok = await this.ascolto.apri();
+    if (!ok) $('#c-mel-stato').innerHTML = MESSAGGIO_MICROFONO;
+    return ok;
+  }
+
+  /** Mode 2: sing the lowest and highest notes of the melody. */
+  private async cantaEstremi() {
+    if (!(await this.micVoce())) return;
+    this.fermaVoce();
+    const id = this.registra;
+    $('#c-mel-ferma').hidden = false;
+    $('#c-mel-canta').hidden = true;
+    $('#c-mel-trascrivi').hidden = true;
+    const stabile = new NotaStabile(500, 35);
+    let basso: number | null = null;
+    let alto: number | null = null;
+    const stato = $('#c-mel-stato');
+    stato.textContent = 'Canta la melodia nella tonalità originale, o solo le sue note più basse e più alte. Poi tocca «Ferma».';
+    this.ascolto.ascolta((ora, midi) => {
+      if (id !== this.registra) return;
+      const r = stabile.aggiungi(ora * 1000, midi);
+      if (r.midi === null) return;
+      const n = Math.round(r.midi);
+      basso = basso === null ? n : Math.min(basso, n);
+      alto = alto === null ? n : Math.max(alto, n);
+      stabile.azzera();
+      stato.textContent = `Più grave: ${conOttava(basso)} · più acuta: ${conOttava(alto)}. Tocca «Ferma» quando hai finito.`;
+    });
+    this.dopoFerma = async () => {
+      const b = this.brano;
+      if (!b || basso === null || alto === null || alto <= basso) { stato.textContent = 'Non ho sentito abbastanza note: riprova, o scegli le note a mano.'; return; }
+      b.melodiaBasso = basso;
+      b.melodiaAlto = alto;
+      await A.salvaBrano(b);
+      stato.textContent = 'Note della melodia salvate.';
+      this.pannelloVoce();
+    };
+  }
+
+  /** Mode 3: sing the whole melody on the click, then fix it on the roll. */
+  private async trascriviMelodia() {
+    const b = this.brano;
+    if (!b || !(await this.micVoce())) return;
+    this.fermaVoce();
+    const id = this.registra;
+    $('#c-mel-ferma').hidden = false;
+    $('#c-mel-canta').hidden = true;
+    $('#c-mel-trascrivi').hidden = true;
+    const bpm = b.bpm ?? 90;
+    const stato = $('#c-mel-stato');
+    stato.textContent = `Una battuta di conto a ${bpm} BPM${b.bpm ? '' : ' (scrivi i BPM della canzone per cambiarli)'}, poi canta la melodia sul clic. Tocca «Ferma» alla fine.`;
+    const traccia: Campione[] = [];
+    let inizio = Infinity;
+    this.metroMio = true;
+    this.motore.avvia({ bpm, tempo: b.tempo ?? '4/4', accento: true, suddivisione: 1, conto: 1 }, { voce: S.metro.voce, quandoMusica: () => { inizio = this.suono.ora; stato.textContent = 'Canta!'; } });
+    this.ascolto.ascolta((ora, midi) => { if (id === this.registra && ora >= inizio) traccia.push({ t: ora - inizio, midi }); });
+    this.dopoFerma = async () => {
+      const note = trascrivi(traccia, { bpm });
+      if (note.length < 2) { stato.textContent = 'Non ho sentito una melodia: riprova più vicino al microfono, o con le cuffie.'; return; }
+      this.bozza = note;
+      stato.textContent = `Ho trascritto ${note.length} note. Tocca una nota sul rullo per correggerla, poi «Salva la melodia».`;
+      this.mostraBozza();
+    };
+  }
+
+  private dopoFerma: (() => Promise<void>) | null = null;
+
+  private mostraBozza() {
+    const n = this.bozza ?? [];
+    $('#c-mel-editor').hidden = !this.bozza;
+    if (!this.bozza) return;
+    this.rulloMelodia ??= new Rullo($<HTMLCanvasElement>('#c-mel-rullo'));
+    const r = this.rulloMelodia;
+    r.imposta(n.map((x) => ({ midi: x.midi, da: x.inizio, a: x.inizio + x.durata, tipo: 'canta' as const })));
+    const fine = Math.max(4, ...n.map((x) => x.inizio + x.durata));
+    r.mostraTutto(0, fine);
+  }
+
+  private correggi(fn: (n: NotaMelodia[], i: number) => void) {
+    const r = this.rulloMelodia;
+    if (!this.bozza || !r || r.selezionata < 0) { $('#c-mel-stato').textContent = 'Tocca prima una nota sul rullo.'; return; }
+    fn(this.bozza, r.selezionata);
+    this.mostraBozza();
+  }
+
   /* ---------- Stage ---------- */
 
   private barraPalco() {
     const b = this.brano!;
     $('#c-palco-titolo').textContent = b.titolo;
+    $('#c-palco-nota').textContent = this.serata.nota;
     const s = this.scalettaAttiva;
     const i = s ? s.brani.indexOf(b.id) : -1;
     const prossima = s && i >= 0 ? s.brani[i + 1] : undefined;
@@ -317,8 +525,7 @@ export class VistaCanzoni {
     if (!s || !this.brano) return;
     const id = s.brani[s.brani.indexOf(this.brano.id) + passo];
     if (!id) return;
-    this.scorrimento.ferma();
-    this.aggiornaScorri();
+    this.fermaScorri();
     location.hash = `canzoni/${id}?s=${s.id}`;
   }
 
@@ -441,7 +648,17 @@ export class VistaCanzoni {
       const el = (e.target as HTMLElement).closest<HTMLElement>('button');
       const b = this.brano;
       if (!el || !b) return;
-      if (el.dataset.tr) b.trasporto = Math.max(-11, Math.min(11, b.trasporto + Number(el.dataset.tr)));
+      if (el.dataset.tr) {
+        const nuovo = Math.max(-11, Math.min(11, this.trasportoMostrato + Number(el.dataset.tr)));
+        const sc = this.scalettaAttiva;
+        if (sc && this.serata.trasporto !== null) {
+          sc.voci = { ...sc.voci, [b.id]: { ...sc.voci?.[b.id], trasporto: nuovo } };
+          void A.salvaScaletta(sc);
+          this.testo();
+          return;
+        }
+        b.trasporto = nuovo;
+      }
       else if (el.dataset.capo) b.capo = Math.max(0, Math.min(11, b.capo + Number(el.dataset.capo)));
       else if (el.dataset.dim) { S.dim = Math.max(14, Math.min(40, S.dim + Number(el.dataset.dim))); salva(); }
       else if (el.dataset.s) b.semplifica = Number(el.dataset.s) as LivelloSemplifica;
@@ -472,13 +689,99 @@ export class VistaCanzoni {
     $('#c-dlg-chiudi').addEventListener('click', () => $<HTMLDialogElement>('#c-dialogo').close());
     $('#c-dialogo').addEventListener('click', (e) => { if (e.target === e.currentTarget) $<HTMLDialogElement>('#c-dialogo').close(); });
 
-    const scorri = () => {
-      if (this.scorrimento.attivo) this.scorrimento.ferma();
-      else this.scorrimento.avvia();
-      this.aggiornaScorri();
-    };
-    $('#c-scorri').addEventListener('click', scorri);
-    $('#c-palco-scorri').addEventListener('click', scorri);
+    $('#c-scorri').addEventListener('click', () => this.scorri());
+    $('#c-palco-scorri').addEventListener('click', () => this.scorri());
+    this.motore.colpo((c) => { if (!$('#c-lettore').hidden && this.metroMio) lampeggia($('#c-palco-luce'), c); });
+    this.motore.fine(() => { if (this.metroMio && !this.scorrimento.attivo) { this.metroMio = false; this.inConto = false; this.aggiornaScorri(); } });
+    $<HTMLSelectElement>('#c-tempo').addEventListener('change', (e) => {
+      if (!this.brano) return;
+      this.brano.tempo = (e.target as HTMLSelectElement).value as IdTempo;
+      // Beats per bar follow the meter (in x/8 the BPM counts eighths).
+      this.brano.battiti = tempoDi(this.brano.tempo).pulsazioni;
+      $<HTMLInputElement>('#c-battiti').value = String(this.brano.battiti);
+      this.salvaPresto();
+    });
+    $<HTMLSelectElement>('#c-conto').addEventListener('change', (e) => {
+      if (!this.brano) return;
+      this.brano.conto = Number((e.target as HTMLSelectElement).value) as 0 | 1 | 2;
+      this.salvaPresto();
+    });
+    $<HTMLInputElement>('#c-clic').addEventListener('change', (e) => { S.cclic = (e.target as HTMLInputElement).checked; salva(); });
+
+    // Your voice
+    $<HTMLFormElement>('#c-mel-mano').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = this.brano;
+      if (!b) return;
+      const basso = Number($<HTMLSelectElement>('#c-mel-basso').value);
+      const alto = Number($<HTMLSelectElement>('#c-mel-alto').value);
+      if (alto <= basso) { $('#c-mel-stato').textContent = 'La nota acuta deve essere più alta della grave.'; return; }
+      b.melodiaBasso = basso;
+      b.melodiaAlto = alto;
+      await A.salvaBrano(b);
+      $('#c-mel-stato').textContent = 'Note della melodia salvate.';
+      this.pannelloVoce();
+    });
+    $('#c-mel-canta').addEventListener('click', () => void this.cantaEstremi());
+    $('#c-mel-trascrivi').addEventListener('click', () => void this.trascriviMelodia());
+    $('#c-mel-ferma').addEventListener('click', async () => {
+      const dopo = this.dopoFerma;
+      this.dopoFerma = null;
+      this.fermaVoce();
+      if (this.metroMio) { this.metroMio = false; this.motore.ferma(); }
+      await dopo?.();
+    });
+    $('#c-mel-rullo').addEventListener('click', (e) => {
+      const r = this.rulloMelodia;
+      if (!r || !this.bozza) return;
+      const fine = Math.max(4, ...this.bozza.map((x) => x.inizio + x.durata));
+      r.selezionata = r.notaA(e.clientX, e.clientY, 0, fine);
+      this.mostraBozza();
+      if (r.selezionata >= 0) $('#c-mel-stato').textContent = `Nota ${r.selezionata + 1}: ${conOttava(this.bozza[r.selezionata].midi)}. Usa Su, Giù o Togli.`;
+    });
+    $('#c-mel-su').addEventListener('click', () => this.correggi((n, i) => { n[i].midi++; }));
+    $('#c-mel-giu').addEventListener('click', () => this.correggi((n, i) => { n[i].midi--; }));
+    $('#c-mel-togli').addEventListener('click', () => this.correggi((n, i) => { n.splice(i, 1); this.rulloMelodia!.selezionata = -1; }));
+    $('#c-mel-salva').addEventListener('click', async () => {
+      const b = this.brano;
+      const e = this.bozza && estremi(this.bozza);
+      if (!b || !this.bozza || !e) return;
+      b.melodia = this.bozza;
+      b.melodiaBasso = e.basso;
+      b.melodiaAlto = e.alto;
+      await A.salvaBrano(b);
+      this.bozza = null;
+      $('#c-mel-stato').textContent = 'Melodia salvata: ora la tonalità consigliata usa le sue note, e puoi cantarci sopra una seconda voce.';
+      this.pannelloVoce();
+    });
+    $('#c-consigli').addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-consiglio]');
+      const b = this.brano;
+      if (!el || !b) return;
+      b.trasporto = Number(el.dataset.consiglio);
+      b.capo = Number(el.dataset.capoC);
+      this.testo();
+      this.pannelloVoce();
+      this.salvaPresto();
+    });
+
+    // Setlist: stage note and key of the night
+    $('#c-sc-lista').addEventListener('change', async (e) => {
+      const el = e.target as HTMLInputElement | HTMLSelectElement;
+      const s = this.scalettaAperta;
+      if (!s) return;
+      const id = el.dataset.nota ?? el.dataset.ton;
+      if (!id) return;
+      const v = { ...s.voci?.[id] };
+      if (el.dataset.nota) v.nota = el.value.trim();
+      else v.trasporto = el.value === '' ? null : Number(el.value);
+      s.voci = { ...s.voci, [id]: v };
+      await A.salvaScaletta(s);
+      const aperto = el.closest('li')?.querySelector('details')?.open;
+      const i = s.brani.indexOf(id);
+      await this.scaletta(s.id);
+      if (aperto) { const d = $('#c-sc-lista').children[i]?.querySelector('details'); if (d) d.open = true; }
+    });
     $('#c-palco').addEventListener('click', () => void this.entraPalco());
     $('#c-palco-esci').addEventListener('click', () => this.esciPalco());
     $('#c-palco-prec').addEventListener('click', () => this.vaiInScaletta(-1));
