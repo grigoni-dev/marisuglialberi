@@ -99,6 +99,8 @@
   font-family: var(--f-display); font-weight: 800; font-size: var(--t-s);
   text-transform: uppercase; letter-spacing: -0.01em;
 }
+a.pl-chip { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+a.pl-chip[hidden] { display: none; }
 .pl-radici button { min-width: 56px; text-transform: none; font-size: var(--t-m); }
 .pl-seg-scuro button { text-transform: none; }
 /* On phones the 15 chord types scroll sideways, one row per group, so the chord stays in view. */
@@ -553,4 +555,106 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
   .pl-brano { --dim: 13pt !important; padding: 0; }
   .pl-ch, .pl-palco .pl-ch { color: #000; }
   .pl-r { break-inside: avoid; }
+}
+
+/* ---------- Karaoke on the big screen ---------- */
+/* Night ground, paper ink, pixel band at the sides. Stage red for the words already sung. */
+.pl-karaoke-on { overflow: hidden; }
+.pl-karaoke {
+  --k-carta: #f3eee4;
+  --k-tenue: #cfc8bb;
+  --k-cantata: #ff6b70;
+  --k-battito: 0.6s;
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; grid-template-rows: auto auto 1fr auto;
+  background: #111111; color: var(--k-carta);
+  color-scheme: dark;
+  overflow: hidden;
+}
+.pl-karaoke[hidden] { display: none; }
+.pl-k-quieto .pl-karaoke { cursor: none; }
+.pl-k-quieto .pl-k-tasto { opacity: 0; }
+
+.pl-karaoke p { max-width: none; }
+.pl-k-luci { grid-row: 2; display: flex; justify-content: space-around; padding: 0 var(--s-4); }
+.pl-k-luci img { width: clamp(112px, 20vw, 280px); height: auto; image-rendering: pixelated; }
+
+.pl-k-testa {
+  grid-row: 1;
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: var(--s-2) max(var(--s-4), env(safe-area-inset-right)) var(--s-2) max(var(--s-4), env(safe-area-inset-left));
+  border-bottom: 2px solid var(--k-carta);
+}
+.pl-k-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.pl-k-info b { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; font-size: clamp(1rem, 0.8rem + 1vw, 1.75rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-k-info span, .pl-k-stato { font-size: var(--t-xs); color: var(--k-tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-k-stato { flex: 0 1 auto; }
+.pl-k-tasto {
+  flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s-3);
+  font: 700 var(--t-xs) / 1 var(--f-text); color: var(--k-carta); text-decoration: none;
+  background: transparent; border: 2px solid var(--k-carta); border-radius: 0; cursor: pointer;
+  transition: opacity 0.3s;
+}
+.pl-k-tasto:hover { background: var(--k-carta); color: #111111; }
+.pl-k-tasto:focus-visible { outline: 3px solid var(--k-cantata); outline-offset: 2px; opacity: 1; }
+
+.pl-k-palco {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end;
+  gap: var(--s-4); padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) 0 max(var(--s-4), env(safe-area-inset-left));
+  min-height: 0;
+}
+.pl-k-band { display: flex; align-items: flex-end; gap: clamp(4px, 1vw, 20px); padding-bottom: var(--s-2); }
+.pl-k-band img { width: auto; height: clamp(64px, 18vh, 220px); image-rendering: pixelated; animation: pl-k-salta var(--k-battito) steps(2, jump-none) infinite alternate; }
+.pl-k-band img:nth-child(2) { animation-delay: calc(var(--k-battito) * -1); }
+@keyframes pl-k-salta { from { transform: translateY(0); } to { transform: translateY(-6%); } }
+
+.pl-k-centro { position: relative; align-self: stretch; display: grid; place-items: center; min-width: 0; padding-bottom: var(--s-6); }
+
+.pl-k-cartello { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s-2); }
+.pl-k-cartello[hidden] { display: none; }
+.pl-k-c-sopra, .pl-k-c-sotto { font: 700 clamp(1rem, 0.7rem + 1.4vw, 2.25rem) / 1.1 var(--f-text); color: var(--k-tenue); }
+.pl-k-c-sopra { text-transform: uppercase; letter-spacing: 0.08em; }
+.pl-k-c-titolo {
+  font: 900 clamp(2.25rem, 1rem + 6vw, 8rem) / 0.95 var(--f-display); text-transform: uppercase; letter-spacing: -0.03em;
+  padding: var(--s-2) 0; border-top: 2px solid var(--k-carta); border-bottom: 2px solid var(--k-carta);
+  overflow-wrap: anywhere;
+}
+.pl-k-c-artista { font-size: clamp(1rem, 0.8rem + 0.8vw, 1.5rem); color: var(--k-tenue); }
+.pl-k-c-artista:empty { display: none; }
+.pl-k-conto { font: 900 clamp(4rem, 2rem + 10vw, 12rem) / 1 var(--f-display); color: var(--k-cantata); min-height: 1em; }
+.pl-k-batti { animation: pl-k-batti 0.9s ease-out both; }
+@keyframes pl-k-batti { from { transform: scale(1.4); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+
+.pl-k-righe { position: relative; width: 100%; max-width: 1400px; text-align: center; }
+.pl-k-righe[hidden] { display: none; }
+.pl-k-etichetta { display: none; margin-bottom: var(--s-3); padding: var(--s-1) var(--s-2); font: 700 var(--t-s) / 1 var(--f-text); text-transform: uppercase; letter-spacing: 0.08em; color: #111111; background: var(--k-carta); }
+.pl-k-rit .pl-k-etichetta { display: inline-block; }
+.pl-k-ora {
+  margin: 0; padding-top: clamp(28px, 6vh, 72px);
+  font: 900 clamp(2rem, 0.8rem + 5vw, 6.5rem) / 1.1 var(--f-display); letter-spacing: -0.02em;
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.pl-k-parola { transition: color 0.15s; }
+.pl-k-cantata { color: var(--k-cantata); }
+.pl-k-dopo { margin: var(--s-5) 0 0; font: 700 clamp(1.125rem, 0.6rem + 2vw, 2.75rem) / 1.2 var(--f-text); color: var(--k-tenue); text-wrap: balance; min-height: 1.2em; }
+.pl-k-strumentale { display: inline-flex; gap: clamp(16px, 4vw, 64px); }
+.pl-k-nota { width: auto; height: clamp(48px, 10vh, 120px); image-rendering: pixelated; animation: pl-k-salta var(--k-battito) steps(2, jump-none) infinite alternate; }
+.pl-k-nota:nth-child(2) { animation-delay: calc(var(--k-battito) * -1); }
+.pl-k-fine { color: var(--k-tenue); }
+.pl-k-pallina { position: absolute; left: 0; top: 0; width: clamp(20px, 2.5vw, 40px); height: auto; image-rendering: pixelated; pointer-events: none; }
+.pl-k-pallina[hidden] { display: none; }
+
+.pl-k-piede { margin: 0; padding: var(--s-2) var(--s-4) max(var(--s-2), env(safe-area-inset-bottom)); border-top: 2px solid var(--k-carta); font: 900 var(--t-s) / 1 var(--f-display); text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+
+@media (max-width: 720px) {
+  /* Phone or small window: the band lines up under the words. */
+  .pl-k-palco { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; }
+  .pl-k-centro { grid-column: 1 / -1; grid-row: 1; }
+  .pl-k-band { grid-row: 2; }
+  .pl-k-dx { justify-content: flex-end; }
+  .pl-k-band img { height: 72px; }
+  .pl-k-stato { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-k-band img, .pl-k-nota, .pl-k-batti { animation: none; }
 }
