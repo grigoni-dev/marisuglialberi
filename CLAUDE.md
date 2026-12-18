@@ -9,6 +9,7 @@ Sito del trio acustico Mari sugli alberi. Astro + Supabase + Vercel, costruito c
 - `DESIGN.md`: l'unica fonte per lo stile.
 - `LOGICHE.md`: le regole di funzionamento confermate.
 - `SETUP.md`: messa online e gestione.
+- `PLETTRO.md`: specifiche di Plettro (`/plettro`), l'app di teoria e accordatore, con le fasi da fare.
 - `src/data/repertorio.json`: la scaletta.
 
 ## Regole
