@@ -8,6 +8,7 @@ import type { IdTempo, Suddivisione } from '../../lib/plettro/audio/metronomo';
 import { estensioneValida, type Estensione } from '../../lib/plettro/voce/estensione';
 import type { Programma } from '../../lib/plettro/voce/esercizi';
 
+import { pulisci, type Personali } from './canzoni/personali';
 export interface Stato {
   nota: Notazione;
   root: number;
@@ -49,6 +50,9 @@ export interface Stato {
   band: { userId: string; nome: string } | null;
   bandNomi: Record<string, string>;
   coda: string[];
+  /** Personal settings by song id (capo, simplification, speed, text size), and the ids not sent yet. */
+  mie: Record<string, Personali>;
+  mieCoda: string[];
   bandOra: number;
 }
 
@@ -61,7 +65,7 @@ export const S: Stato = {
   metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
   estensione: null, storico: [], programmi: [], vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
   vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [],
-  band: null, bandNomi: {}, coda: [], bandOra: 0,
+  band: null, bandNomi: {}, coda: [], bandOra: 0, mie: {}, mieCoda: [],
 };
 const PREDEFINITO_METRO = { ...S.metro };
 
@@ -79,6 +83,8 @@ try {
   if (!Array.isArray(S.coda)) S.coda = [];
   if (!S.band || typeof S.band.userId !== 'string') S.band = null;
   if (!S.bandNomi || typeof S.bandNomi !== 'object') S.bandNomi = {};
+  S.mie = Object.fromEntries(Object.entries(S.mie && typeof S.mie === 'object' ? S.mie : {}).map(([k, v]) => [k, pulisci(v)]));
+  if (!Array.isArray(S.mieCoda)) S.mieCoda = [];
   S.vvol = Object.assign({ melodia: 0.8, accompagnamento: 0.5 }, S.vvol);
 } catch {
   // Unreadable or blocked storage: keep the defaults.

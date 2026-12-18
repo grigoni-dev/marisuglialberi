@@ -32,10 +32,13 @@ import { Orecchio } from './orecchio';
 import { DalVivo } from './dalvivo';
 import { elencoNomi, type Posto } from './insieme';
 import { Karaoke } from './karaoke';
+import { applica, CAMPI, cambiataPerLaBand, separa } from './personali';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const piano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** The capo this member plays the song with: their own when signed in, otherwise the song's. */
+const capoDi = (b: A.Brano) => (S.band ? S.mie[b.id]?.capo ?? b.capo : b.capo);
 const STELLA = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="var(--riempi, none)" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/></svg>';
 
 const SOTTOVISTE = ['c-elenco', 'c-scaletta', 'c-editor', 'c-lettore', 'c-karaoke'] as const;
@@ -66,6 +69,8 @@ export class VistaCanzoni {
   /** The song we're moving to because the band went there (not a choice of ours). */
   private seguendo: Posto | null = null;
   private karaoke = new Karaoke();
+  /** Signed in: the song as stored, while the reader shows it with this member's own settings. */
+  private originale: A.Brano | null = null;
   /** The reader started the metronome (count-in or clicks): it stops it when leaving. */
   private metroMio = false;
   private inConto = false;
@@ -209,7 +214,7 @@ export class VistaCanzoni {
     $('#c-lista').innerHTML = brani.map((b) => {
       const c = A.canzoneDi(b);
       const t = tonalitaMostrate(c, b, S.nota);
-      return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', b.capo ? `capo ${b.capo}` : '', A.senzaTesto(b) ? 'testo da aggiungere' : '', S.band && !b.remota ? 'solo su questo dispositivo' : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
+      return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', capoDi(b) ? `capo ${capoDi(b)}` : '', A.senzaTesto(b) ? 'testo da aggiungere' : '', S.band && !b.remota ? 'solo su questo dispositivo' : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
     }).join('');
     const vuoto = $('#c-vuoto');
     vuoto.hidden = brani.length > 0;
@@ -241,7 +246,7 @@ export class VistaCanzoni {
       const ton = (k: number) => (t ? nomeTonalita(trasponiTonalita(t, k), S.nota) : '');
       const opz = [`<option value="">Come la canzone${t ? ` (${ton(b.trasporto)})` : ''}</option>`]
         .concat(Array.from({ length: 13 }, (_, k) => k - 6).map((k) => `<option value="${k}"${v.trasporto === k ? ' selected' : ''}>${k > 0 ? '+' : ''}${k}${t ? ` · ${ton(k)}` : ''}</option>`));
-      const info = [b.artista, v.trasporto != null && t ? `in ${ton(v.trasporto)}` : '', b.capo ? `capo ${b.capo}` : '', v.nota ?? ''].filter(Boolean).join(' · ');
+      const info = [b.artista, v.trasporto != null && t ? `in ${ton(v.trasporto)}` : '', capoDi(b) ? `capo ${capoDi(b)}` : '', v.nota ?? ''].filter(Boolean).join(' · ');
       return `<li class="pl-traccia-ricca"><a href="#canzoni/${id}?s=${s.id}"><b>${esc(b.titolo)}</b><span>${esc(info)}</span></a><span class="pl-mini"><button type="button" class="pl-chip" data-su="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Sposta su ${esc(b.titolo)}">Su</button><button type="button" class="pl-chip" data-giu="${i}" ${i === s.brani.length - 1 ? 'disabled' : ''} aria-label="Sposta giù ${esc(b.titolo)}">Giù</button><button type="button" class="pl-chip" data-togli="${i}" aria-label="Togli ${esc(b.titolo)}">Togli</button></span>`
         + `<details class="pl-serata"><summary>Per questa serata</summary><div class="pl-griglia-campi"><div class="pl-campo"><label class="pl-lbl" for="sc-n-${i}">Nota da palco</label><input id="sc-n-${i}" data-nota="${id}" maxlength="80" value="${esc(v.nota ?? '')}" placeholder="Es. attacca la chitarra" /></div><div class="pl-campo"><label class="pl-lbl" for="sc-t-${i}">Tonalità della serata</label><select id="sc-t-${i}" data-ton="${id}">${opz.join('')}</select></div></div></details></li>`;
     }).join('');
@@ -289,6 +294,7 @@ export class VistaCanzoni {
 
   private async editor(b: A.Brano | null) {
     this.brano = b;
+    this.originale = null;
     const c = b ? A.canzoneDi(b) : null;
     $('#c-ed-titolo').textContent = b ? 'Modifica la canzone' : 'Nuova canzone';
     $<HTMLInputElement>('#c-ed-nome').value = b?.titolo ?? '';
@@ -339,6 +345,9 @@ export class VistaCanzoni {
   /* ---------- Reader ---------- */
 
   private async lettore(b: A.Brano, scalettaId: string | null) {
+    clearTimeout(this.salvataggio);
+    this.originale = S.band ? { ...b } : null;
+    if (S.band) b = applica(b, S.mie[b.id]);
     this.brano = b;
     this.canzone = A.canzoneDi(b);
     this.scalettaAttiva = scalettaId ? await A.scaletta(scalettaId) : null;
@@ -388,12 +397,16 @@ export class VistaCanzoni {
     this.accordiMostrati = accordi;
     const testo = $('#c-testo');
     testo.innerHTML = html || `<div class="pl-nota"><p>Questa canzone non ha ancora testo e accordi.${b.repertorio ? ' Viene dalla scaletta della band: ci sono solo titolo e artista.' : ''} Capotasto, BPM e conto iniziale si possono già impostare qui, e finiscono nel PDF della scaletta.</p><p><a class="pl-link" href="#canzoni/${b.id}/modifica">Aggiungi testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a></p></div>`;
-    testo.style.setProperty('--dim', `${S.dim}px`);
+    testo.style.setProperty('--dim', `${this.dim}px`);
     if (this.orecchio.attivo) this.seguiBrano();
     const tr = vista.trasporto;
     $('#c-trasporto').textContent = tr > 0 ? `+${tr}` : String(tr);
     $('#c-capo').textContent = String(b.capo);
-    $('#c-dim').textContent = String(S.dim);
+    $('#c-dim').textContent = String(this.dim);
+    // Signed in: say what is personal, and offer the song's own values once one differs.
+    const o = this.originale;
+    $('#c-personali').hidden = !o;
+    $('#c-personali-reset').hidden = !o || !CAMPI.some((k) => b[k] !== o[k] || S.mie[b.id]?.[k] !== undefined);
     $('#c-semplifica').querySelectorAll<HTMLElement>('button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.s) === b.semplifica)));
     const t = tonalitaMostrate(c, vista, S.nota);
     const serata = this.serata.trasporto !== null ? ' · tonalità della serata' : '';
@@ -410,7 +423,58 @@ export class VistaCanzoni {
   private salvaPresto() {
     clearTimeout(this.salvataggio);
     const b = this.brano;
-    if (b) this.salvataggio = setTimeout(() => void A.salvaBrano(b), 400);
+    if (b) this.salvataggio = setTimeout(() => void this.conserva(b), 400);
+  }
+
+  /**
+   * Save the song open in the reader. Signed in, capo, simplification and speed are this member's
+   * own: they go to their settings, and the song is saved only if something the band shares changed.
+   */
+  private async conserva(b: A.Brano, soloQui = false) {
+    const o = this.originale;
+    if (!o || b !== this.brano || o.id !== b.id) return A.salvaBrano(b, soloQui);
+    const s = separa(b, o, S.mie[b.id]);
+    if (s.cambiate) {
+      S.mie[b.id] = { ...S.mie[b.id], ...s.personali };
+      salva();
+      this.band?.personali(b.id);
+    }
+    if (!soloQui && !cambiataPerLaBand(s.brano, o)) return;
+    await A.salvaBrano(s.brano, soloQui);
+    b.aggiornata = s.brano.aggiornata;
+    this.originale = { ...s.brano };
+  }
+
+  /** Text size: per song, and the last one chosen is the starting size for the others. */
+  private get dim() {
+    const b = this.brano;
+    return (b && S.mie[b.id]?.dim) || S.dim;
+  }
+
+  private cambiaDim(passo: number) {
+    const b = this.brano;
+    if (!b) return;
+    const v = Math.max(14, Math.min(40, this.dim + passo));
+    S.mie[b.id] = { ...S.mie[b.id], dim: v };
+    S.dim = v;
+    salva();
+    this.band?.personali(b.id);
+  }
+
+  /** Back to the song's own capo, simplification and speed (the text size stays). */
+  private usaQuelliDellaCanzone() {
+    const b = this.brano;
+    const o = this.originale;
+    if (!b || !o) return;
+    const dim = S.mie[b.id]?.dim;
+    S.mie[b.id] = dim ? { dim } : {};
+    salva();
+    this.band?.personali(b.id);
+    b.capo = o.capo; b.semplifica = o.semplifica; b.velocita = o.velocita;
+    this.scorrimento.velocita = b.velocita;
+    $<HTMLInputElement>('#c-velocita').value = String(b.velocita);
+    $('#c-velocita-v').textContent = `${b.velocita} px al secondo`;
+    this.testo();
   }
 
   /** Start or stop scrolling. With BPM and a count-in, the metronome counts first. */
@@ -638,7 +702,7 @@ export class VistaCanzoni {
       if (!b || basso === null || alto === null || alto <= basso) { stato.textContent = 'Non ho sentito abbastanza note: riprova, o scegli le note a mano.'; return; }
       b.melodiaBasso = basso;
       b.melodiaAlto = alto;
-      await A.salvaBrano(b);
+      await this.conserva(b);
       stato.textContent = 'Note della melodia salvate.';
       this.pannelloVoce();
     };
@@ -903,12 +967,13 @@ export class VistaCanzoni {
         b.trasporto = nuovo;
       }
       else if (el.dataset.capo) b.capo = Math.max(0, Math.min(11, b.capo + Number(el.dataset.capo)));
-      else if (el.dataset.dim) { S.dim = Math.max(14, Math.min(40, S.dim + Number(el.dataset.dim))); salva(); }
+      else if (el.dataset.dim) { this.cambiaDim(Number(el.dataset.dim)); this.testo(); return; }
       else if (el.dataset.s) b.semplifica = Number(el.dataset.s) as LivelloSemplifica;
       else return;
       this.testo();
       this.salvaPresto();
     });
+    $('#c-personali-reset').addEventListener('click', () => this.usaQuelliDellaCanzone());
     $('#c-capo-consiglio').addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-capo-a]');
       if (!el || !this.brano) return;
@@ -972,7 +1037,7 @@ export class VistaCanzoni {
       if (alto <= basso) { $('#c-mel-stato').textContent = 'La nota acuta deve essere più alta della grave.'; return; }
       b.melodiaBasso = basso;
       b.melodiaAlto = alto;
-      await A.salvaBrano(b);
+      await this.conserva(b);
       $('#c-mel-stato').textContent = 'Note della melodia salvate.';
       this.pannelloVoce();
     });
@@ -1003,7 +1068,7 @@ export class VistaCanzoni {
       b.melodia = this.bozza;
       b.melodiaBasso = e.basso;
       b.melodiaAlto = e.alto;
-      await A.salvaBrano(b);
+      await this.conserva(b);
       this.bozza = null;
       $('#c-mel-stato').textContent = 'Melodia salvata: ora la tonalità consigliata usa le sue note, e puoi cantarci sopra una seconda voce.';
       this.pannelloVoce();
@@ -1052,7 +1117,7 @@ export class VistaCanzoni {
       b.preferita = !b.preferita;
       $('#c-preferita').setAttribute('aria-pressed', String(b.preferita));
       $('#c-preferita').textContent = b.preferita ? 'Preferita' : 'Segna come preferita';
-      void A.salvaBrano(b, true);
+      void this.conserva(b, true);
     });
     $('#c-velocita').addEventListener('input', (e) => {
       const b = this.brano;
@@ -1088,7 +1153,7 @@ export class VistaCanzoni {
       const msg = $('#c-lettore-msg');
       if (!b?.bpm) { msg.textContent = 'Scrivi i BPM o batti il tempo, poi riprova.'; return; }
       const righe = [...$('#c-testo').querySelectorAll<HTMLElement>('.pl-r')];
-      const altezza = righe.length ? righe.reduce((k, r) => k + r.offsetHeight, 0) / righe.length : S.dim * 2;
+      const altezza = righe.length ? righe.reduce((k, r) => k + r.offsetHeight, 0) / righe.length : this.dim * 2;
       b.velocita = Math.max(4, Math.min(120, Math.round(velocitaDaBpm(b.bpm, b.battute, b.battiti, altezza))));
       this.scorrimento.velocita = b.velocita;
       $<HTMLInputElement>('#c-velocita').value = String(b.velocita);

@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
 import { S, salva } from '../stato';
 import * as A from './archivio';
+import { sincronizzaPersonali, type RemotoPersonali } from './personali';
 import { accoda, sincronizza, type Remoto } from './sincronia';
 
 const CHIAVE_AUTH = 'plettro-auth';
@@ -42,6 +43,14 @@ function remoto(c: SupabaseClient): Remoto {
   };
 }
 
+function remotoPersonali(c: SupabaseClient, userId: string): RemotoPersonali {
+  const ok = <T>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return (r.data ?? []) as T; };
+  return {
+    tutte: async () => ok(await c.from('plettro_impostazioni').select('brano_id,dati')),
+    salva: async (righe) => { ok(await c.from('plettro_impostazioni').upsert(righe.map((r) => ({ ...r, user_id: userId })), { onConflict: 'user_id,brano_id' })); },
+  };
+}
+
 const ora = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
 export class Band {
@@ -51,6 +60,8 @@ export class Band {
   private attesa: ReturnType<typeof setTimeout> | undefined;
   private ultima = 0;
   private sessioneScaduta = false;
+  /** Personal settings changed while a sync is running: the account's copy must not overwrite them. */
+  private duranteMie = new Set<string>();
 
   /** `aggiornato` redraws the library after songs came in from the band. */
   constructor(private aggiornato: () => void) {}
@@ -78,6 +89,34 @@ export class Band {
     this.attesa = setTimeout(() => void this.sincronizza(true), 1500);
   }
 
+  /** A personal setting of song `id` changed: send it to the account (signed in only). */
+  personali(id: string) {
+    if (!S.band) return;
+    if (this.inCorso) this.duranteMie.add(id);
+    if (!S.mieCoda.includes(id)) S.mieCoda.push(id);
+    salva();
+    clearTimeout(this.attesa);
+    this.attesa = setTimeout(() => void this.sincronizza(true), 1500);
+  }
+
+  /** After the songs: send and read this member's own settings. Missing table (0020 not run): skipped. */
+  private async sincronizzaMie(c: SupabaseClient) {
+    if (!S.band) return false;
+    const brani = await A.elencoBrani();
+    const inBand = new Set(brani.filter((b) => b.remota).map((b) => b.id));
+    const qui = new Set(brani.map((b) => b.id));
+    const inviate = [...S.mieCoda];
+    const e = await sincronizzaPersonali(S.mie, inviate, inBand, qui, remotoPersonali(c, S.band.userId));
+    // Keep what changed meanwhile: still queued, and not overwritten by the account's copy.
+    S.mieCoda = [...new Set([...e.coda, ...S.mieCoda.filter((id) => !inviate.includes(id)), ...this.duranteMie])];
+    let nuove = false;
+    for (const [id, p] of Object.entries(e.ricevute)) {
+      if (this.duranteMie.has(id) || S.mieCoda.includes(id)) continue;
+      if (JSON.stringify(S.mie[id] ?? {}) !== JSON.stringify(p)) { S.mie[id] = p; nuove = true; }
+    }
+    return nuove;
+  }
+
   async entra(email: string, password: string): Promise<string | null> {
     try {
       const c = await client();
@@ -97,13 +136,16 @@ export class Band {
   }
 
   async esci() {
-    if (S.coda.length && !confirm(`${S.coda.length === 1 ? 'C’è 1 modifica' : `Ci sono ${S.coda.length} modifiche`} non ancora inviate al canzoniere: uscendo si perdono. Uscire lo stesso?`)) return;
+    const n = S.coda.length + S.mieCoda.length;
+    if (n && !confirm(`${n === 1 ? 'C’è 1 modifica' : `Ci sono ${n} modifiche`} non ancora inviate al canzoniere: uscendo si perdono. Uscire lo stesso?`)) return;
     try { await (await client()).auth.signOut(); } catch { /* offline: the local session is cleared anyway */ }
     try { localStorage.removeItem(CHIAVE_AUTH); } catch { /* ignore */ }
     A.osserva.cambio = null;
     await A.togliCopieBand();
     // Back to the sign-in screen; the local setlist list starts over if Supabase ever goes away.
     S.band = null; S.coda = []; S.bandNomi = {}; S.bandOra = 0; S.repertorio = [];
+    // Personal settings belong to the account: another member may sign in on this device.
+    S.mie = {}; S.mieCoda = [];
     salva();
     this.disegna();
     this.aggiornato();
@@ -127,11 +169,13 @@ export class Band {
         const e = await sincronizza(A.locale, remoto(c), S.coda);
         S.coda = e.coda;
         if (!e.inSospeso) S.bandOra = Date.now();
-        if (e.ricevute || e.inviate) this.aggiornato();
+        const mie = !e.inSospeso && await this.sincronizzaMie(c).catch(() => false);
+        if (e.ricevute || e.inviate || mie) this.aggiornato();
       } catch {
         // No network or the service is down: the queue stays and goes out later.
       } finally {
         for (const [t, id, el] of this.durante) S.coda = accoda(S.coda, t, id, el);
+        this.duranteMie.clear();
         const altre = this.durante.length > 0;
         this.durante = [];
         salva();
@@ -156,7 +200,7 @@ export class Band {
     if (!S.band) return;
     $('#c-dove').textContent = 'Canzoni e scalette sono nel canzoniere della band: le vedono e le modificano solo i membri. Questo telefono ne tiene una copia, per usarle anche senza rete.';
     $('#c-band-nome').textContent = S.band.nome;
-    const n = S.coda.length;
+    const n = S.coda.length + S.mieCoda.length;
     $('#c-band-stato').textContent = inCorso
       ?? (this.sessioneScaduta ? 'L’accesso è scaduto: esci e rientra per inviare le modifiche.'
         : n ? `${n === 1 ? '1 modifica da inviare' : `${n} modifiche da inviare`}: partono appena c’è rete.`
