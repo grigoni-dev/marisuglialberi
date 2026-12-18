@@ -278,3 +278,16 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **SIAE:** il karaoke mostra testi di altri autori in pubblico. Va dichiarato nel borderò come il resto della serata; se il locale lo chiede, vale la licenza della serata. Da verificare con chi organizza.
 - **Codice:** righe, sillabe e tempi in `src/lib/plettro/karaoke.ts` (pura, testata); la scelta di canzone e riga per lo schermo in `insieme.ts`; la schermata in `src/components/plettro/canzoni/karaoke.ts`; il contorno chiaro degli sprite in `src/lib/giochi/pixel.ts`.
 
+## Plettro: impostazioni personali nel canzoniere (18/12/2026, scelte dell'utente)
+
+- **Cosa è personale:** il capotasto, la semplificazione degli accordi, la velocità dello scorrimento e la dimensione del testo, per ogni canzone. La **tonalità resta della band**, come BPM, testo, accordi e tutto il resto.
+- **Il valore della canzone:** finché un membro non cambia niente, vede i valori salvati nella canzone. Il capotasto della canzone fa da consiglio di partenza: chi suona il basso o le tastiere lo toglie per sé, e gli altri non se ne accorgono. Si imposta dall'editor («Capotasto»).
+- **Dove si salvano:** sull'account del membro (tabella `plettro_impostazioni`, migrazione 0020), con una copia sul telefono per usarle senza rete. Ognuno vede e scrive solo le sue. Si ritrovano su ogni dispositivo con cui si entra; uscendo dal canzoniere spariscono dal telefono, perché sul telefono può entrare un altro membro.
+- **Nel lettore:** sotto i comandi c'è scritto che sono solo tuoi. «Usa quelli della canzone» riporta capotasto, semplificazione e velocità ai valori della canzone; la dimensione del testo resta.
+- **Cambiare il capotasto non modifica la canzone:** non parte niente verso la band e «ultima modifica di…» non cambia. Una modifica condivisa (per esempio i BPM) salva la canzone con i suoi valori, non con quelli personali.
+- **Libreria e scaletta** mostrano il proprio capotasto. Il **PDF da palco** stampa quello della canzone, uguale per tutti.
+- **Dimensione del testo:** è per canzone. L'ultima scelta fa da partenza per le canzoni che non ne hanno una. Vale anche senza canzoniere, sul telefono.
+- **Senza canzoniere** (sito senza Supabase, o prima di entrare), capotasto, semplificazione e velocità si salvano nella canzone, come prima.
+- **Senza la migrazione 0020** il canzoniere funziona lo stesso; le impostazioni restano in coda sul telefono e partono quando la tabella c'è.
+- **Codice:** la regola in `src/components/plettro/canzoni/personali.ts` (pura, testata), l'invio in `band.ts`, il lettore in `vista.ts`.
+

@@ -403,7 +403,9 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 - dal 18/12 c'è anche la **sincronizzazione dal vivo**: presenza Realtime sul canale `plettro:scaletta:<id>`; vince la scelta più recente e ognuno si può sganciare (regole in `LOGICHE.md`).
 - e il **karaoke sul maxischermo** (aggiunta, non prevista all'inizio): un portatile della band entra nella scaletta dal vivo come schermo e mostra al pubblico la riga che il telefono sul palco gli manda, con la band in pixel ai lati e il cartello tra le canzoni (regole in `LOGICHE.md`).
 
-**Non ancora fatto:** `song_settings` per utente, `parts` e vista per strumento, commenti, storico delle versioni.
+- e le **impostazioni personali** (il `song_settings` di sopra, migrazione 0020): capotasto, semplificazione, velocità e dimensione del testo di ogni membro, per canzone, sull'account. La tonalità resta della band (regole in `LOGICHE.md`).
+
+**Non ancora fatto:** `parts` e vista per strumento, commenti, storico delle versioni.
 
 ### 6.6 Ordine suggerito per la Fase 4
 
