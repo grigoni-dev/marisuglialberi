@@ -30,26 +30,26 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
     </nav>
 
     <section id="v-canzoni" aria-label="Canzoni" hidden>
+      <!-- Sign-in: with Supabase configured, songs are the band's and need an account -->
+      <div id="c-accesso" hidden>
+        <h2 id="h-acc">Canzoni della band</h2>
+        <p>Qui ci sono canzoni, testi, accordi e scalette della band, condivisi su tutti i vostri telefoni. Entra con l'account che ti ha dato l'admin.</p>
+        <form class="pl-accesso" id="c-band-entra">
+          <div class="pl-campo"><label class="pl-lbl" for="c-band-email">Email</label><input id="c-band-email" name="email" type="email" autocomplete="username" required /></div>
+          <div class="pl-campo"><label class="pl-lbl" for="c-band-pw">Password</label><input id="c-band-pw" name="password" type="password" autocomplete="current-password" required /></div>
+          <button type="submit" class="pl-bottone">Entra</button>
+          <p class="pl-msg" id="c-band-msg" role="status" aria-live="polite"></p>
+        </form>
+        <p class="pl-muto pl-piccolo">Non sei della band? Il resto di Plettro è aperto a tutti: <a href="#accordi">Teoria</a>, <a href="#voce">Voce</a>, <a href="#metronomo">Metronomo</a> e <a href="#accordatore">Accordatore</a>.</p>
+      </div>
+
       <!-- Library -->
       <div id="c-elenco" hidden>
         <h2 id="h-ca">Le tue canzoni</h2>
         <p class="pl-muto" id="c-dove">Testi e accordi restano solo su questo dispositivo: non vanno su nessun server.</p>
         <section class="pl-band" id="c-band" aria-labelledby="c-band-t" hidden>
           <h3 class="pl-h4" id="c-band-t">Canzoniere della band</h3>
-          <div id="c-band-fuori">
-            <p>Canzoni, testi, accordi e scalette condivisi tra i membri della band, su tutti i vostri telefoni. Serve l'account che ti ha dato l'admin.</p>
-            <details class="pl-altro">
-              <summary>Entra nel canzoniere</summary>
-              <form class="pl-altro-corpo" id="c-band-entra">
-                <div class="pl-griglia-campi">
-                  <div class="pl-campo"><label class="pl-lbl" for="c-band-email">Email</label><input id="c-band-email" name="email" type="email" autocomplete="username" required /></div>
-                  <div class="pl-campo"><label class="pl-lbl" for="c-band-pw">Password</label><input id="c-band-pw" name="password" type="password" autocomplete="current-password" required /></div>
-                </div>
-                <button type="submit" class="pl-bottone">Entra</button>
-              </form>
-            </details>
-          </div>
-          <div id="c-band-dentro" hidden>
+          <div id="c-band-dentro">
             <p>Sei nel canzoniere come <b id="c-band-nome"></b>. <span id="c-band-stato" role="status" aria-live="polite"></span></p>
             <div class="pl-bottoni">
               <button type="button" class="pl-chip" id="c-band-aggiorna">Aggiorna</button>
@@ -57,7 +57,6 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
               <button type="button" class="pl-link" id="c-band-esci">Esci</button>
             </div>
           </div>
-          <p class="pl-msg" id="c-band-msg" role="status" aria-live="polite"></p>
         </section>
         <p class="pl-nota pl-nota-avviso" id="c-memoria" hidden>Questo browser non permette di salvare le canzoni: restano solo finché la pagina è aperta. Esporta un backup prima di chiuderla.</p>
         <div class="pl-bottoni">
@@ -94,7 +93,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
           <button type="button" class="pl-bottone" id="c-sc-palco"><span class="pl-triangolo" aria-hidden="true"></span>Suona dal vivo</button>
           <button type="button" class="pl-chip" id="c-sc-pdf">Scarica il PDF da palco</button>
         </div>
-        <p class="pl-muto pl-piccolo">Per ogni canzone puoi scrivere una nota da palco («attacca la chitarra», «finale doppio») e scegliere la tonalità della serata: vale solo in questa scaletta. Il PDF è il foglio da stampare e attaccare a terra: titoli grandi, capotasto, tonalità, BPM e nota da palco.</p>
+        <p class="pl-muto pl-piccolo">Per ogni canzone puoi scrivere una nota da palco («attacca la chitarra», «finale doppio») e scegliere la tonalità della serata: vale solo in questa scaletta. Il PDF è il foglio da stampare e attaccare a terra: un A4, al massimo fronte e retro, con titoli grandi, capotasto, tonalità, BPM e nota da palco.</p>
         <ol class="pl-tracce pl-tracce-num" id="c-sc-lista"></ol>
         <p class="pl-muto" id="c-sc-vuota" hidden>La scaletta è vuota.</p>
         <form class="pl-riga-form" id="c-sc-aggiungi">

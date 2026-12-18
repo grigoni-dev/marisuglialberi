@@ -22,9 +22,10 @@ const H = 841.89;
 const M = 36;
 const TESTA = 54;
 const PIEDE = 22;
-/** Row height limits in points: the title is half of it, 26–48 pt. */
-const RIGA_MIN = 52;
+/** Tallest row in points (the title is half of it: 48 pt). */
 const RIGA_MAX = 96;
+/** One page only while rows stay this tall (titles from 32 pt); past that, front and back. */
+const RIGA_UNA_PAGINA = 64;
 
 // Helvetica averages ~0.52 em (regular) and ~0.58 em (bold) on mixed text; upper case is wider.
 const stima = (t: string, grassetto: boolean, corpo: number) => {
@@ -66,29 +67,36 @@ function testo(x: number, y: number, t: string, corpo: number, grassetto: boolea
   return `BT /${grassetto ? 'F1' : 'F2'} ${n2(corpo)} Tf ${n2(x)} ${n2(y)} Td (${winAnsi(t)}) Tj ET\n`;
 }
 
-/** Layout shared by the PDF and the tests: rows per page and type sizes. */
+/**
+ * Layout shared by the PDF and the tests: never more than two pages (one A4 sheet, front and
+ * back). Up to 10 songs go on one page; more are split evenly over two, and the rows shrink
+ * only as much as needed to fit.
+ */
 export function impagina(n: number) {
   const utile = H - 2 * M - TESTA - PIEDE;
-  const minima = Math.min(RIGA_MAX, Math.max(RIGA_MIN, utile / Math.max(1, n)));
-  const pagine = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(utile / minima))));
-  // Spread the songs evenly (20 songs make 10 + 10, not 13 + 7), then let the rows fill the page.
+  const pagine = Math.max(1, n) * RIGA_UNA_PAGINA <= utile ? 1 : 2;
   const perPagina = Math.max(1, Math.ceil(n / pagine));
   const riga = Math.min(RIGA_MAX, utile / perPagina);
-  return { riga, perPagina, pagine, corpo: riga * 0.5, dettagli: Math.max(11, riga * 0.19) };
+  // Details stay at 11 pt while there's room, then shrink with the row (never below 7 pt).
+  const dettagli = Math.max(7, Math.min(11, riga * 0.26), riga * 0.19);
+  return { riga, perPagina, pagine, corpo: riga * 0.5, dettagli };
 }
 
 export function pdfScaletta(righe: RigaPdf[], o: OpzioniPdf): Uint8Array {
   const misura = o.misura ?? stima;
   const { riga, perPagina, pagine, corpo, dettagli } = impagina(righe.length);
-  const colN = misura(String(righe.length), true, corpo * 0.8) + corpo * 0.45;
-  const capoL = corpo * 2.9;
+  // Number and capo box stop growing past 34 pt, so big titles keep their room.
+  const lato = Math.min(corpo, 34);
+  const colN = misura(String(righe.length), true, lato * 0.8) + lato * 0.45;
+  const capoL = lato * 2.9;
   const SENZA = 'senza capo';
   const x = M + colN;
   const spazioDi = (r: RigaPdf) => (r.capo > 0 ? L - M - capoL : L - M - misura(SENZA, false, dettagli)) - 12 - x;
   const maiuscolo = (r: RigaPdf) => r.titolo.toLocaleUpperCase('it');
   // One title size for the whole sheet: the largest that fits every title, but never below 24 pt
-  // (or 60% of the row's size); the few that still don't fit are cut.
-  const corpoTitoli = Math.max(Math.min(corpo, Math.max(24, corpo * 0.6)), Math.min(corpo, ...righe.map((r) => (corpo * spazioDi(r)) / misura(maiuscolo(r), true, corpo))));
+  // (or the row's own size, when rows are smaller); the few that still don't fit are cut.
+  // Rounded down to 0.1 pt, so the title that sets the size isn't cut by a rounding error.
+  const corpoTitoli = Math.floor(10 * Math.max(Math.min(corpo, 24), Math.min(corpo, ...righe.map((r) => (corpo * spazioDi(r)) / misura(maiuscolo(r), true, corpo))))) / 10;
   const flussi: string[] = [];
   for (let p = 0; p < pagine; p++) {
     let s = '0 g 0 G\n';
@@ -102,14 +110,14 @@ export function pdfScaletta(righe: RigaPdf[], o: OpzioniPdf): Uint8Array {
       const r = righe[i];
       const fondo = y - riga;
       // Number
-      s += testo(M, fondo + riga / 2 - corpo * 0.28, String(i + 1), corpo * 0.8, true);
+      s += testo(M, fondo + riga / 2 - lato * 0.28, String(i + 1), lato * 0.8, true);
       // Capo: black box with white text, or a plain "senza capo".
       const xCapo = L - M - capoL;
       if (r.capo > 0) {
-        const hb = corpo * 1.05;
+        const hb = lato * 1.05;
         s += `${n2(xCapo)} ${n2(fondo + (riga - hb) / 2)} ${n2(capoL)} ${n2(hb)} re f\n1 g\n`;
         const t = `CAPO ${r.capo}`;
-        const c = Math.min(corpo * 0.62, (corpo * 0.62 * (capoL - 12)) / misura(t, true, corpo * 0.62));
+        const c = Math.min(lato * 0.62, (lato * 0.62 * (capoL - 12)) / misura(t, true, lato * 0.62));
         s += testo(xCapo + (capoL - misura(t, true, c)) / 2, fondo + riga / 2 - c * 0.36, t, c, true);
         s += '0 g\n';
       } else {

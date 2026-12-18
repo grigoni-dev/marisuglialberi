@@ -518,9 +518,10 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
 
 .pl-band { border: var(--p-filetto); padding: var(--s-3) var(--s-4); margin: var(--s-4) 0; max-width: 820px; }
 .pl-band .pl-h4 { margin: 0 0 var(--s-2); }
-.pl-band .pl-altro { margin-bottom: 0; border-bottom: 0; }
 .pl-band .pl-bottoni { margin: var(--s-2) 0 0; }
-.pl-band .pl-msg:not(:empty) { margin-top: var(--s-2); }
+.pl-accesso { max-width: 420px; margin: var(--s-4) 0 var(--s-5); }
+.pl-accesso .pl-bottone { margin-top: var(--s-2); }
+.pl-accesso .pl-msg:not(:empty) { margin-top: var(--s-3); }
 
 /* ---------- Print: just the song ---------- */
 

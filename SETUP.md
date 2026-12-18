@@ -51,7 +51,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0016_video_lettura.sql` | Correzione della 0015: il pubblico può leggere i video (la regola non chiama più `is_admin()` per `anon`) | ✅ 30/11/2026 | ✅ 30/11/2026 |
 | `0017_instagram_giocatori.sql` | Instagram facoltativo e privato dei giocatori (`punteggi_contatti`), vincitore = primo contattabile, `ultimo_vincitore()` pubblico, pulizia dopo 30 giorni | ✅ 1/12/2026 | ✅ 1/12/2026 |
 | `0018_finestra_gara.sql` | Finestra della gara decisa a mano dal pannello (`gara_finestre`), premi legati alla gara (`premi_gare`, con i premi già segnati ripresi) | ✅ 1/12/2026 | ✅ 1/12/2026 |
-| `0019_plettro_canzoniere.sql` | Canzoniere della band di Plettro: membri (`plettro_membri`, funzione `is_band()`), canzoni (`plettro_brani`, già con le 43 della scaletta, solo titoli) e scalette (`plettro_scalette`), leggibili e modificabili solo dai membri | ⬜ | ⬜ |
+| `0019_plettro_canzoniere.sql` | Canzoniere della band di Plettro: membri (`plettro_membri`, funzione `is_band()`), canzoni (`plettro_brani`, già con le 43 della scaletta, solo titoli) e scalette (`plettro_scalette`), leggibili e modificabili solo dai membri | ✅ 18/12/2026 | ✅ 18/12/2026 |
 
 ## 2. Resend (email delle richieste)
 
