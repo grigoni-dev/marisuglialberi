@@ -152,7 +152,7 @@ Le specifiche complete sono in `PLETTRO.md`. Queste sono le scelte prese per il 
 
 ## Plettro: lettore di canzoni (fase 2, 18/12/2026)
 
-- **Diritti d'autore:** testi e accordi stanno **solo nel browser**, in IndexedDB (database `plettro`, archivi `brani` e `scalette`). Non vanno su nessun server, neanche su Supabase. La libreria parte **vuota**: non si precaricano i titoli del repertorio. Se IndexedDB non c'è (navigazione privata su alcuni browser), le canzoni restano in memoria fino alla chiusura e la pagina lo dice. Al primo salvataggio si chiede al browser di non cancellare i dati (`navigator.storage.persist`).
+- **Diritti d'autore:** testi e accordi stanno **solo nel browser**, in IndexedDB (database `plettro`, archivi `brani` e `scalette`). Non vanno su nessun server, neanche su Supabase. Dal 18/12 la libreria parte con **la scaletta della band** (vedi sotto): solo titoli e artisti, che sono già pubblici sul sito; testi e accordi li aggiunge ognuno sul suo dispositivo. Se IndexedDB non c'è (navigazione privata su alcuni browser), le canzoni restano in memoria fino alla chiusura e la pagina lo dice. Al primo salvataggio si chiede al browser di non cancellare i dati (`navigator.storage.persist`).
 - **Rotte:** `#canzoni` (libreria), `#canzoni/scalette`, `#canzoni/nuova`, `#canzoni/<id>` (lettore; `?s=<id scaletta>` se si arriva da una scaletta), `#canzoni/<id>/modifica`, `#canzoni/scaletta/<id>`.
 - **Formati in ingresso:** testo con gli accordi sulla riga sopra (come nei canzonieri) oppure ChordPro (`[C]` dentro il testo, `{title}`, `{artist}`, `{key}`, `{capo}`, `{tempo}`, `{soc}`/`{eoc}`, `{comment}`). Gli accordi si leggono in Do Re Mi e in C D E. Una riga è "di accordi" se tutte le parole sono accordi o segni neutri (`|`, `x2`, `N.C.`…). "Rit:", "Strofa:", "Intro:" diventano etichette; "Intro: Am F" tiene gli accordi. Quello che non si riconosce resta grigio in anteprima. Dentro si salva sempre in ChordPro.
 - **Trasporto:** da −11 a +11 semitoni. Il nome delle note segue la tonalità di arrivo (diesis in Sol Re La Mi Si Fa♯, bemolli in Fa Si♭ Mi♭ La♭ Re♭; in Do/Lam: Do♯ Mi♭ Fa♯ La♭ Si♭). La tonalità è quella di `{key}` o, se manca, del primo accordo.
@@ -197,3 +197,22 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Scalette:** per ogni canzone di una scaletta si salvano una **nota da palco** (fino a 80 caratteri) e la **tonalità della serata** (da −6 a +6 rispetto alla canzone originale). Valgono solo in quella scaletta e non toccano la canzone. In palco la nota si legge sopra il testo, e la luce del metronomo lampeggia nella barra in alto.
 - **Lezioni:** sono 20; le lezioni dalla 14 alla 20 parlano di seconde voci. Gli esempi aprono l'esercizio giusto in Voce → Armonie.
 - **Service worker:** `CACHE` è passato a `plettro-v2`, così chi ha già installato Plettro scarica i file nuovi.
+
+## Plettro: repertorio in libreria e PDF della scaletta (18/12/2026)
+
+- **Repertorio nella libreria:** le canzoni di `src/data/repertorio.json` (la stessa lista di «Fate anche…?» in home e su `/link`) entrano nella libreria di Plettro alla prima apertura, come schede con **solo titolo e artista**. Non c'è una tabella Supabase delle canzoni: la fonte è quel file.
+  - In elenco sono segnate «testo da aggiungere» finché non hanno testo o accordi. Nel lettore un avviso porta all'editor.
+  - Capotasto, BPM, tempo e conto si possono impostare anche senza testo.
+  - Ogni canzone si offre **una volta per dispositivo** (l'elenco è in `localStorage`, `repertorio`): una cancellata non torna. Una aggiunta più avanti a `repertorio.json` arriva alla visita dopo.
+  - Se in libreria c'è già una canzone con lo stesso titolo, non si duplica.
+  - Senza IndexedDB la libreria è solo in memoria, quindi il repertorio si ricarica a ogni apertura.
+- **PDF della scaletta («Scarica il PDF da palco»):** un foglio A4 da stampare e attaccare a terra. Il file si chiama come la scaletta. È scritto direttamente dal browser, senza librerie, con i font standard Helvetica e Helvetica Bold.
+  - **In testa:** nome della scaletta, numero di canzoni e data.
+  - **Per ogni canzone:**
+    - numero e titolo in maiuscolo;
+    - a destra il **capotasto** in un riquadro nero («CAPO 2»), oppure «senza capo», così si vede quando toglierlo;
+    - sotto, la tonalità che suona (con la tonalità della serata se c'è, e le forme se c'è il capotasto), i BPM (con il tempo se non è 4/4) e la nota da palco.
+  - **Grandezza:** la riga è alta da 52 a 96 pt e il titolo è metà della riga. Fino a 7 canzoni i titoli sono a 48 pt; con 20 canzoni vanno su due pagine da 10, a circa 35 pt.
+  - Tutti i titoli hanno la stessa grandezza: la più grande in cui entrano tutti, mai sotto i 24 pt. Quelli ancora troppo lunghi si tagliano con «…».
+  - Diesis e bemolli si scrivono «#» e «b», perché i font standard del PDF non li hanno.
+- Nell'elenco della scaletta ogni riga mostra anche il capotasto.

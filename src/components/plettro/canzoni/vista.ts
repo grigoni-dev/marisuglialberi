@@ -24,6 +24,7 @@ import { estremi, trascrivi } from '../../../lib/plettro/voce/trascrivi';
 import { lampeggia, type MotoreMetronomo } from '../metronomo';
 import { Ascolto, MESSAGGIO_MICROFONO } from '../voce/ascolto';
 import { Rullo } from '../voce/rullo';
+import { pdfScaletta, type RigaPdf } from '../../../lib/plettro/songs/pdf';
 import { conOttava } from '../voce/vista';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -74,8 +75,19 @@ export class VistaCanzoni {
 
   /* ---------- Routing ---------- */
 
+  private repertorioPronto: Promise<void> | null = null;
+
+  /** The band's setlist goes into the library once, before the first list is drawn. */
+  private repertorio() {
+    this.repertorioPronto ??= A.caricaRepertorio(S.repertorio).then((r) => {
+      if (!A.soloMemoria) { S.repertorio = r; salva(); }
+    }).catch(() => undefined);
+    return this.repertorioPronto;
+  }
+
   async disegna(percorso: string) {
     const n = ++this.richiesta;
+    await this.repertorio();
     const [via, query] = percorso.split('?');
     const parti = via.split('/').filter(Boolean);
     const scalettaId = new URLSearchParams(query ?? '').get('s');
@@ -129,7 +141,7 @@ export class VistaCanzoni {
     $('#c-lista').innerHTML = brani.map((b) => {
       const c = A.canzoneDi(b);
       const t = tonalitaMostrate(c, b, S.nota);
-      return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', b.capo ? `capo ${b.capo}` : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
+      return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', b.capo ? `capo ${b.capo}` : '', A.senzaTesto(b) ? 'testo da aggiungere' : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
     }).join('');
     const vuoto = $('#c-vuoto');
     vuoto.hidden = brani.length > 0;
@@ -161,16 +173,43 @@ export class VistaCanzoni {
       const ton = (k: number) => (t ? nomeTonalita(trasponiTonalita(t, k), S.nota) : '');
       const opz = [`<option value="">Come la canzone${t ? ` (${ton(b.trasporto)})` : ''}</option>`]
         .concat(Array.from({ length: 13 }, (_, k) => k - 6).map((k) => `<option value="${k}"${v.trasporto === k ? ' selected' : ''}>${k > 0 ? '+' : ''}${k}${t ? ` · ${ton(k)}` : ''}</option>`));
-      const info = [b.artista, v.trasporto != null && t ? `in ${ton(v.trasporto)}` : '', v.nota ?? ''].filter(Boolean).join(' · ');
+      const info = [b.artista, v.trasporto != null && t ? `in ${ton(v.trasporto)}` : '', b.capo ? `capo ${b.capo}` : '', v.nota ?? ''].filter(Boolean).join(' · ');
       return `<li class="pl-traccia-ricca"><a href="#canzoni/${id}?s=${s.id}"><b>${esc(b.titolo)}</b><span>${esc(info)}</span></a><span class="pl-mini"><button type="button" class="pl-chip" data-su="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Sposta su ${esc(b.titolo)}">Su</button><button type="button" class="pl-chip" data-giu="${i}" ${i === s.brani.length - 1 ? 'disabled' : ''} aria-label="Sposta giù ${esc(b.titolo)}">Giù</button><button type="button" class="pl-chip" data-togli="${i}" aria-label="Togli ${esc(b.titolo)}">Togli</button></span>`
         + `<details class="pl-serata"><summary>Per questa serata</summary><div class="pl-griglia-campi"><div class="pl-campo"><label class="pl-lbl" for="sc-n-${i}">Nota da palco</label><input id="sc-n-${i}" data-nota="${id}" maxlength="80" value="${esc(v.nota ?? '')}" placeholder="Es. attacca la chitarra" /></div><div class="pl-campo"><label class="pl-lbl" for="sc-t-${i}">Tonalità della serata</label><select id="sc-t-${i}" data-ton="${id}">${opz.join('')}</select></div></div></details></li>`;
     }).join('');
     $('#c-sc-vuota').hidden = s.brani.length > 0;
     $<HTMLButtonElement>('#c-sc-palco').disabled = s.brani.length === 0;
+    $<HTMLButtonElement>('#c-sc-pdf').disabled = s.brani.length === 0;
     const opzioni = [...brani.values()].sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
     $('#c-sc-brano').innerHTML = opzioni.length
       ? opzioni.map((b) => `<option value="${b.id}">${esc(b.titolo)}${b.artista ? ` · ${esc(b.artista)}` : ''}</option>`).join('')
       : '<option value="">Nessuna canzone nella libreria</option>';
+  }
+
+  /** The stage sheet: one row per song, with the key of the night, capo, BPM and stage note. */
+  private async scaricaPdf() {
+    const s = this.scalettaAperta;
+    if (!s?.brani.length) return;
+    const brani = new Map((await A.elencoBrani()).map((b) => [b.id, b]));
+    const righe: RigaPdf[] = s.brani.flatMap((id) => {
+      const b = brani.get(id);
+      if (!b) return [];
+      const v = s.voci?.[id] ?? {};
+      const trasporto = typeof v.trasporto === 'number' ? v.trasporto : b.trasporto;
+      const t = tonalitaMostrate(A.canzoneDi(b), { trasporto, capo: b.capo, semplifica: b.semplifica }, S.nota);
+      const tempo = b.bpm ? `${b.bpm} BPM${b.tempo && b.tempo !== '4/4' ? ` in ${b.tempo}` : ''}` : '';
+      const dettagli = [t ? (t.forme ? `in ${t.suona}, forme di ${t.forme}` : `in ${t.suona}`) : '', tempo, v.nota?.trim() ?? ''].filter(Boolean).join(' · ');
+      return [{ titolo: b.titolo, capo: b.capo, dettagli }];
+    });
+    // Helvetica is what the PDF uses; Arial (or Liberation Sans) has the same widths.
+    const g = document.createElement('canvas').getContext('2d');
+    const misura = g ? (t: string, grassetto: boolean, corpo: number) => {
+      g.font = `${grassetto ? 'bold ' : ''}${corpo}px Helvetica, Arial, 'Liberation Sans', sans-serif`;
+      return g.measureText(t).width * 1.03;
+    } : undefined;
+    const data = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+    const dati = pdfScaletta(righe, { titolo: s.nome, sottotitolo: `${righe.length} ${righe.length === 1 ? 'canzone' : 'canzoni'} · ${data}`, misura });
+    A.scarica(`${A.nomeFile(s.nome)}.pdf`, dati, 'application/pdf');
   }
 
   /* ---------- Editor ---------- */
@@ -269,7 +308,7 @@ export class VistaCanzoni {
     const { html, accordi } = rendiCanzone(c, trasformatore(c, vista), S.nota);
     this.accordiMostrati = accordi;
     const testo = $('#c-testo');
-    testo.innerHTML = html || '<p class="pl-muto">Questa canzone non ha ancora un testo.</p>';
+    testo.innerHTML = html || `<div class="pl-nota"><p>Questa canzone non ha ancora testo e accordi.${b.repertorio ? ' Viene dalla scaletta della band: ci sono solo titolo e artista.' : ''} Capotasto, BPM e conto iniziale si possono già impostare qui, e finiscono nel PDF della scaletta.</p><p><a class="pl-link" href="#canzoni/${b.id}/modifica">Aggiungi testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a></p></div>`;
     testo.style.setProperty('--dim', `${S.dim}px`);
     const tr = vista.trasporto;
     $('#c-trasporto').textContent = tr > 0 ? `+${tr}` : String(tr);
@@ -614,6 +653,7 @@ export class VistaCanzoni {
       await this.entraPalco();
       location.hash = `canzoni/${s.brani[0]}?s=${s.id}`;
     });
+    $('#c-sc-pdf').addEventListener('click', () => void this.scaricaPdf());
     $('#c-sc-elimina').addEventListener('click', async () => {
       const s = this.scalettaAperta;
       if (!s || !confirm(`Eliminare la scaletta «${s.nome}»? Le canzoni restano nella libreria.`)) return;

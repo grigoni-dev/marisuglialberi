@@ -43,6 +43,8 @@ export interface Stato {
   vvol: { melodia: number; accompagnamento: number };
   /** Reader: keep the metronome clicking while scrolling. */
   cclic: boolean;
+  /** Setlist songs already added to the library on this device (see caricaRepertorio). */
+  repertorio: string[];
 }
 
 const CHIAVE = 'plettro';
@@ -53,7 +55,7 @@ export const S: Stato = {
   dim: 20, cschede: 'brani', csolopref: false,
   metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
   estensione: null, storico: [], programmi: [], vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
-  vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false,
+  vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [],
 };
 const PREDEFINITO_METRO = { ...S.metro };
 
@@ -67,6 +69,7 @@ try {
   if (!estensioneValida(S.estensione)) S.estensione = null;
   if (!Array.isArray(S.storico)) S.storico = [];
   if (!Array.isArray(S.programmi)) S.programmi = [];
+  if (!Array.isArray(S.repertorio)) S.repertorio = [];
   S.vvol = Object.assign({ melodia: 0.8, accompagnamento: 0.5 }, S.vvol);
 } catch {
   // Unreadable or blocked storage: keep the defaults.
