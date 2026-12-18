@@ -23,6 +23,10 @@ export interface Stato {
   lock: boolean;
   done: number[];
   shape: number;
+  /** Songs: text size in px, library tab, favourites filter. */
+  dim: number;
+  cschede: 'brani' | 'scalette';
+  csolopref: boolean;
 }
 
 const CHIAVE = 'plettro';
@@ -30,6 +34,7 @@ const CHIAVE = 'plettro';
 export const S: Stato = {
   nota: 'it', root: 0, type: 'maj', sroot: 9, scale: 'pmin', kroot: 0, kmode: 'major', sev: false,
   lab: 'deg', slab: 'deg', inst: 'guitar', tun: 0, a4: 440, chrom: false, lock: false, done: [], shape: -1,
+  dim: 20, cschede: 'brani', csolopref: false,
 };
 
 try {
@@ -37,6 +42,7 @@ try {
   if (salvato && typeof salvato === 'object') Object.assign(S, salvato);
   S.sev = Boolean(S.sev);
   S.a4 = Math.min(450, Math.max(430, Number(S.a4) || 440));
+  S.dim = Math.min(40, Math.max(14, Number(S.dim) || 20));
 } catch {
   // Unreadable or blocked storage: keep the defaults.
 }

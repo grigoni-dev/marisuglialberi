@@ -22,7 +22,9 @@ export function diagramma(p: Posizione, T: readonly Tono[], notazione: Notazione
   const x = (i: number) => 29 + i * 18;
   const y = (r: number) => 34 + r * 24;
   const nomi = p.tasti.map((f, i) => (f < 0 ? 'muta' : nomeNota(m.get(mod(GTR[i] + f, 12))!.nota, notazione))).join(', ');
-  let s = `<svg width="136" height="168" viewBox="0 0 136 168" role="img" aria-label="${etichetta}: ${nomi}">`;
+  // Long names (Sol♯, Fa♯…) don't fit 18px apart: stagger them on two rows.
+  const lunghi = p.tasti.some((f, i) => f >= 0 && nomeNota(m.get(mod(GTR[i] + f, 12))!.nota, notazione).length > 2);
+  let s = `<svg width="136" height="186" viewBox="0 0 136 186" role="img" aria-label="${etichetta}: ${nomi}">`;
   for (let r = 0; r <= 5; r++) {
     const capo = r === 0 && inizio === 1;
     s += `<line x1="${x(0)}" x2="${x(5)}" y1="${y(r)}" y2="${y(r)}" stroke="currentColor" stroke-opacity="${capo ? 1 : 0.35}" stroke-width="${capo ? 5 : 1.4}"/>`;
@@ -41,7 +43,7 @@ export function diagramma(p: Posizione, T: readonly Tono[], notazione: Notazione
       const cy = y(f - inizio) + 12;
       s += `<circle cx="${x(i)}" cy="${cy}" r="9" fill="${coloreGrado(t.grado)}"/><text x="${x(i)}" y="${cy + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${suColore(t.grado)}">${t.etichetta}</text>`;
     }
-    s += `<text x="${x(i)}" y="${y(5) + 16}" text-anchor="middle" font-size="9.5" fill="currentColor">${nomeNota(t.nota, notazione)}</text>`;
+    s += `<text x="${x(i)}" y="${y(5) + (lunghi && i % 2 ? 27 : 15)}" text-anchor="middle" font-size="9.5" fill="currentColor">${nomeNota(t.nota, notazione)}</text>`;
   });
   return s + '</svg>';
 }
