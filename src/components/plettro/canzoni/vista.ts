@@ -2,7 +2,8 @@
 // Routes: #canzoni, #canzoni/scalette, #canzoni/nuova, #canzoni/<id>, #canzoni/<id>?s=<setlist>,
 // #canzoni/<id>/modifica, #canzoni/scaletta/<id>, #canzoni/karaoke/<setlist>.
 import type { Suonatore } from '../../../lib/plettro/audio/synth';
-import { leggiCanzone, scriviChordPro, scriviTestoConAccordi, type Canzone } from '../../../lib/plettro/songs/canzone';
+import { leggiCanzone, scriviChordPro, scriviTestoConAccordi, sembraChordPro, type Canzone } from '../../../lib/plettro/songs/canzone';
+import { ripulisci } from '../../../lib/plettro/songs/pulisci';
 import { leggiSimbolo, scriviSimbolo, tipoPerDiagramma, type LivelloSemplifica, type Simbolo } from '../../../lib/plettro/songs/simboli';
 import { BattitoATocco, velocitaDaBpm } from '../../../lib/plettro/songs/tempo';
 import { accordiUsati, proponiCapo, tonalitaMostrate, trasformatore } from '../../../lib/plettro/songs/trasporto';
@@ -39,6 +40,11 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const piano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** The capo this member plays the song with: their own when signed in, otherwise the song's. */
 const capoDi = (b: A.Brano) => (S.band ? S.mie[b.id]?.capo ?? b.capo : b.capo);
+/** A web search for the song's lyrics and chords, in the person's own browser (no scraping). */
+const ricerca = (titolo: string, artista: string) =>
+  `https://www.google.com/search?q=${encodeURIComponent(`${titolo} ${artista} accordi`.replace(/\s+/g, ' ').trim())}`;
+/** Songs still waiting for lyrics and chords, in library order. */
+const daCompletare = (brani: A.Brano[]) => brani.filter(A.senzaTesto).sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
 const STELLA = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="var(--riempi, none)" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/></svg>';
 
 const SOTTOVISTE = ['c-elenco', 'c-scaletta', 'c-editor', 'c-lettore', 'c-karaoke'] as const;
@@ -69,6 +75,10 @@ export class VistaCanzoni {
   /** The song we're moving to because the band went there (not a choice of ours). */
   private seguendo: Posto | null = null;
   private karaoke = new Karaoke();
+  /** Library filter: only the songs without lyrics yet. */
+  private soloDaFare = false;
+  /** The editor's text as it would be without the cleaning, to put it back. */
+  private senzaPulizia: string | null = null;
   /** Signed in: the song as stored, while the reader shows it with this member's own settings. */
   private originale: A.Brano | null = null;
   /** The reader started the metronome (count-in or clicks): it stops it when leaving. */
@@ -201,6 +211,7 @@ export class VistaCanzoni {
     $('#c-pannello-brani').hidden = scheda !== 'brani';
     $('#c-pannello-scalette').hidden = scheda !== 'scalette';
     $<HTMLInputElement>('#c-preferite').checked = S.csolopref;
+    $<HTMLInputElement>('#c-dafare').checked = this.soloDaFare;
     await Promise.all([this.listaBrani(), this.listaScalette()]);
   }
 
@@ -209,6 +220,7 @@ export class VistaCanzoni {
     const q = piano($<HTMLInputElement>('#c-cerca').value.trim());
     const brani = tutti
       .filter((b) => !S.csolopref || b.preferita)
+      .filter((b) => !this.soloDaFare || A.senzaTesto(b))
       .filter((b) => !q || piano(`${b.titolo} ${b.artista} ${b.chordpro.replace(/\[[^\]]*\]|\{[^}]*\}/g, '')}`).includes(q))
       .sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
     $('#c-lista').innerHTML = brani.map((b) => {
@@ -216,6 +228,10 @@ export class VistaCanzoni {
       const t = tonalitaMostrate(c, b, S.nota);
       return `<li><a href="#canzoni/${b.id}"><b>${esc(b.titolo)}</b><span>${esc([b.artista, t ? `in ${t.suona}` : '', capoDi(b) ? `capo ${capoDi(b)}` : '', A.senzaTesto(b) ? 'testo da aggiungere' : '', S.band && !b.remota ? 'solo su questo dispositivo' : ''].filter(Boolean).join(' · '))}</span></a><button type="button" class="pl-stella" data-pref="${b.id}" aria-pressed="${b.preferita}" aria-label="Preferita: ${esc(b.titolo)}">${STELLA}</button></li>`;
     }).join('');
+    const n = daCompletare(tutti).length;
+    $('#c-dafare-campo').hidden = n === 0;
+    $('#c-dafare-t').textContent = `Solo da completare (${n})`;
+    if (!n) this.soloDaFare = false;
     const vuoto = $('#c-vuoto');
     vuoto.hidden = brani.length > 0;
     vuoto.textContent = tutti.length
@@ -306,6 +322,13 @@ export class VistaCanzoni {
     $<HTMLAnchorElement>('#c-ed-indietro').href = torna;
     $<HTMLAnchorElement>('#c-ed-annulla').href = torna;
     $('#c-ed-elimina').hidden = !b;
+    $('#c-ed-incolla').hidden = !navigator.clipboard?.readText;
+    $('#c-ed-pulito').textContent = '';
+    this.senzaPulizia = null;
+    // Filling the songs one after the other: offered while editing one that has no lyrics yet.
+    const altre = b && A.senzaTesto(b) ? daCompletare(await A.elencoBrani()).filter((x) => x.id !== b.id).length : 0;
+    $('#c-ed-prossima').hidden = !altre;
+    $('#c-ed-prossima').textContent = `Salva e passa alla prossima da completare (${altre})`;
     this.aggiornaAnteprima();
   }
 
@@ -325,7 +348,30 @@ export class VistaCanzoni {
     if (!ton.value && c.tonalita) ton.value = c.tonalita;
   }
 
-  private async salvaEditor() {
+  /**
+   * Put text copied from a web page into the editor, cleaned: what the site added goes, capo and
+   * key fill the empty fields. ChordPro is left as it is. «Rimetti com'era» brings the copy back.
+   */
+  private incollaPulito(grezzo: string) {
+    const area = $<HTMLTextAreaElement>('#c-ed-testo');
+    const { selectionStart: da, selectionEnd: a, value } = area;
+    if (sembraChordPro(grezzo)) { area.setRangeText(grezzo, da, a, 'end'); this.aggiornaAnteprima(); return; }
+    const p = ripulisci(grezzo, { titolo: $<HTMLInputElement>('#c-ed-nome').value, artista: $<HTMLInputElement>('#c-ed-artista').value });
+    area.setRangeText(p.testo, da, a, 'end');
+    const capo = $<HTMLInputElement>('#c-ed-capo');
+    const ton = $<HTMLInputElement>('#c-ed-tonalita');
+    const trovati: string[] = [];
+    if (p.capo !== null && (!capo.value || capo.value === '0')) { capo.value = String(p.capo); if (p.capo) trovati.push(`capotasto al ${p.capo}° tasto`); }
+    if (p.tonalita && !ton.value) { ton.value = p.tonalita; trovati.push(`tonalità ${p.tonalita}`); }
+    this.senzaPulizia = p.tolte ? value.slice(0, da) + grezzo + value.slice(a) : null;
+    const msg = $('#c-ed-pulito');
+    msg.innerHTML = p.tolte || trovati.length
+      ? `${p.tolte ? `Ho tolto ${p.tolte === 1 ? '1 riga aggiunta' : `${p.tolte} righe aggiunte`} dal sito.` : ''}${trovati.length ? ` Ho trovato ${trovati.join(' e ')}.` : ''} Controlla l'anteprima.${this.senzaPulizia !== null ? ' <button type="button" class="pl-link" id="c-ed-ripristina">Rimetti com\'era</button>' : ''}`
+      : '';
+    this.aggiornaAnteprima();
+  }
+
+  private async salvaEditor(prossima = false) {
     const c = leggiCanzone($<HTMLTextAreaElement>('#c-ed-testo').value);
     c.titolo = $<HTMLInputElement>('#c-ed-nome').value.trim() || c.titolo || 'Senza titolo';
     c.artista = $<HTMLInputElement>('#c-ed-artista').value.trim() || c.artista;
@@ -339,6 +385,12 @@ export class VistaCanzoni {
     if (c.bpm && !b.bpm) b.bpm = c.bpm;
     b.chordpro = scriviChordPro(c);
     await A.salvaBrano(b);
+    if (prossima) {
+      // The next song without lyrics in library order, starting over from the top at the end.
+      const lista = daCompletare(await A.elencoBrani());
+      const dopo = lista.find((x) => x.titolo.localeCompare(b.titolo, 'it') > 0) ?? lista[0];
+      if (dopo) { location.hash = `canzoni/${dopo.id}/modifica`; scrollTo({ top: 0 }); return; }
+    }
     location.hash = `canzoni/${b.id}`;
   }
 
@@ -396,7 +448,7 @@ export class VistaCanzoni {
     const { html, accordi } = rendiCanzone(c, trasformatore(c, vista), S.nota);
     this.accordiMostrati = accordi;
     const testo = $('#c-testo');
-    testo.innerHTML = html || `<div class="pl-nota"><p>Questa canzone non ha ancora testo e accordi.${b.repertorio ? ' Viene dalla scaletta della band: ci sono solo titolo e artista.' : ''} Capotasto, BPM e conto iniziale si possono già impostare qui, e finiscono nel PDF della scaletta.</p><p><a class="pl-link" href="#canzoni/${b.id}/modifica">Aggiungi testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a></p></div>`;
+    testo.innerHTML = html || `<div class="pl-nota"><p>Questa canzone non ha ancora testo e accordi.${b.repertorio ? ' Viene dalla scaletta della band: ci sono solo titolo e artista.' : ''} Capotasto, BPM e conto iniziale si possono già impostare qui, e finiscono nel PDF della scaletta.</p><p class="pl-bottoni"><a class="pl-link" href="#canzoni/${b.id}/modifica">Aggiungi testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a><a class="pl-link" href="${esc(ricerca(b.titolo, b.artista))}" target="_blank" rel="noopener noreferrer">Cerca in rete<span class="pl-freccia" aria-hidden="true"></span></a></p></div>`;
     testo.style.setProperty('--dim', `${this.dim}px`);
     if (this.orecchio.attivo) this.seguiBrano();
     const tr = vista.trasporto;
@@ -846,6 +898,7 @@ export class VistaCanzoni {
     });
     $('#c-cerca').addEventListener('input', () => void this.listaBrani());
     $('#c-preferite').addEventListener('change', (e) => { S.csolopref = (e.target as HTMLInputElement).checked; salva(); void this.listaBrani(); });
+    $('#c-dafare').addEventListener('change', (e) => { this.soloDaFare = (e.target as HTMLInputElement).checked; void this.listaBrani(); });
     $('#c-lista').addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pref]');
       if (!b) return;
@@ -943,6 +996,37 @@ export class VistaCanzoni {
       this.aggiornaAnteprima();
     });
     $<HTMLFormElement>('#c-editor').addEventListener('submit', (e) => { e.preventDefault(); void this.salvaEditor(); });
+    $('#c-ed-prossima').addEventListener('click', () => void this.salvaEditor(true));
+    $('#c-ed-cerca').addEventListener('click', () => {
+      const titolo = $<HTMLInputElement>('#c-ed-nome').value.trim();
+      if (!titolo) { $('#c-ed-pulito').textContent = 'Scrivi prima il titolo della canzone.'; $('#c-ed-nome').focus(); return; }
+      open(ricerca(titolo, $<HTMLInputElement>('#c-ed-artista').value), '_blank', 'noopener');
+    });
+    $('#c-ed-incolla').addEventListener('click', async () => {
+      try {
+        const t = await navigator.clipboard.readText();
+        if (!t.trim()) { $('#c-ed-pulito').textContent = 'Negli appunti non c’è testo: copia prima la canzone dalla pagina.'; return; }
+        const area = $<HTMLTextAreaElement>('#c-ed-testo');
+        if (!area.value.trim()) area.setSelectionRange(0, area.value.length);
+        this.incollaPulito(t);
+      } catch {
+        $('#c-ed-pulito').textContent = 'Il browser non mi lascia leggere gli appunti: tieni premuto nel riquadro del testo e scegli Incolla.';
+      }
+    });
+    // A normal paste of more than a line is cleaned too.
+    $('#c-ed-testo').addEventListener('paste', (e) => {
+      const t = (e as ClipboardEvent).clipboardData?.getData('text/plain') ?? '';
+      if (!t.includes('\n')) return;
+      e.preventDefault();
+      this.incollaPulito(t);
+    });
+    $('#c-ed-pulito').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id !== 'c-ed-ripristina' || this.senzaPulizia === null) return;
+      $<HTMLTextAreaElement>('#c-ed-testo').value = this.senzaPulizia;
+      this.senzaPulizia = null;
+      $('#c-ed-pulito').textContent = 'Ho rimesso il testo com’era quando l’hai copiato.';
+      this.aggiornaAnteprima();
+    });
     $('#c-ed-elimina').addEventListener('click', async () => {
       const b = this.brano;
       if (!b || !confirm(`Eliminare «${b.titolo}»? Non si torna indietro.`)) return;

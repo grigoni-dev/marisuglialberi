@@ -291,3 +291,17 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Senza la migrazione 0020** il canzoniere funziona lo stesso; le impostazioni restano in coda sul telefono e partono quando la tabella c'è.
 - **Codice:** la regola in `src/components/plettro/canzoni/personali.ts` (pura, testata), l'invio in `band.ts`, il lettore in `vista.ts`.
 
+## Plettro: cercare e incollare testi e accordi (18/12/2026, scelta dell'utente)
+
+- **Niente recupero automatico dal web:** resta fuori dal perimetro (`PLETTRO.md`, sezione 7). I siti di accordi lo vietano nei termini d'uso, i testi sono protetti, non c'è un servizio ufficiale con gli accordi e uno scraper si romperebbe al primo cambio di pagina. La ricerca la fa la persona, nel suo browser.
+- **Cerca:** nell'editor «Cerca testo e accordi», e nel lettore di una canzone senza testo «Cerca in rete», aprono in una scheda nuova una ricerca Google di «titolo artista accordi». Nell'editor serve almeno il titolo.
+- **Incolla e pulisci:** quando si incolla nel riquadro del testo più di una riga, o si usa «Incolla dagli appunti», il testo viene ripulito prima di entrare:
+  - via le righe del sito: pulsanti, crediti, visualizzazioni e indirizzi; le righe di tablatura; i diagrammi degli accordi («Am x02210»); il markup di Ultimate Guitar; titolo e artista, ma solo in cima, perché il ritornello spesso ripete il titolo;
+  - capotasto («Capo 2», «Capotasto al 3° tasto», «No capo») e tonalità («Tonalità: Am», «Key: G») riempiono i campi se sono vuoti;
+  - il ritornello («Rit.», «Ritornello», «Chorus») diventa una sezione `{soc}`/`{eoc}`, fino alla prima riga vuota. «Rit. x2» senza niente sotto resta un'etichetta;
+  - più righe vuote di fila diventano una.
+  Il ChordPro si incolla com'è. Un messaggio dice cosa è stato tolto e trovato; «Rimetti com'era» rimette il testo copiato senza pulizia.
+- **Da completare:** nella libreria, «Solo da completare (N)» mostra le canzoni ancora senza testo. Nell'editor di una di queste, «Salva e passa alla prossima da completare» salva e apre la successiva in ordine alfabetico; finita la lista, ricomincia dall'inizio.
+- **Più file insieme:** «Importa file» nella libreria accettava già più file ChordPro o di testo insieme.
+- **Codice:** la pulizia in `src/lib/plettro/songs/pulisci.ts` (pura, testata), l'editor in `vista.ts`.
+
