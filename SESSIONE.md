@@ -16,18 +16,19 @@ Le Fasi 1 e 2 sono complete. Della Fase 3 sono fatti la mappa, l'albo degli ospi
 
 ## Da qui si riparte
 
-1. **Provare dal telefono le novità del 30/11:** "Aggiungi al calendario" (su iPhone deve aprire il calendario, su Android Google Calendar), Foto e video (anteprime, "Carica sempre i video", revoca dalla Privacy), "Chiedicela" e la scheda Canzoni, la scelta "Un altro DJ" nel modulo, Celi più veloce nel primo gioco. Cambiare dal pannello il titolo provvisorio del reel ("Dal vivo, in un reel").
-2. **La gara dei giochi si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore compare in /admin → Giochi → Vincitori e premi, dove si segna il premio consegnato. Decidere quale gadget dare. Dopo, scegliere dal pannello il gioco della gara successiva (se si cambia a metà, la gara riparte da zero).
-3. **Merch per Natale**: inserire dal pannello foto vere, prezzi, descrizioni e artisti; controllare su `/merch?anteprima`; poi aprirla a tutti (`IN_ARRIVO = false` in `src/pages/merch.astro` e la nota del menu in `Barra.astro` torna "lo ritiri al live").
-4. **Resend con il dominio**: aggiungere su Aruba i record DNS che indica Resend; sblocca "Avvisami" e le email da un indirizzo `@marisuglialberi.it`. Poi QR e volantini nuovi con `marisuglialberi.it`.
-5. **Contenuti dal pannello**: date nuove, foto, video, testimonianze, ospiti, collaboratori. Dopo aver inserito date passate già salvate prima della mappa: Date → "Trova le posizioni".
-6. **Foto di Giovanni Marinelli**: per ora no, per scelta. Se arriva, va accanto al suo nome nelle note di copertina.
-7. **Provare sul telefono pausa, musica e il Caddy** (volume, effetti, difficoltà). In locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
-8. **Statistiche**: attivare Web Analytics dal pannello di Vercel (il codice c'è già).
-9. Da completare nel kit: prese di corrente; foto più grandi per la stampa.
-10. Ultima rilettura dei testi con la band: Aziendale, bonus track, storia del panificio, bio del kit, didascalia della foto di gruppo.
-11. **In locale manca il `.env`** in questa cartella (clone del 17/11): per provare pannello e API su dev va ricreato da `.env.example` con le chiavi di dev.
-12. `npx astro check` segnala 2 errori in `src/lib/giochi/gettone.ts` (manca il tipo `Buffer`, servirebbe `@types/node`): non bloccano la build.
+1. **Plettro (`/plettro`) su telefono e tablet veri**, dopo la pubblicazione: aggiungerlo alla schermata Home di un iPhone/iPad e di un Android e verificare che si apra a schermo intero. Accordatore: precisione sulle corde basse del basso (Si0), errori d'ottava, latenza, microfono nell'app installata su iOS. Poi si parte con la fase 2 (lettore di canzoni, vedi `PLETTRO.md`).
+2. **Provare dal telefono le novità del 30/11:** "Aggiungi al calendario" (su iPhone deve aprire il calendario, su Android Google Calendar), Foto e video (anteprime, "Carica sempre i video", revoca dalla Privacy), "Chiedicela" e la scheda Canzoni, la scelta "Un altro DJ" nel modulo, Celi più veloce nel primo gioco. Cambiare dal pannello il titolo provvisorio del reel ("Dal vivo, in un reel").
+3. **La gara dei giochi si chiude l'11 dicembre a Salgareda**, all'inizio del live: il vincitore compare in /admin → Giochi → Vincitori e premi, dove si segna il premio consegnato. Decidere quale gadget dare. Dopo, scegliere dal pannello il gioco della gara successiva (se si cambia a metà, la gara riparte da zero).
+4. **Merch per Natale**: inserire dal pannello foto vere, prezzi, descrizioni e artisti; controllare su `/merch?anteprima`; poi aprirla a tutti (`IN_ARRIVO = false` in `src/pages/merch.astro` e la nota del menu in `Barra.astro` torna "lo ritiri al live").
+5. **Resend con il dominio**: aggiungere su Aruba i record DNS che indica Resend; sblocca "Avvisami" e le email da un indirizzo `@marisuglialberi.it`. Poi QR e volantini nuovi con `marisuglialberi.it`.
+6. **Contenuti dal pannello**: date nuove, foto, video, testimonianze, ospiti, collaboratori. Dopo aver inserito date passate già salvate prima della mappa: Date → "Trova le posizioni".
+7. **Foto di Giovanni Marinelli**: per ora no, per scelta. Se arriva, va accanto al suo nome nelle note di copertina.
+8. **Provare sul telefono pausa, musica e il Caddy** (volume, effetti, difficoltà). In locale: `/gioco/caddy?immortale`, e `&da=420` per partire da un certo km (solo in sviluppo).
+9. **Statistiche**: attivare Web Analytics dal pannello di Vercel (il codice c'è già).
+10. Da completare nel kit: prese di corrente; foto più grandi per la stampa.
+11. Ultima rilettura dei testi con la band: Aziendale, bonus track, storia del panificio, bio del kit, didascalia della foto di gruppo.
+12. **In locale manca il `.env`** in questa cartella (clone del 17/11): per provare pannello e API su dev va ricreato da `.env.example` con le chiavi di dev.
+13. `npx astro check` segnala 2 errori in `src/lib/giochi/gettone.ts` (manca il tipo `Buffer`, servirebbe `@types/node`): non bloccano la build.
 
 ## Scelte sui testi (12/11/2026)
 
@@ -102,6 +103,7 @@ Peso: 🟢 statica · 🟡 con pannello · 🔵 servizio esterno
 | 22 | Pagina privacy e pulizia automatica dei dati | 🟢 | ✅ | `/privacy` (titolare Giovanni Rigoni) e migrazione 0008 |
 | 23 | Menu a tutto schermo su telefono, con il tasto a occhiali da sole | 🟢 | ✅ | |
 | 24 | Giochi arcade e classifiche (aggiunta dall'utente) | 🟡 | ✅ | `/gioco`, "3 tequila sul palco, grazie", "Arrivo comunque in ritardo" e "In Caddy fino in Toscana", in pixel art, con livelli annunciati a schermo, pausa e musica a 8 bit. Sul telefono si gioca a tutto schermo con i tasti. La gara va da un live pubblico al successivo; scheda Giochi nel pannello con i vincitori. Migrazioni 0011, 0012 e 0013 |
+| 25 | Plettro: teoria, accordi e accordatore per chitarra e basso (aggiunta dall'utente, `PLETTRO.md`) | 🟢 | 🔵 fase 1 fatta | `/plettro`, non linkata e `noindex`, senza login. Fase 1 fatta il 18/12: accordi, scale, armonia, 13 lezioni, accordatore, installabile. Da provare su telefono e tablet veri. Poi fase 2 (lettore di canzoni) |
 
 ### Fase 3: idee in più
 

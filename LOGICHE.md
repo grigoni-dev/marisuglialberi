@@ -136,3 +136,16 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 
 - Il rider (`/kit/rider`, il PDF del kit e la scheda in `/kit`) ha la **lista dei canali** (10, dalla cassa alla voce dell'ospite) e i **monitor** (2 frontali e 1 batteria, in ear; in ear e bodypack sono nostri), presi dal rider della band (rev. 2, 29/11/2024). Il numero di telefono del rider originale **non** è sul sito: i contatti passano dal modulo.
 - Su fondo bianco, perché si stampa spesso in bianco e nero. In stampa il carattere è un po' più piccolo, così tutto sta in una pagina A4.
+
+## Plettro: teoria e accordatore (18/12/2026)
+
+Le specifiche complete sono in `PLETTRO.md`. Queste sono le scelte prese per il sito.
+
+- **Dove sta:** `/plettro`, una pagina sola con le sezioni via hash (`#accordi`, `#scale`, `#armonia`, `#lezioni`, `#accordatore`). Ogni sezione si può salvare nei preferiti.
+- **Chi la vede:** è pubblica ma **non linkata** da nessuna parte del sito. Ha `noindex, nofollow`, non c'è Analytics e non c'è nella sitemap (il sito non ne ha una). In `robots.txt` **non** c'è il `Disallow`: se il crawler non potesse aprire la pagina, non leggerebbe neanche il `noindex`.
+- **Niente login nelle fasi 1–4:** tutto gira nel browser e non ci sono dati sul server, quindi una password non proteggerebbe niente. Il login servirà solo al **canzoniere condiviso della band** (fase 4, punto 6.5): **un account a testa** per Giova, Celi, Coraz e Chambers, nella tabella `staff` con un ruolo nuovo (per esempio `band`). Il pannello `/admin` resta solo per l'admin.
+- **Memoria:** preferenze e lezioni fatte stanno in `localStorage`, sotto la chiave `plettro`, e solo sul dispositivo. I testi delle canzoni della fase 2 resteranno solo nel browser.
+- **Grafica:** è quella del sito (carta, inchiostro, angoli vivi, filetti, Schibsted e Atkinson), senza Barra e senza piè di pagina. La testata è nera. In più c'è il **tema scuro**, che segue il telefono. L'unico codice in più sono i colori dei gradi: fondamentale rossa, terze blu, quinte neutre, settime viola, estensioni teal. Sono stati scuriti un po' rispetto al prototipo, per il contrasto del testo bianco nei pallini.
+- **Installabile:** si aggiunge alla schermata Home da `/plettro` (manifest in `public/plettro/`, scope `/plettro/`). Si apre a schermo intero, con il nome "Plettro". Il service worker per l'offline arriverà con la modalità palco.
+- **Microfono:** si accende solo con "Avvia il microfono" e si spegne uscendo dalla sezione Accordatore. Se il microfono è negato compare il messaggio e resta il tono di riferimento. Sul sito non ci sono header che blocchino il microfono.
+- **Codice:** la logica musicale sta in `src/lib/plettro/` (TypeScript puro, testato con `npm test`), l'interfaccia in `src/components/plettro/`. Non ci sono framework.

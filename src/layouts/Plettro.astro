@@ -1,0 +1,35 @@
+---
+// Dedicated layout for Plettro: full height, no site header or footer, installable as a PWA
+// scoped to /plettro/. Not indexed and without analytics: it's a personal tool.
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import '../styles/global.css';
+import '../components/plettro/plettro.css';
+
+interface Props { title: string }
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content="Teoria, accordi e accordatore per chitarra e basso." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#111111" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="manifest" href="/plettro/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/plettro/icons/plettro.svg" />
+    <link rel="apple-touch-icon" href="/plettro/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Plettro" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </head>
+  <body class="pl">
+    <a class="salta" href="#contenuto">Vai al contenuto</a>
+    <slot />
+  </body>
+</html>
