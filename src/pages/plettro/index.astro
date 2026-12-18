@@ -206,6 +206,14 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
             <div class="pl-passo"><button type="button" data-dim="-2" aria-label="Testo più piccolo">A−</button><output id="c-dim">20</output><button type="button" data-dim="2" aria-label="Testo più grande">A+</button></div>
           </div>
           <div class="pl-comando">
+            <label class="pl-lbl" for="c-strumento">Il tuo strumento</label>
+            <select id="c-strumento" class="pl-select-passo"></select>
+          </div>
+          <div class="pl-comando" id="c-accordi-voce-c" hidden>
+            <span class="pl-lbl" id="c-l-av">Accordi</span>
+            <button type="button" class="pl-chip" id="c-accordi-voce" aria-pressed="false" aria-labelledby="c-l-av c-accordi-voce">Mostra</button>
+          </div>
+          <div class="pl-comando">
             <span class="pl-lbl" id="c-l-semp">Semplifica</span>
             <div class="pl-seg" id="c-semplifica" role="group" aria-labelledby="c-l-semp"><button type="button" data-s="0">No</button><button type="button" data-s="1">Un po'</button><button type="button" data-s="2">Molto</button></div>
           </div>
@@ -245,6 +253,14 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
               <button type="button" class="pl-link" id="c-stampa">Stampa<span class="pl-freccia" aria-hidden="true"></span></button>
             </div>
             <p class="pl-muto pl-piccolo">In modalità palco: tocca la parte bassa dello schermo per andare avanti, quella alta per tornare indietro. Con un pedale Bluetooth vanno bene Pagina giù, le frecce e la barra spaziatrice. Nella scaletta, tieni premuto per passare alla canzone dopo.</p>
+          </div>
+        </details>
+        <details class="pl-altro" id="c-parti">
+          <summary>Parti per strumento</summary>
+          <div class="pl-altro-corpo">
+            <p class="pl-muto pl-piccolo">Scrivi qui la parte di uno strumento: il giro di basso, il riff, la seconda voce, gli stop del cajon. Ogni riquadro compare nel testo sotto la sua sezione, per chi ha scelto quello strumento; «Ritornello» compare a ogni ritornello. Le sezioni sono le etichette del testo (Intro, Strofa, Rit.…). Le parti fanno parte della canzone: le vede tutta la band.</p>
+            <div class="pl-campo"><label class="pl-lbl" for="c-parti-strumento">Parte di</label><select id="c-parti-strumento"></select></div>
+            <div id="c-parti-campi"></div>
           </div>
         </details>
         <details class="pl-altro" id="c-voce">

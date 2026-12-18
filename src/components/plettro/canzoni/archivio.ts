@@ -4,6 +4,7 @@ import type { LivelloSemplifica } from '../../../lib/plettro/songs/simboli';
 import type { IdTempo } from '../../../lib/plettro/audio/metronomo';
 import type { NotaMelodia } from '../../../lib/plettro/theory/harmony';
 import repertorio from '../../../data/repertorio.json';
+import type { Parti } from '../../../lib/plettro/songs/parti';
 
 export interface Brano {
   id: string;
@@ -28,6 +29,8 @@ export interface Brano {
   melodiaAlto?: number | null;
   /** Melody transcribed from the voice (beats), for the range and the second voice. */
   melodia?: NotaMelodia[] | null;
+  /** Instrument parts by section (bass line, riff, backing vocals…), shared with the band. */
+  parti?: Parti;
   /** Came from the band's setlist (src/data/repertorio.json): title and artist only, lyrics added by hand. */
   repertorio?: boolean;
   /** Also in the band's shared songbook (the database); `modificataDa` is the member who last changed it. */

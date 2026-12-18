@@ -1,5 +1,6 @@
 // Song as HTML: chords above the words, chorus marked, chords as buttons that open the diagram.
 import type { Canzone, Pezzo } from '../../../lib/plettro/songs/canzone';
+import { sezioneDi, TUTTA } from '../../../lib/plettro/songs/parti';
 import { scriviSimbolo, type Simbolo } from '../../../lib/plettro/songs/simboli';
 import type { Notazione } from '../../../lib/plettro/theory/notes';
 
@@ -9,9 +10,18 @@ const ETICHETTE = { ritornello: 'Ritornello', strofa: '', bridge: 'Bridge', tab:
 
 /**
  * Returns the HTML and the list of shown chords; buttons carry data-ch, the index in that list.
- * `trasforma` applies transposition, capo and simplification.
+ * `trasforma` applies transposition, capo and simplification. `parte` gives the text of the
+ * player's own part for a section key: it is shown under that section's label (and at the top
+ * for the whole song). Parts are not lyric lines: they never carry the `pl-r` class.
  */
-export function rendiCanzone(c: Canzone, trasforma: (s: Simbolo) => Simbolo, notazione: Notazione, interattivo = true) {
+export function rendiCanzone(
+  c: Canzone, trasforma: (s: Simbolo) => Simbolo, notazione: Notazione, interattivo = true,
+  parte?: { nome: string; testo: (chiave: string) => string | null },
+) {
+  const blocco = (chiave: string | null) => {
+    const t = chiave !== null && parte?.testo(chiave);
+    return t ? `<div class="pl-parte"><span class="pl-parte-chi">${esc(parte!.nome)}</span><pre>${esc(t)}</pre></div>` : '';
+  };
   const accordi: Simbolo[] = [];
   const indice = new Map<string, number>();
   const bottone = (s: Simbolo) => {
@@ -33,16 +43,16 @@ export function rendiCanzone(c: Canzone, trasforma: (s: Simbolo) => Simbolo, not
     const [, primo, resto] = /^(\S*)([\s\S]*)$/.exec(p.testo)!;
     return `<span class="pl-ac">${sopra}<span>${primo ? esc(primo) : '&nbsp;'}</span></span>${esc(resto)}`;
   };
-  let h = '';
+  let h = blocco(TUTTA);
   let aperte = 0;
   for (const r of c.righe) {
     switch (r.tipo) {
       case 'vuota': h += '<div class="pl-vuota"></div>'; break;
-      case 'commento': h += `<p class="pl-com">${esc(r.testo)}</p>`; break;
+      case 'commento': h += `<p class="pl-com">${esc(r.testo)}</p>${blocco(sezioneDi(r))}`; break;
       case 'tab': h += `<pre class="pl-tab">${esc(r.testo)}</pre>`; break;
       case 'inizio': {
         const et = r.etichetta || ETICHETTE[r.sezione];
-        h += `<div class="pl-sez pl-sez-${r.sezione}">${et ? `<p class="pl-com">${esc(et)}</p>` : ''}`;
+        h += `<div class="pl-sez pl-sez-${r.sezione}">${et ? `<p class="pl-com">${esc(et)}</p>` : ''}${blocco(sezioneDi(r))}`;
         aperte++;
         break;
       }
@@ -50,7 +60,7 @@ export function rendiCanzone(c: Canzone, trasforma: (s: Simbolo) => Simbolo, not
       case 'testo': {
         const conAccordi = r.pezzi.some((p) => p.accordo || p.grezzo);
         const solo = conAccordi && r.pezzi.every((p) => !p.testo.trim());
-        h += `<p class="pl-r${conAccordi ? ' pl-r-acc' : ''}">${r.pezzi.map((p) => pezzo(p, solo)).join('')}</p>`;
+        h += `<p class="pl-r${conAccordi ? ' pl-r-acc' : ''}${solo ? ' pl-r-solo' : ''}">${r.pezzi.map((p) => pezzo(p, solo)).join('')}</p>`;
       }
     }
   }
