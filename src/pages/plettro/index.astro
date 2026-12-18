@@ -71,6 +71,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
             <label class="pl-lbl" for="c-cerca">Cerca per titolo, artista o parole</label>
             <input type="search" id="c-cerca" autocomplete="off" />
             <label class="pl-spunta-campo"><input type="checkbox" id="c-preferite" /> Solo le preferite</label>
+            <label class="pl-spunta-campo" id="c-dafare-campo" hidden><input type="checkbox" id="c-dafare" /> <span id="c-dafare-t">Solo da completare</span></label>
           </div>
           <ul class="pl-tracce" id="c-lista"></ul>
           <p class="pl-muto" id="c-vuoto" hidden></p>
@@ -145,6 +146,14 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
           <div class="pl-campo"><label class="pl-lbl" for="c-ed-tonalita">Tonalità (facoltativa, es. Sol o Am)</label><input id="c-ed-tonalita" maxlength="12" /></div>
           <div class="pl-campo"><label class="pl-lbl" for="c-ed-capo">Capotasto</label><input id="c-ed-capo" type="number" min="0" max="11" inputmode="numeric" /></div>
         </div>
+        <div class="pl-nota pl-ed-cerca">
+          <p><b>Da dove prendere testo e accordi.</b> Cerca la canzone, scegli la versione che ti convince e copia tutto, dal titolo all'ultima riga. Poi incollalo qui sotto: tolgo io quello che il sito ci aggiunge (tablature, diagrammi, pulsanti) e leggo capotasto e tonalità. Controlla sempre gli accordi: in rete sono spesso sbagliati.</p>
+          <div class="pl-bottoni">
+            <button type="button" class="pl-chip" id="c-ed-cerca">Cerca testo e accordi</button>
+            <button type="button" class="pl-chip" id="c-ed-incolla" hidden>Incolla dagli appunti</button>
+          </div>
+        </div>
+        <p class="pl-msg" id="c-ed-pulito" role="status" aria-live="polite"></p>
         <div class="pl-campo">
           <label class="pl-lbl" for="c-ed-testo">Testo con gli accordi</label>
           <p class="pl-muto pl-piccolo" id="c-ed-aiuto">Incolla il testo con gli accordi sulla riga sopra le parole, come nei canzonieri, oppure in formato ChordPro. Gli accordi possono essere scritti Do Re Mi o C D E. Per un ritornello scrivi <code>{'{soc}'}</code> prima e <code>{'{eoc}'}</code> dopo.</p>
@@ -156,6 +165,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
         <div class="pl-brano pl-anteprima" id="c-ed-anteprima"></div>
         <div class="pl-bottoni">
           <button type="submit" class="pl-bottone">Salva</button>
+          <button type="button" class="pl-chip" id="c-ed-prossima" hidden>Salva e passa alla prossima</button>
           <a class="pl-link" href="#canzoni" id="c-ed-annulla">Annulla</a>
         </div>
         <button type="button" class="pl-link pl-pericolo" id="c-ed-elimina" hidden>Elimina la canzone</button>

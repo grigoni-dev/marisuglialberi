@@ -418,7 +418,7 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 
 ## 7. Fuori dal perimetro (deciso)
 
-- Ricerca e scraping automatico di testi e accordi da siti web: fragile e vietato dai termini d'uso.
+- Ricerca e scraping automatico di testi e accordi da siti web: fragile e vietato dai termini d'uso. Al suo posto, dal 18/12/2026, c'è «Cerca e incolla»: la ricerca si apre nel browser di chi usa l'app, e il testo copiato viene ripulito nell'editor (regole in `LOGICHE.md`).
 - Pubblicazione sugli store.
 - Account utente aperti al pubblico. Gli account esistono solo per i membri della band, nel canzoniere condiviso (6.5).
 

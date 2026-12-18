@@ -658,3 +658,7 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
 @media (prefers-reduced-motion: reduce) {
   .pl-k-band img, .pl-k-nota, .pl-k-batti { animation: none; }
 }
+
+/* Editor: where to take lyrics and chords from. */
+.pl-ed-cerca { max-width: 72ch; margin-bottom: var(--s-3); }
+.pl-ed-cerca .pl-bottoni { margin-top: var(--s-3); }
