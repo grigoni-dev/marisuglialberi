@@ -1,6 +1,6 @@
 // The Songs section: library, setlists, editor, reader, stage mode.
 // Routes: #canzoni, #canzoni/scalette, #canzoni/nuova, #canzoni/<id>, #canzoni/<id>?s=<setlist>,
-// #canzoni/<id>/modifica, #canzoni/scaletta/<id>.
+// #canzoni/<id>/modifica, #canzoni/scaletta/<id>, #canzoni/karaoke/<setlist>.
 import type { Suonatore } from '../../../lib/plettro/audio/synth';
 import { leggiCanzone, scriviChordPro, scriviTestoConAccordi, type Canzone } from '../../../lib/plettro/songs/canzone';
 import { leggiSimbolo, scriviSimbolo, tipoPerDiagramma, type LivelloSemplifica, type Simbolo } from '../../../lib/plettro/songs/simboli';
@@ -31,13 +31,14 @@ import { eventi, Inseguitore } from '../../../lib/plettro/ascolto/accordi';
 import { Orecchio } from './orecchio';
 import { DalVivo } from './dalvivo';
 import { elencoNomi, type Posto } from './insieme';
+import { Karaoke } from './karaoke';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const piano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const STELLA = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="var(--riempi, none)" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/></svg>';
 
-const SOTTOVISTE = ['c-elenco', 'c-scaletta', 'c-editor', 'c-lettore'] as const;
+const SOTTOVISTE = ['c-elenco', 'c-scaletta', 'c-editor', 'c-lettore', 'c-karaoke'] as const;
 
 export class VistaCanzoni {
   private brano: A.Brano | null = null;
@@ -64,6 +65,7 @@ export class VistaCanzoni {
   private dalVivo = new DalVivo((p) => this.seguiBand(p), () => this.disegnaDalVivo());
   /** The song we're moving to because the band went there (not a choice of ours). */
   private seguendo: Posto | null = null;
+  private karaoke = new Karaoke();
   /** The reader started the metronome (count-in or clicks): it stops it when leaving. */
   private metroMio = false;
   private inConto = false;
@@ -114,6 +116,7 @@ export class VistaCanzoni {
     $('#c-accesso').hidden = !this.chiusa;
     if (this.chiusa) {
       this.lascia();
+      this.karaoke.chiudi();
       for (const v of SOTTOVISTE) $(`#${v}`).hidden = true;
       // Leave no lyrics behind in the page after signing out.
       for (const id of ['#c-lista', '#c-scalette', '#c-sc-lista', '#c-ed-anteprima', '#c-testo']) $(id).innerHTML = '';
@@ -128,8 +131,10 @@ export class VistaCanzoni {
     // Moving between songs keeps scrolling state and the stage; any other page leaves them.
     const lettura = parti.length === 1 && parti[0] !== 'nuova' && parti[0] !== 'scalette';
     if (!lettura) this.lascia();
+    if (parti[0] !== 'karaoke') this.karaoke.chiudi();
     let vista: (typeof SOTTOVISTE)[number] = 'c-elenco';
-    if (parti[0] === 'nuova') { vista = 'c-editor'; await this.editor(null); }
+    if (parti[0] === 'karaoke' && parti[1]) { vista = 'c-karaoke'; $('#c-karaoke').hidden = false; await this.karaoke.apri(parti[1]); }
+    else if (parti[0] === 'nuova') { vista = 'c-editor'; await this.editor(null); }
     else if (parti[0] === 'scaletta' && parti[1]) { vista = 'c-scaletta'; await this.scaletta(parti[1]); }
     else if (parti[0] && parti[0] !== 'scalette') {
       const b = await A.brano(parti[0]);
@@ -174,6 +179,12 @@ export class VistaCanzoni {
     this.fermaVoce();
     this.ascolto.chiudi();
     this.fermaAscolto();
+  }
+
+  /** Leaving the Songs tab: the reader and the karaoke screen too. */
+  esci() {
+    this.lascia();
+    this.karaoke.chiudi();
   }
 
   /* ---------- Library ---------- */
@@ -237,6 +248,8 @@ export class VistaCanzoni {
     $('#c-sc-vuota').hidden = s.brani.length > 0;
     $<HTMLButtonElement>('#c-sc-palco').disabled = s.brani.length === 0;
     $<HTMLButtonElement>('#c-sc-pdf').disabled = s.brani.length === 0;
+    $<HTMLAnchorElement>('#c-sc-karaoke').href = `#canzoni/karaoke/${s.id}`;
+    $('#c-sc-karaoke').hidden = s.brani.length === 0;
     // Songs already in the setlist are left out, so the list shrinks as the setlist grows.
     const dentro = new Set(s.brani);
     const opzioni = [...brani.values()].filter((b) => !dentro.has(b.id)).sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
@@ -459,7 +472,7 @@ export class VistaCanzoni {
     }
     this.branoAscolto = null;
     this.seguiBrano();
-    this.orecchio.avvia(() => this.inseguitore, (r) => this.evidenzia(r, true));
+    this.orecchio.avvia(() => this.inseguitore, (r) => { this.evidenzia(r, true); this.dalVivo.segnaRiga(r); });
     this.aggiornaAscolta();
     void this.schermo.accendi();
   }
@@ -742,7 +755,8 @@ export class VistaCanzoni {
     bt.hidden = !this.dalVivo.attivo;
     bt.setAttribute('aria-pressed', String(this.dalVivo.segui));
     const con = this.dalVivo.compagni.length ? `con ${elencoNomi(this.dalVivo.compagni)}` : 'nessun altro collegato';
-    bt.textContent = this.dalVivo.segui ? `Dal vivo ${con} · segui` : 'Sganciato dalla band · riaggancia';
+    const schermo = this.dalVivo.schermo ? ' · karaoke collegato' : '';
+    bt.textContent = this.dalVivo.segui ? `Dal vivo ${con}${schermo} · segui` : 'Sganciato dalla band · riaggancia';
   }
 
   private vaiInScaletta(passo: 1 | -1) {
@@ -842,6 +856,7 @@ export class VistaCanzoni {
       location.hash = `canzoni/${s.brani[0]}?s=${s.id}`;
     });
     $('#c-sc-pdf').addEventListener('click', () => void this.scaricaPdf());
+    this.karaoke.collega();
     $('#c-sc-elimina').addEventListener('click', async () => {
       const s = this.scalettaAperta;
       if (!s || !confirm(`Eliminare la scaletta «${s.nome}»? Le canzoni restano nella libreria.`)) return;
@@ -905,12 +920,13 @@ export class VistaCanzoni {
       if (this.saltaClick) { this.saltaClick = false; return; }
       const ch = (e.target as HTMLElement).closest<HTMLElement>('[data-ch]');
       if (ch) { this.apriAccordo(Number(ch.dataset.ch)); return; }
-      // Listening: a tap on a line says "we're here".
+      // Listening, or a karaoke screen following: a tap on a line says "we're here".
       const riga = (e.target as HTMLElement).closest<HTMLElement>('.pl-r');
-      if (this.inseguitore && riga) {
-        const i = [...$('#c-testo').querySelectorAll('.pl-r')].indexOf(riga);
-        this.inseguitore.imposta(i);
-        this.evidenzia(this.inseguitore.riga, false);
+      if (riga && (this.inseguitore || (this.inPalco && this.dalVivo.schermo))) {
+        let i = [...$('#c-testo').querySelectorAll('.pl-r')].indexOf(riga);
+        if (this.inseguitore) { this.inseguitore.imposta(i); i = this.inseguitore.riga; }
+        this.evidenzia(i, false);
+        this.dalVivo.segnaRiga(i);
         return;
       }
       if (this.inPalco) pagina((e as MouseEvent).clientY < innerHeight / 3 ? -1 : 1);

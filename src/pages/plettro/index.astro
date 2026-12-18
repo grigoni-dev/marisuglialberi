@@ -92,6 +92,7 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
         <div class="pl-bottoni">
           <button type="button" class="pl-bottone" id="c-sc-palco"><span class="pl-triangolo" aria-hidden="true"></span>Suona dal vivo</button>
           <button type="button" class="pl-chip" id="c-sc-pdf">Scarica il PDF da palco</button>
+          <a class="pl-chip" id="c-sc-karaoke" href="#canzoni/scalette">Karaoke sul maxischermo</a>
         </div>
         <p class="pl-muto pl-piccolo">Per ogni canzone puoi scrivere una nota da palco («attacca la chitarra», «finale doppio») e scegliere la tonalità della serata: vale solo in questa scaletta. Il PDF è il foglio da stampare e attaccare a terra: un A4, al massimo fronte e retro, con titoli grandi, capotasto, tonalità, BPM e nota da palco.</p>
         <ol class="pl-tracce pl-tracce-num" id="c-sc-lista"></ol>
@@ -101,6 +102,37 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
           <button type="submit" class="pl-chip">Aggiungi</button>
         </form>
         <button type="button" class="pl-link pl-pericolo" id="c-sc-elimina">Elimina la scaletta</button>
+      </div>
+
+      <!-- Karaoke on the big screen -->
+      <div id="c-karaoke" class="pl-karaoke" hidden>
+        <div class="pl-k-luci" id="c-k-luci" aria-hidden="true"></div>
+        <div class="pl-k-testa">
+          <a class="pl-k-tasto" id="c-k-esci" href="#canzoni/scalette">Esci</a>
+          <span class="pl-k-info"><b id="c-k-titolo"></b><span id="c-k-scaletta"></span></span>
+          <span class="pl-k-stato" id="c-k-stato" role="status"></span>
+          <button type="button" class="pl-k-tasto" id="c-k-intero">Schermo intero</button>
+        </div>
+        <div class="pl-k-palco">
+          <div class="pl-k-band pl-k-sx" id="c-k-band-sx" aria-hidden="true"></div>
+          <div class="pl-k-centro">
+            <div class="pl-k-cartello" id="c-k-cartello">
+              <span class="pl-k-c-sopra" id="c-k-c-sopra"></span>
+              <b class="pl-k-c-titolo" id="c-k-c-titolo"></b>
+              <span class="pl-k-c-artista" id="c-k-c-artista"></span>
+              <span class="pl-k-c-sotto" id="c-k-c-sotto"></span>
+              <b class="pl-k-conto" id="c-k-conto" aria-live="polite"></b>
+            </div>
+            <div class="pl-k-righe" id="c-k-righe" hidden>
+              <span class="pl-k-etichetta">Ritornello</span>
+              <p class="pl-k-ora" id="c-k-ora"></p>
+              <p class="pl-k-dopo" id="c-k-dopo"></p>
+              <img class="pl-k-pallina" id="c-k-pallina" alt="" hidden />
+            </div>
+          </div>
+          <div class="pl-k-band pl-k-dx" id="c-k-band-dx" aria-hidden="true"></div>
+        </div>
+        <p class="pl-k-piede">Mari sugli alberi</p>
       </div>
 
       <!-- Editor -->

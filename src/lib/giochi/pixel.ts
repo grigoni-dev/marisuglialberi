@@ -54,6 +54,20 @@ export function specchio(s: Sprite): Sprite {
   return { w: s.w, h: s.h, tela };
 }
 
+/** A 1px outline around a sprite, so dark clothes still show on a dark ground. */
+export function contorno(s: Sprite, colore = TAVOLOZZA.c): Sprite {
+  const w = s.w + 2, h = s.h + 2;
+  const sagoma = document.createElement('canvas');
+  sagoma.width = w; sagoma.height = h;
+  const g = sagoma.getContext('2d')!;
+  for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(s.tela, dx, dy);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = colore; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(s.tela, 1, 1);
+  return { w, h, tela: sagoma };
+}
+
 // ---------------------------------------------------------------- the band
 
 /** Giova: black cap with the brim forward, dark beard, black tee. Wider body. */

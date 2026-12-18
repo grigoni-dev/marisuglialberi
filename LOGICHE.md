@@ -263,3 +263,18 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Con le altre funzioni:** seguendo la band lo scorrimento si ferma. L'ascolto (fase 3) continua e riparte dall'inizio della nuova canzone.
 - **Barra del palco:** sul telefono il titolo sta sulla prima riga e i bottoni occupano tutta la seconda. Il testo comincia sotto la barra, qualunque sia la sua altezza.
 - **Codice:** la regola di chi seguire è in `src/components/plettro/canzoni/insieme.ts` (pura, testata), il canale in `dalvivo.ts`.
+
+## Plettro: karaoke sul maxischermo (18/12/2026, scelte dell'utente)
+
+- **Cosa fa:** ai live, su un monitor o un proiettore, il pubblico legge il testo della canzone che la band sta suonando e lo canta con lei. Si apre dalla pagina della scaletta con «Karaoke sul maxischermo» (`#canzoni/karaoke/<id>`).
+- **Dove sta il testo:** solo sullo schermo, mai a un indirizzo pubblico. Lo apre un membro della band sul portatile collegato al maxischermo, dopo l'accesso al canzoniere: i testi sono coperti da diritti e restano dietro l'accesso, come il resto del canzoniere.
+- **Chi guida:** il telefono sul palco. Il portatile entra nella scaletta dal vivo come «schermo»: segue e basta, non guida mai e non compare tra i compagni («karaoke collegato» nella barra del palco). Va sulla canzone scelta per ultima; se nessuno ha ancora scelto, va dove sono i telefoni.
+- **La riga:** il telefono manda il numero della riga a cui è arrivato, con «Ascolta» (che segue gli accordi) oppure con un tocco sulla riga, che funziona in modalità palco quando c'è uno schermo collegato. Passa solo il numero, mai il testo. Vince la riga mandata per ultima da un telefono sulla stessa canzone. Un telefono sganciato dalla band non la manda.
+- **Cosa si vede:** la riga di adesso molto grande, senza accordi, e sotto più piccola la prossima da cantare. Le parole già cantate diventano rosse e un plettro pixel saltella da una parola all'altra. Il ritmo delle parole è stimato dai BPM e dalle «battute per riga» della canzone, in proporzione alle sillabe; senza BPM una riga dura 4,5 secondi. Ogni nuova riga dal telefono rimette tutto a posto. Le righe solo strumentali sono tre note pixel; il ritornello ha l'etichetta «Ritornello».
+- **Contorno:** Giova, Celi, Coraz e Chambers in pixel, due per lato, saltellano a tempo coi BPM; in alto le lucine. Sul telefono o in una finestra stretta la band sta sotto il testo.
+- **Tra le canzoni:** il cartello «Prossima canzone», il titolo, «Pronti?» e il conto 3-2-1, poi la prima riga in attesa. Se arriva una riga dal palco, il cartello si chiude subito. Prima che la band apra il palco c'è «Karaoke · Mari sugli alberi · Tra poco si canta tutti insieme».
+- **Il portatile:** «Schermo intero» (o il tasto F), schermo sempre acceso, puntatore e bottoni che spariscono se il mouse sta fermo. Le frecce, lo spazio e Pagina giù/su spostano la riga a mano; N e P cambiano canzone. Senza Supabase, o senza accesso, il karaoke va solo con la tastiera. Con «riduci movimento» niente salti.
+- **Canzoni senza testo:** lo schermo mostra «Questa la suoniamo noi».
+- **SIAE:** il karaoke mostra testi di altri autori in pubblico. Va dichiarato nel borderò come il resto della serata; se il locale lo chiede, vale la licenza della serata. Da verificare con chi organizza.
+- **Codice:** righe, sillabe e tempi in `src/lib/plettro/karaoke.ts` (pura, testata); la scelta di canzone e riga per lo schermo in `insieme.ts`; la schermata in `src/components/plettro/canzoni/karaoke.ts`; il contorno chiaro degli sprite in `src/lib/giochi/pixel.ts`.
+

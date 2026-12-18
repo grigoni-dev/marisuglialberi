@@ -292,7 +292,7 @@ function disegna() {
   segna($('#nota'), 'n', S.nota);
   if (v !== 'armonia') fermaGiro();
   if (v !== 'accordatore') accordatore.ferma();
-  if (v !== 'canzoni') canzoni.lascia();
+  if (v !== 'canzoni') canzoni.esci();
   if (v !== 'voce') voce.lascia();
   const resto = (x: string) => location.hash.slice(1).replace(new RegExp(`^${x}/?`), '');
   ({
