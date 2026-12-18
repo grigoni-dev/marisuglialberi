@@ -25,7 +25,7 @@ import { lampeggia, type MotoreMetronomo } from '../metronomo';
 import { Ascolto, MESSAGGIO_MICROFONO } from '../voce/ascolto';
 import { Rullo } from '../voce/rullo';
 import { pdfScaletta, type RigaPdf } from '../../../lib/plettro/songs/pdf';
-import type { Band } from './band';
+import { bandConfigurata, type Band } from './band';
 import { conOttava } from '../voce/vista';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -79,19 +79,35 @@ export class VistaCanzoni {
   private repertorioPronto: Promise<void> | null = null;
   /** The band's shared songbook (set by app.ts); null when Supabase isn't configured. */
   band: Band | null = null;
+  /** The last route drawn, to draw it again after signing in. */
+  private percorso = '';
 
-  /** The band's setlist goes into the library once, before the first list is drawn. Signed-in
-   *  members skip it: the songbook already starts from the same list. */
+  /** Without Supabase, the band's setlist goes into the local library once, before the first
+   *  list is drawn. With Supabase the songbook already starts from the same list. */
   private repertorio() {
-    if (S.band) return Promise.resolve();
+    if (S.band || bandConfigurata) return Promise.resolve();
     this.repertorioPronto ??= A.caricaRepertorio(S.repertorio).then((r) => {
       if (!A.soloMemoria) { S.repertorio = r; salva(); }
     }).catch(() => undefined);
     return this.repertorioPronto;
   }
 
+  /** With Supabase configured, songs belong to the band: no account, no songs. */
+  private get chiusa() { return bandConfigurata && !S.band; }
+
   async disegna(percorso: string) {
     const n = ++this.richiesta;
+    this.percorso = percorso;
+    $('#c-accesso').hidden = !this.chiusa;
+    if (this.chiusa) {
+      this.lascia();
+      for (const v of SOTTOVISTE) $(`#${v}`).hidden = true;
+      // Leave no lyrics behind in the page after signing out.
+      for (const id of ['#c-lista', '#c-scalette', '#c-sc-lista', '#c-ed-anteprima', '#c-testo']) $(id).innerHTML = '';
+      $<HTMLTextAreaElement>('#c-ed-testo').value = '';
+      this.scalettaAperta = null;
+      return;
+    }
     await this.repertorio();
     const [via, query] = percorso.split('?');
     const parti = via.split('/').filter(Boolean);
@@ -121,6 +137,12 @@ export class VistaCanzoni {
    * typing in it (their field would lose focus). The open reader is left alone.
    */
   async ridisegna() {
+    // Signing in or out opens or closes the whole section.
+    if ($('#c-accesso').hidden === this.chiusa) {
+      if (!$('#v-canzoni').hidden) await this.disegna(this.percorso);
+      else $('#c-accesso').hidden = !this.chiusa;
+      return;
+    }
     if (!S.band) this.repertorioPronto = null;
     const attivo = document.activeElement;
     const scrive = attivo instanceof HTMLInputElement || attivo instanceof HTMLTextAreaElement || attivo instanceof HTMLSelectElement;
@@ -201,10 +223,13 @@ export class VistaCanzoni {
     $('#c-sc-vuota').hidden = s.brani.length > 0;
     $<HTMLButtonElement>('#c-sc-palco').disabled = s.brani.length === 0;
     $<HTMLButtonElement>('#c-sc-pdf').disabled = s.brani.length === 0;
-    const opzioni = [...brani.values()].sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
+    // Songs already in the setlist are left out, so the list shrinks as the setlist grows.
+    const dentro = new Set(s.brani);
+    const opzioni = [...brani.values()].filter((b) => !dentro.has(b.id)).sort((a, b) => a.titolo.localeCompare(b.titolo, 'it'));
     $('#c-sc-brano').innerHTML = opzioni.length
       ? opzioni.map((b) => `<option value="${b.id}">${esc(b.titolo)}${b.artista ? ` · ${esc(b.artista)}` : ''}</option>`).join('')
-      : '<option value="">Nessuna canzone nella libreria</option>';
+      : `<option value="">${brani.size ? 'Ci sono già tutte le canzoni' : 'Nessuna canzone nella libreria'}</option>`;
+    $<HTMLButtonElement>('#c-sc-aggiungi button[type=submit]').disabled = opzioni.length === 0;
   }
 
   /** The stage sheet: one row per song, with the key of the night, capo, BPM and stage note. */
@@ -669,10 +694,11 @@ export class VistaCanzoni {
       e.preventDefault();
       const s = this.scalettaAperta;
       const id = $<HTMLSelectElement>('#c-sc-brano').value;
-      if (!s || !id) return;
+      if (!s || !id || s.brani.includes(id)) return;
       s.brani.push(id);
       await A.salvaScaletta(s);
       await this.scaletta(s.id);
+      $<HTMLSelectElement>('#c-sc-brano').focus();
     });
     $('#c-sc-palco').addEventListener('click', async () => {
       const s = this.scalettaAperta;

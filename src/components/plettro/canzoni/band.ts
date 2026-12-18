@@ -94,7 +94,7 @@ export class Band {
     try { localStorage.removeItem(CHIAVE_AUTH); } catch { /* ignore */ }
     A.osserva.cambio = null;
     await A.togliCopieBand();
-    // Back to a visitor's library: the setlist titles are offered again on the next draw.
+    // Back to the sign-in screen; the local setlist list starts over if Supabase ever goes away.
     S.band = null; S.coda = []; S.bandNomi = {}; S.bandOra = 0; S.repertorio = [];
     salva();
     this.disegna();
@@ -145,12 +145,8 @@ export class Band {
 
   disegna(inCorso?: string) {
     if (!bandConfigurata) return;
-    $('#c-band-fuori').hidden = this.dentro;
-    $('#c-band-dentro').hidden = !this.dentro;
-    $('#c-dove').textContent = this.dentro
-      ? 'Canzoni e scalette sono nel canzoniere della band: le vedono e le modificano solo i membri. Questo telefono ne tiene una copia, per usarle anche senza rete.'
-      : 'Testi e accordi restano solo su questo dispositivo: non vanno su nessun server.';
     if (!S.band) return;
+    $('#c-dove').textContent = 'Canzoni e scalette sono nel canzoniere della band: le vedono e le modificano solo i membri. Questo telefono ne tiene una copia, per usarle anche senza rete.';
     $('#c-band-nome').textContent = S.band.nome;
     const n = S.coda.length;
     $('#c-band-stato').textContent = inCorso
@@ -182,7 +178,7 @@ export class Band {
       const errore = await this.entra(String(f.get('email') ?? '').trim(), String(f.get('password') ?? ''));
       bt.disabled = false;
       msg.textContent = errore ?? '';
-      if (!errore) { form.reset(); this.disegna(); }
+      if (!errore) { form.reset(); this.disegna(); this.aggiornato(); }
     });
     $('#c-band-esci').addEventListener('click', () => void this.esci());
     $('#c-band-aggiorna').addEventListener('click', () => void this.sincronizza(true));
