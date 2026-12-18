@@ -4,6 +4,7 @@
 import type { Suonatore } from '../../../lib/plettro/audio/synth';
 import { leggiCanzone, scriviChordPro, scriviTestoConAccordi, sembraChordPro, type Canzone } from '../../../lib/plettro/songs/canzone';
 import { ripulisci } from '../../../lib/plettro/songs/pulisci';
+import { conParte, nomeSezione, pulisciParti, sezioni, STRUMENTI, type Strumento } from '../../../lib/plettro/songs/parti';
 import { leggiSimbolo, scriviSimbolo, tipoPerDiagramma, type LivelloSemplifica, type Simbolo } from '../../../lib/plettro/songs/simboli';
 import { BattitoATocco, velocitaDaBpm } from '../../../lib/plettro/songs/tempo';
 import { accordiUsati, proponiCapo, tonalitaMostrate, trasformatore } from '../../../lib/plettro/songs/trasporto';
@@ -77,6 +78,9 @@ export class VistaCanzoni {
   private karaoke = new Karaoke();
   /** Library filter: only the songs without lyrics yet. */
   private soloDaFare = false;
+  /** Instrument whose part is open in the parts panel, and the redraw after typing in it. */
+  private strumentoParti: Strumento = 'chitarra';
+  private ridisegnoParti: ReturnType<typeof setTimeout> | undefined;
   /** The editor's text as it would be without the cleaning, to put it back. */
   private senzaPulizia: string | null = null;
   /** Signed in: the song as stored, while the reader shows it with this member's own settings. */
@@ -434,6 +438,8 @@ export class VistaCanzoni {
     this.fermaVoce();
     this.bozza = null;
     this.pannelloVoce();
+    this.strumentoParti = S.strumento || 'chitarra';
+    this.pannelloParti();
     this.barraPalco();
     this.testo();
     void this.aggiornaDalVivo();
@@ -445,11 +451,20 @@ export class VistaCanzoni {
     const b = this.brano!;
     const c = this.canzone!;
     const vista = { trasporto: this.trasportoMostrato, capo: b.capo, semplifica: b.semplifica };
-    const { html, accordi } = rendiCanzone(c, trasformatore(c, vista), S.nota);
+    // The player's own part under each section; the voice reads the lyrics without chords.
+    const mio = S.strumento;
+    const parti = mio ? pulisciParti(b.parti)[mio] : undefined;
+    const parte = mio && parti ? { nome: STRUMENTI.find((x) => x.id === mio)!.nome, testo: (k: string) => parti[k] ?? null } : undefined;
+    const { html, accordi } = rendiCanzone(c, trasformatore(c, vista), S.nota, true, parte);
     this.accordiMostrati = accordi;
     const testo = $('#c-testo');
     testo.innerHTML = html || `<div class="pl-nota"><p>Questa canzone non ha ancora testo e accordi.${b.repertorio ? ' Viene dalla scaletta della band: ci sono solo titolo e artista.' : ''} Capotasto, BPM e conto iniziale si possono già impostare qui, e finiscono nel PDF della scaletta.</p><p class="pl-bottoni"><a class="pl-link" href="#canzoni/${b.id}/modifica">Aggiungi testo e accordi<span class="pl-freccia" aria-hidden="true"></span></a><a class="pl-link" href="${esc(ricerca(b.titolo, b.artista))}" target="_blank" rel="noopener noreferrer">Cerca in rete<span class="pl-freccia" aria-hidden="true"></span></a></p></div>`;
     testo.style.setProperty('--dim', `${this.dim}px`);
+    testo.classList.toggle('pl-senza-accordi', mio === 'voce' && !S.accordiVoce);
+    $<HTMLSelectElement>('#c-strumento').value = mio;
+    $('#c-accordi-voce-c').hidden = mio !== 'voce';
+    $('#c-accordi-voce').setAttribute('aria-pressed', String(S.accordiVoce));
+    $('#c-accordi-voce').textContent = S.accordiVoce ? 'Nascondi' : 'Mostra';
     if (this.orecchio.attivo) this.seguiBrano();
     const tr = vista.trasporto;
     $('#c-trasporto').textContent = tr > 0 ? `+${tr}` : String(tr);
@@ -470,6 +485,21 @@ export class VistaCanzoni {
     if (meglio && ora && meglio.capo !== b.capo && meglio.barre < ora.barre) {
       consiglio.innerHTML = `Consiglio: <button type="button" class="pl-link" data-capo-a="${meglio.capo}">${meglio.capo ? `capotasto al ${meglio.capo}° tasto, forme di ${esc(meglio.forme)}` : `senza capotasto, forme di ${esc(meglio.forme)}`}</button> (${ora.barre - meglio.barre} barrè in meno).`;
     } else consiglio.textContent = '';
+  }
+
+  /** One box per section of the song (and the parts left over from sections no longer there). */
+  private pannelloParti() {
+    const b = this.brano;
+    const c = this.canzone;
+    if (!b || !c) return;
+    $<HTMLSelectElement>('#c-parti-strumento').value = this.strumentoParti;
+    const mie = pulisciParti(b.parti)[this.strumentoParti] ?? {};
+    const chiavi = sezioni(c);
+    const orfane = Object.keys(mie).filter((k) => !chiavi.includes(k));
+    $('#c-parti-campi').innerHTML = [...chiavi, ...orfane].map((k, i) => {
+      const nome = `${nomeSezione(k)}${orfane.includes(k) ? ' (non c’è più nel testo)' : ''}`;
+      return `<div class="pl-campo"><label class="pl-lbl" for="c-parte-${i}">${esc(nome)}</label><textarea id="c-parte-${i}" class="pl-parte-campo" rows="${(mie[k] ?? '').split('\n').length + 1}" spellcheck="false" autocapitalize="off" data-sez="${esc(k)}">${esc(mie[k] ?? '')}</textarea></div>`;
+    }).join('') + (chiavi.length === 1 ? '<p class="pl-muto pl-piccolo">Il testo non ha etichette di sezione: c’è solo il riquadro per tutta la canzone. Per scrivere la parte del ritornello, aggiungi «Rit.» o «Ritornello» sopra il ritornello nell’editor.</p>' : '');
   }
 
   private salvaPresto() {
@@ -1058,6 +1088,31 @@ export class VistaCanzoni {
       this.salvaPresto();
     });
     $('#c-personali-reset').addEventListener('click', () => this.usaQuelliDellaCanzone());
+    // Instrument parts.
+    const opzioni = STRUMENTI.map((x) => `<option value="${x.id}">${esc(x.nome)}</option>`).join('');
+    $('#c-strumento').innerHTML = `<option value="">Nessuno: tutto il testo</option>${opzioni}`;
+    $('#c-parti-strumento').innerHTML = opzioni;
+    $('#c-strumento').addEventListener('change', (e) => {
+      S.strumento = (e.target as HTMLSelectElement).value as Strumento | '';
+      salva();
+      if (S.strumento) { this.strumentoParti = S.strumento; this.pannelloParti(); }
+      this.testo();
+    });
+    $('#c-accordi-voce').addEventListener('click', () => { S.accordiVoce = !S.accordiVoce; salva(); this.testo(); });
+    $('#c-parti-strumento').addEventListener('change', (e) => {
+      this.strumentoParti = (e.target as HTMLSelectElement).value as Strumento;
+      this.pannelloParti();
+    });
+    $('#c-parti-campi').addEventListener('input', (e) => {
+      const el = e.target as HTMLTextAreaElement;
+      const b = this.brano;
+      if (!b || el.dataset.sez === undefined) return;
+      b.parti = conParte(b.parti, this.strumentoParti, el.dataset.sez, el.value);
+      el.rows = Math.max(2, el.value.split('\n').length + 1);
+      this.salvaPresto();
+      clearTimeout(this.ridisegnoParti);
+      if (this.strumentoParti === S.strumento) this.ridisegnoParti = setTimeout(() => this.testo(), 500);
+    });
     $('#c-capo-consiglio').addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-capo-a]');
       if (!el || !this.brano) return;

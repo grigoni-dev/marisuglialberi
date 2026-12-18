@@ -9,6 +9,7 @@ import { estensioneValida, type Estensione } from '../../lib/plettro/voce/estens
 import type { Programma } from '../../lib/plettro/voce/esercizi';
 
 import { pulisci, type Personali } from './canzoni/personali';
+import { STRUMENTI, type Strumento } from '../../lib/plettro/songs/parti';
 export interface Stato {
   nota: Notazione;
   root: number;
@@ -44,6 +45,9 @@ export interface Stato {
   vvol: { melodia: number; accompagnamento: number };
   /** Reader: keep the metronome clicking while scrolling. */
   cclic: boolean;
+  /** Reader: the instrument this person plays (their part shows in the lyrics), and chords for the voice. */
+  strumento: Strumento | '';
+  accordiVoce: boolean;
   /** Setlist songs already added to the library on this device (see caricaRepertorio). */
   repertorio: string[];
   /** The band's songbook on this device: who is signed in, member names, changes not sent yet, last sync. */
@@ -64,7 +68,7 @@ export const S: Stato = {
   dim: 20, cschede: 'brani', csolopref: false,
   metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
   estensione: null, storico: [], programmi: [], vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
-  vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [],
+  vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [], strumento: '', accordiVoce: false,
   band: null, bandNomi: {}, coda: [], bandOra: 0, mie: {}, mieCoda: [],
 };
 const PREDEFINITO_METRO = { ...S.metro };
@@ -85,6 +89,8 @@ try {
   if (!S.bandNomi || typeof S.bandNomi !== 'object') S.bandNomi = {};
   S.mie = Object.fromEntries(Object.entries(S.mie && typeof S.mie === 'object' ? S.mie : {}).map(([k, v]) => [k, pulisci(v)]));
   if (!Array.isArray(S.mieCoda)) S.mieCoda = [];
+  if (!STRUMENTI.some((x) => x.id === S.strumento)) S.strumento = '';
+  S.accordiVoce = Boolean(S.accordiVoce);
   S.vvol = Object.assign({ melodia: 0.8, accompagnamento: 0.5 }, S.vvol);
 } catch {
   // Unreadable or blocked storage: keep the defaults.

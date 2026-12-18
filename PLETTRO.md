@@ -405,7 +405,9 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 
 - e le **impostazioni personali** (il `song_settings` di sopra, migrazione 0020): capotasto, semplificazione, velocità e dimensione del testo di ogni membro, per canzone, sull'account. La tonalità resta della band (regole in `LOGICHE.md`).
 
-**Non ancora fatto:** `parts` e vista per strumento, commenti, storico delle versioni.
+- e le **parti per strumento** (le `parts` di sopra, senza tabella: stanno nella canzone): una parte per strumento e per tipo di sezione, letta dentro il testo da chi ha scelto quello strumento; la voce legge senza accordi (regole in `LOGICHE.md`).
+
+**Non ancora fatto:** commenti, storico delle versioni.
 
 ### 6.6 Ordine suggerito per la Fase 4
 

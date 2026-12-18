@@ -305,3 +305,12 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Più file insieme:** «Importa file» nella libreria accettava già più file ChordPro o di testo insieme.
 - **Codice:** la pulizia in `src/lib/plettro/songs/pulisci.ts` (pura, testata), l'editor in `vista.ts`.
 
+## Plettro: parti per strumento (18/12/2026, scelte dell'utente)
+
+- **Strumenti:** chitarra, basso, voce e cori, percussioni, ukulele, tastiera.
+- **Dove si scrivono:** nel lettore, «Parti per strumento»: si sceglie lo strumento e c'è un riquadro per «Tutta la canzone» e uno per ogni tipo di sezione del testo (intro, strofa, pre-ritornello, ritornello, bridge, strumentale, finale). La parte del ritornello vale per tutti i ritornelli. Se il testo non ha etichette di sezione c'è solo il riquadro per tutta la canzone. Una parte di una sezione che non c'è più nel testo resta, segnata «non c'è più nel testo», finché non la si svuota.
+- **Dove si leggono:** dentro il testo. In «Il tuo strumento» ciascuno sceglie il suo; la parte compare sotto l'etichetta della sezione, e quella di tutta la canzone in cima. Lo strumento scelto resta sul dispositivo, come la notazione.
+- **Voce:** chi sceglie «Voce e cori» legge il testo senza accordi (anche le righe di soli accordi spariscono); «Accordi: Mostra» li rimette.
+- **Della band:** le parti stanno nella canzone, si sincronizzano con il canzoniere e ogni membro le vede e le può modificare. Vince l'ultima modifica. Non serve una migrazione (vivono nella colonna `dati`).
+- **Cosa non cambia:** le parti non contano come righe, quindi «Ascolta», la scaletta dal vivo e il karaoke seguono il testo come prima. Il karaoke e il PDF non mostrano le parti.
+- **Codice:** `src/lib/plettro/songs/parti.ts` (puro, testato), il disegno in `rendi.ts`, il pannello in `vista.ts`.

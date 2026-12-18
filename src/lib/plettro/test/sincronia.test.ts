@@ -46,6 +46,13 @@ describe('canzoniere della band: sincronizzazione', () => {
     expect(b).toMatchObject({ id: 'a', capo: 3, preferita: true, remota: true, modificataDa: 'u2' });
   });
 
+  it('le parti per strumento viaggiano con la canzone', () => {
+    const parti = { basso: { ritornello: 'A A F F' } };
+    const r = rigaDaBrano(brano('a', { parti }));
+    expect(r.dati.parti).toEqual(parti);
+    expect(branoDaRiga(r).parti).toEqual(parti);
+  });
+
   it('la coda tiene solo l’ultima modifica di ogni elemento', () => {
     let c = accoda([], 'b', 'x');
     c = accoda(c, 's', 'x');
