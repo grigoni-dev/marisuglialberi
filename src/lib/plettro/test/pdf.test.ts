@@ -20,15 +20,22 @@ describe('PDF della scaletta', () => {
     }
   });
 
-  it('caratteri grandi: pochi brani su una pagina, il titolo cresce fino a 48 pt', () => {
+  it('caratteri grandi, al massimo due pagine (fronte e retro)', () => {
     expect(impagina(7)).toMatchObject({ pagine: 1, corpo: 48 });
-    expect(impagina(12).pagine).toBe(1);
+    expect(impagina(10).pagine).toBe(1);
+    expect(impagina(10).corpo).toBeGreaterThanOrEqual(32);
+    // 11 songs: two pages with big titles beat one cramped page.
+    expect(impagina(11)).toMatchObject({ pagine: 2, perPagina: 6, corpo: 48 });
     const venti = impagina(20);
-    expect(venti.pagine).toBe(2);
-    expect(venti.perPagina).toBe(10);
+    expect(venti).toMatchObject({ pagine: 2, perPagina: 10 });
     expect(venti.corpo).toBeGreaterThan(30);
-    expect(impagina(43).pagine).toBe(4);
+    // The whole repertoire still fits on one sheet.
+    const tutte = impagina(43);
+    expect(tutte).toMatchObject({ pagine: 2, perPagina: 22 });
+    expect(tutte.corpo).toBeGreaterThan(15);
+    expect(impagina(120).pagine).toBe(2);
     expect(testo(pdfScaletta(righe(20), { titolo: 'x' }))).toContain('/Count 2');
+    expect(testo(pdfScaletta(righe(43), { titolo: 'x' }))).toContain('/Count 2');
   });
 
   it('capotasto: riquadro con "CAPO n", e "senza capo" quando non c’è', () => {
@@ -50,7 +57,7 @@ describe('PDF della scaletta', () => {
     const s = testo(pdfScaletta([{ titolo: lungo, capo: 0, dettagli: '' }], { titolo: 'x' }));
     const corpi = [...s.matchAll(/\/F1 ([\d.]+) Tf [\d.]+ [\d.]+ Td \(UNA/g)].map((m) => Number(m[1]));
     expect(corpi[0]).toBeLessThan(48);
-    expect(corpi[0]).toBeGreaterThanOrEqual(28.8);
+    expect(corpi[0]).toBeGreaterThanOrEqual(24);
     expect(s).toMatch(/\x85\) Tj/);
   });
 });

@@ -212,8 +212,9 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
     - numero e titolo in maiuscolo;
     - a destra il **capotasto** in un riquadro nero («CAPO 2»), oppure «senza capo», così si vede quando toglierlo;
     - sotto, la tonalità che suona (con la tonalità della serata se c'è, e le forme se c'è il capotasto), i BPM (con il tempo se non è 4/4) e la nota da palco.
-  - **Grandezza:** la riga è alta da 52 a 96 pt e il titolo è metà della riga. Fino a 7 canzoni i titoli sono a 48 pt; con 20 canzoni vanno su due pagine da 10, a circa 35 pt.
-  - Tutti i titoli hanno la stessa grandezza: la più grande in cui entrano tutti, mai sotto i 24 pt. Quelli ancora troppo lunghi si tagliano con «…».
+  - **Al massimo due pagine**, cioè un foglio A4 stampato fronte e retro (18/12, scelta dell'utente). Fino a 10 canzoni sta tutto su una pagina, con titoli da 32 a 48 pt. Da 11 in su le canzoni si dividono a metà sulle due pagine, e le righe si stringono solo quanto serve: con 20 canzoni i titoli sono a circa 35 pt, con tutte le 43 del repertorio a circa 16 pt.
+  - Numero e riquadro del capotasto smettono di crescere oltre i 34 pt, per lasciare spazio ai titoli. Le righe di dettaglio restano a 11 pt finché c'è posto, poi si stringono (mai sotto i 7 pt).
+  - Tutti i titoli hanno la stessa grandezza: la più grande in cui entrano tutti, mai sotto i 24 pt (o sotto la grandezza della riga, quando le righe sono più piccole). Quelli ancora troppo lunghi si tagliano con «…».
   - Diesis e bemolli si scrivono «#» e «b», perché i font standard del PDF non li hanno.
 - Nell'elenco della scaletta ogni riga mostra anche il capotasto.
 
