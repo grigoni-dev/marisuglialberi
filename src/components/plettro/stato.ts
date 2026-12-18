@@ -45,6 +45,11 @@ export interface Stato {
   cclic: boolean;
   /** Setlist songs already added to the library on this device (see caricaRepertorio). */
   repertorio: string[];
+  /** The band's songbook on this device: who is signed in, member names, changes not sent yet, last sync. */
+  band: { userId: string; nome: string } | null;
+  bandNomi: Record<string, string>;
+  coda: string[];
+  bandOra: number;
 }
 
 const CHIAVE = 'plettro';
@@ -56,6 +61,7 @@ export const S: Stato = {
   metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
   estensione: null, storico: [], programmi: [], vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
   vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [],
+  band: null, bandNomi: {}, coda: [], bandOra: 0,
 };
 const PREDEFINITO_METRO = { ...S.metro };
 
@@ -70,6 +76,9 @@ try {
   if (!Array.isArray(S.storico)) S.storico = [];
   if (!Array.isArray(S.programmi)) S.programmi = [];
   if (!Array.isArray(S.repertorio)) S.repertorio = [];
+  if (!Array.isArray(S.coda)) S.coda = [];
+  if (!S.band || typeof S.band.userId !== 'string') S.band = null;
+  if (!S.bandNomi || typeof S.bandNomi !== 'object') S.bandNomi = {};
   S.vvol = Object.assign({ melodia: 0.8, accompagnamento: 0.5 }, S.vvol);
 } catch {
   // Unreadable or blocked storage: keep the defaults.

@@ -1,0 +1,191 @@
+// Sign-in to the band's shared songbook and the sync loop around it.
+// supabase-js is loaded only when needed (signing in, or a session already on this device):
+// visitors who never sign in don't download it.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
+import { S, salva } from '../stato';
+import * as A from './archivio';
+import { accoda, sincronizza, type Remoto } from './sincronia';
+
+const CHIAVE_AUTH = 'plettro-auth';
+const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
+
+export const bandConfigurata = Boolean(PUBLIC_SUPABASE_URL && PUBLIC_SUPABASE_ANON_KEY);
+
+let cliente: Promise<SupabaseClient> | null = null;
+function client() {
+  cliente ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(PUBLIC_SUPABASE_URL!, PUBLIC_SUPABASE_ANON_KEY!, {
+    // Its own key, so the admin panel's session on the same browser is a separate thing.
+    auth: { storageKey: CHIAVE_AUTH, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  }));
+  return cliente;
+}
+const sessioneSalvata = () => { try { return Boolean(localStorage.getItem(CHIAVE_AUTH)); } catch { return false; } };
+
+function remoto(c: SupabaseClient): Remoto {
+  const ok = <T>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return (r.data ?? []) as T; };
+  return {
+    brani: async () => ok(await c.from('plettro_brani').select('id,titolo,artista,dati,creata,aggiornata,aggiornata_da')),
+    scalette: async () => ok(await c.from('plettro_scalette').select('id,nome,brani,voci,creata,aggiornata,aggiornata_da')),
+    salvaBrano: async (r) => { ok(await c.from('plettro_brani').upsert(r)); },
+    salvaScaletta: async (r) => { ok(await c.from('plettro_scalette').upsert(r)); },
+    eliminaBrano: async (id) => { ok(await c.from('plettro_brani').delete().eq('id', id)); },
+    eliminaScaletta: async (id) => { ok(await c.from('plettro_scalette').delete().eq('id', id)); },
+  };
+}
+
+const ora = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+export class Band {
+  private inCorso: Promise<void> | null = null;
+  /** Changes made while a sync is running, queued once it ends. */
+  private durante: [('b' | 's'), string, boolean][] = [];
+  private attesa: ReturnType<typeof setTimeout> | undefined;
+  private ultima = 0;
+  private sessioneScaduta = false;
+
+  /** `aggiornato` redraws the library after songs came in from the band. */
+  constructor(private aggiornato: () => void) {}
+
+  get dentro() { return Boolean(S.band); }
+
+  /** Name of the member who last changed something, for "ultima modifica di…". */
+  nome(userId: string | null | undefined) { return (userId && S.bandNomi[userId]) || ''; }
+
+  async avvia() {
+    if (!bandConfigurata) return;
+    $('#c-band').hidden = false;
+    if (S.band) A.osserva.cambio = (t, id, el) => this.cambio(t, id, el);
+    this.disegna();
+    addEventListener('online', () => void this.sincronizza());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void this.sincronizza(); });
+    if (S.band && sessioneSalvata()) await this.sincronizza(true);
+  }
+
+  private cambio(tipo: 'b' | 's', id: string, elimina: boolean) {
+    if (this.inCorso) this.durante.push([tipo, id, elimina]);
+    else { S.coda = accoda(S.coda, tipo, id, elimina); salva(); }
+    this.disegna();
+    clearTimeout(this.attesa);
+    this.attesa = setTimeout(() => void this.sincronizza(true), 1500);
+  }
+
+  async entra(email: string, password: string): Promise<string | null> {
+    try {
+      const c = await client();
+      const { data, error } = await c.auth.signInWithPassword({ email, password });
+      if (error || !data.user) return 'Email o password non corrette.';
+      const { data: io } = await c.from('plettro_membri').select('nome').eq('user_id', data.user.id).maybeSingle();
+      if (!io) { await c.auth.signOut(); return 'Questo account non è tra i membri della band. Chiedi all’admin di aggiungerlo.'; }
+      S.band = { userId: data.user.id, nome: (io as { nome: string }).nome };
+      this.sessioneScaduta = false;
+      salva();
+      A.osserva.cambio = (t, id, el) => this.cambio(t, id, el);
+      await this.sincronizza(true);
+      return null;
+    } catch {
+      return 'Non riesco a raggiungere il canzoniere: controlla la rete e riprova.';
+    }
+  }
+
+  async esci() {
+    if (S.coda.length && !confirm(`${S.coda.length === 1 ? 'C’è 1 modifica' : `Ci sono ${S.coda.length} modifiche`} non ancora inviate al canzoniere: uscendo si perdono. Uscire lo stesso?`)) return;
+    try { await (await client()).auth.signOut(); } catch { /* offline: the local session is cleared anyway */ }
+    try { localStorage.removeItem(CHIAVE_AUTH); } catch { /* ignore */ }
+    A.osserva.cambio = null;
+    await A.togliCopieBand();
+    // Back to a visitor's library: the setlist titles are offered again on the next draw.
+    S.band = null; S.coda = []; S.bandNomi = {}; S.bandOra = 0; S.repertorio = [];
+    salva();
+    this.disegna();
+    this.aggiornato();
+  }
+
+  /** Send the queue, then mirror the database. `subito` skips the throttle used on focus. */
+  sincronizza(subito = false): Promise<void> {
+    if (!S.band) return Promise.resolve();
+    if (this.inCorso) return this.inCorso;
+    if (!subito && !S.coda.length && Date.now() - this.ultima < 15000) return Promise.resolve();
+    this.ultima = Date.now();
+    this.inCorso = (async () => {
+      this.disegna('Aggiorno il canzoniere…');
+      try {
+        const c = await client();
+        const { data } = await c.auth.getSession();
+        if (!data.session) { this.sessioneScaduta = true; return; }
+        this.sessioneScaduta = false;
+        const { data: nomi } = await c.from('plettro_membri').select('user_id,nome');
+        if (nomi?.length) S.bandNomi = Object.fromEntries((nomi as { user_id: string; nome: string }[]).map((m) => [m.user_id, m.nome]));
+        const e = await sincronizza(A.locale, remoto(c), S.coda);
+        S.coda = e.coda;
+        if (!e.inSospeso) S.bandOra = Date.now();
+        if (e.ricevute || e.inviate) this.aggiornato();
+      } catch {
+        // No network or the service is down: the queue stays and goes out later.
+      } finally {
+        for (const [t, id, el] of this.durante) S.coda = accoda(S.coda, t, id, el);
+        const altre = this.durante.length > 0;
+        this.durante = [];
+        salva();
+        this.inCorso = null;
+        this.disegna();
+        if (altre) this.attesa = setTimeout(() => void this.sincronizza(true), 1500);
+      }
+    })();
+    return this.inCorso;
+  }
+
+  /** Put every song and setlist that is only on this device into the songbook. */
+  async caricaTutto() {
+    for (const b of await A.elencoBrani()) if (!b.remota) S.coda = accoda(S.coda, 'b', b.id);
+    for (const s of await A.elencoScalette()) if (!s.remota) S.coda = accoda(S.coda, 's', s.id);
+    salva();
+    await this.sincronizza(true);
+  }
+
+  disegna(inCorso?: string) {
+    if (!bandConfigurata) return;
+    $('#c-band-fuori').hidden = this.dentro;
+    $('#c-band-dentro').hidden = !this.dentro;
+    $('#c-dove').textContent = this.dentro
+      ? 'Canzoni e scalette sono nel canzoniere della band: le vedono e le modificano solo i membri. Questo telefono ne tiene una copia, per usarle anche senza rete.'
+      : 'Testi e accordi restano solo su questo dispositivo: non vanno su nessun server.';
+    if (!S.band) return;
+    $('#c-band-nome').textContent = S.band.nome;
+    const n = S.coda.length;
+    $('#c-band-stato').textContent = inCorso
+      ?? (this.sessioneScaduta ? 'L’accesso è scaduto: esci e rientra per inviare le modifiche.'
+        : n ? `${n === 1 ? '1 modifica da inviare' : `${n} modifiche da inviare`}: partono appena c’è rete.`
+          : S.bandOra ? `Aggiornato alle ${ora(S.bandOra)}.` : '');
+    void this.locali();
+  }
+
+  private async locali() {
+    const b = (await A.elencoBrani()).filter((x) => !x.remota).length;
+    const s = (await A.elencoScalette()).filter((x) => !x.remota).length;
+    const bt = $<HTMLButtonElement>('#c-band-carica');
+    bt.hidden = !S.band || (b === 0 && s === 0) || S.coda.length > 0;
+    const parti = [b ? `${b} ${b === 1 ? 'canzone' : 'canzoni'}` : '', s ? `${s} ${s === 1 ? 'scaletta' : 'scalette'}` : ''].filter(Boolean).join(' e ');
+    bt.textContent = `Carica nel canzoniere ${parti} solo su questo dispositivo`;
+  }
+
+  collega() {
+    if (!bandConfigurata) return;
+    $<HTMLFormElement>('#c-band-entra').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget as HTMLFormElement;
+      const f = new FormData(form);
+      const msg = $('#c-band-msg');
+      const bt = $<HTMLButtonElement>('#c-band-entra button[type=submit]');
+      bt.disabled = true;
+      msg.textContent = 'Entro…';
+      const errore = await this.entra(String(f.get('email') ?? '').trim(), String(f.get('password') ?? ''));
+      bt.disabled = false;
+      msg.textContent = errore ?? '';
+      if (!errore) { form.reset(); this.disegna(); }
+    });
+    $('#c-band-esci').addEventListener('click', () => void this.esci());
+    $('#c-band-aggiorna').addEventListener('click', () => void this.sincronizza(true));
+    $('#c-band-carica').addEventListener('click', () => void this.caricaTutto());
+  }
+}

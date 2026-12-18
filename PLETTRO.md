@@ -287,7 +287,7 @@ Obiettivo: l'app ascolta dal microfono l'utente che canta e suona dal vivo e fa 
 
 Cinque blocchi. 6.1–6.4 sono locali e non hanno bisogno di backend. 6.5, il canzoniere condiviso, è l'unica parte con account e database.
 
-**Stato:** 6.1, 6.2, 6.3, 6.4 e la parte locale di 6.5 (modalità palco, scalette con nota da palco e tonalità della serata, conto iniziale) sono fatti. Resta il **canzoniere condiviso della band** (6.5, backend).
+**Stato:** 6.1, 6.2, 6.3, 6.4 e la parte locale di 6.5 (modalità palco, scalette con nota da palco e tonalità della serata, conto iniziale) sono fatti. Dal 18/12 c'è anche il **canzoniere condiviso della band** (6.5, backend), in una versione più semplice di quella descritta sotto: vedi «Cosa è stato fatto» in 6.5.
 
 ### 6.1 Estensione vocale e tonalità consigliata
 
@@ -389,6 +389,15 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 - **Offline**: copia locale della scaletta e delle canzoni. Le modifiche fatte offline si mettono in coda e si sincronizzano al ritorno della rete. In caso di conflitto vince l'ultima modifica e l'altra versione resta nello storico.
 - **Diritti d'autore**: il canzoniere è privato e limitato ai membri. Non si espongono testi in pagine pubbliche, nelle anteprime social o nella sitemap.
 
+**Cosa è stato fatto (18/12/2026, regole in `LOGICHE.md`):**
+- una band sola, quindi niente `bands`: le tabelle sono `plettro_membri`, `plettro_brani` e `plettro_scalette` (migrazione 0019). Il ChordPro e le impostazioni della canzone stanno in una colonna `dati`; le voci della scaletta (tonalità della serata, nota da palco) in `voci`;
+- accesso con **email e password**, account creati dall'admin in Supabase; niente magic link e niente inviti;
+- tutti i membri modificano tutto; l'admin gestisce i membri;
+- copia offline sul telefono con coda delle modifiche; vince l'ultima modifica, **senza storico** (si tengono solo ultimo autore e data);
+- le preferite restano personali.
+
+**Non ancora fatto:** `song_settings` per utente, `parts` e vista per strumento, commenti, storico delle versioni, sincronizzazione dal vivo con Realtime.
+
 ### 6.6 Ordine suggerito per la Fase 4
 
 1. 6.3 Metronomo (fatto)
@@ -396,7 +405,7 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 3. 6.5 Modalità palco e scalette, locale (fatto)
 4. 6.2 Intonazione (fatto)
 5. 6.4 Armonizzazione (fatto)
-6. 6.5 Canzoniere condiviso (backend): da fare
+6. 6.5 Canzoniere condiviso (backend): fatto, versione semplice (18/12/2026)
 
 ## 7. Fuori dal perimetro (deciso)
 

@@ -143,7 +143,7 @@ Le specifiche complete sono in `PLETTRO.md`. Queste sono le scelte prese per il 
 
 - **Dove sta:** `/plettro`, una pagina sola con le sezioni via hash (`#canzoni`, `#accordi`, `#scale`, `#armonia`, `#lezioni`, `#voce`, `#metronomo`, `#accordatore`). Accordi, Scale, Armonia e Lezioni stanno sotto la scheda **Teoria**, con una riga di sottoschede. Si apre su Canzoni. Ogni sezione si può salvare nei preferiti.
 - **Chi la vede:** è pubblica ma **non linkata** da nessuna parte del sito. Ha `noindex, nofollow`, non c'è Analytics e non c'è nella sitemap (il sito non ne ha una). In `robots.txt` **non** c'è il `Disallow`: se il crawler non potesse aprire la pagina, non leggerebbe neanche il `noindex`.
-- **Niente login nelle fasi 1–4:** tutto gira nel browser e non ci sono dati sul server, quindi una password non proteggerebbe niente. Il login servirà solo al **canzoniere condiviso della band** (fase 4, punto 6.5): **un account a testa** per Giova, Celi, Coraz e Chambers, nella tabella `staff` con un ruolo nuovo (per esempio `band`). Il pannello `/admin` resta solo per l'admin.
+- **Login solo per la band:** il resto di Plettro gira nel browser e non chiede account. Il login serve solo al **canzoniere della band** (vedi in fondo): un account a testa, email e password, nella tabella `plettro_membri`. Il pannello `/admin` resta solo per l'admin.
 - **Memoria:** preferenze e lezioni fatte stanno in `localStorage`, sotto la chiave `plettro`, e solo sul dispositivo. I testi delle canzoni stanno in IndexedDB, solo nel browser (vedi sotto).
 - **Grafica:** è quella del sito (carta, inchiostro, angoli vivi, filetti, Schibsted e Atkinson), senza Barra e senza piè di pagina. La testata è nera. In più c'è il **tema scuro**, che segue il telefono. L'unico codice in più sono i colori dei gradi: fondamentale rossa, terze blu, quinte neutre, settime viola, estensioni teal. Sono stati scuriti un po' rispetto al prototipo, per il contrasto del testo bianco nei pallini.
 - **Installabile:** si aggiunge alla schermata Home da `/plettro` (manifest in `public/plettro/`, scope `/plettro/`). Si apre a schermo intero, con il nome "Plettro". Dalla fase 2 funziona anche **offline** (vedi sotto).
@@ -152,7 +152,7 @@ Le specifiche complete sono in `PLETTRO.md`. Queste sono le scelte prese per il 
 
 ## Plettro: lettore di canzoni (fase 2, 18/12/2026)
 
-- **Diritti d'autore:** testi e accordi stanno **solo nel browser**, in IndexedDB (database `plettro`, archivi `brani` e `scalette`). Non vanno su nessun server, neanche su Supabase. Dal 18/12 la libreria parte con **la scaletta della band** (vedi sotto): solo titoli e artisti, che sono già pubblici sul sito; testi e accordi li aggiunge ognuno sul suo dispositivo. Se IndexedDB non c'è (navigazione privata su alcuni browser), le canzoni restano in memoria fino alla chiusura e la pagina lo dice. Al primo salvataggio si chiede al browser di non cancellare i dati (`navigator.storage.persist`).
+- **Diritti d'autore:** chi non è entrato nel canzoniere della band tiene testi e accordi **solo nel browser**, in IndexedDB (database `plettro`, archivi `brani` e `scalette`). Per la band, testi e accordi stanno anche su Supabase, ma li legge e li scrive **solo chi è in `plettro_membri`** (vedi «Canzoniere della band»): non sono mai pubblici. Dal 18/12 la libreria parte con **la scaletta della band** (vedi sotto): solo titoli e artisti, che sono già pubblici sul sito. Se IndexedDB non c'è (navigazione privata su alcuni browser), le canzoni restano in memoria fino alla chiusura e la pagina lo dice. Al primo salvataggio si chiede al browser di non cancellare i dati (`navigator.storage.persist`).
 - **Rotte:** `#canzoni` (libreria), `#canzoni/scalette`, `#canzoni/nuova`, `#canzoni/<id>` (lettore; `?s=<id scaletta>` se si arriva da una scaletta), `#canzoni/<id>/modifica`, `#canzoni/scaletta/<id>`.
 - **Formati in ingresso:** testo con gli accordi sulla riga sopra (come nei canzonieri) oppure ChordPro (`[C]` dentro il testo, `{title}`, `{artist}`, `{key}`, `{capo}`, `{tempo}`, `{soc}`/`{eoc}`, `{comment}`). Gli accordi si leggono in Do Re Mi e in C D E. Una riga è "di accordi" se tutte le parole sono accordi o segni neutri (`|`, `x2`, `N.C.`…). "Rit:", "Strofa:", "Intro:" diventano etichette; "Intro: Am F" tiene gli accordi. Quello che non si riconosce resta grigio in anteprima. Dentro si salva sempre in ChordPro.
 - **Trasporto:** da −11 a +11 semitoni. Il nome delle note segue la tonalità di arrivo (diesis in Sol Re La Mi Si Fa♯, bemolli in Fa Si♭ Mi♭ La♭ Re♭; in Do/Lam: Do♯ Mi♭ Fa♯ La♭ Si♭). La tonalità è quella di `{key}` o, se manca, del primo accordo.
@@ -200,7 +200,7 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 
 ## Plettro: repertorio in libreria e PDF della scaletta (18/12/2026)
 
-- **Repertorio nella libreria:** le canzoni di `src/data/repertorio.json` (la stessa lista di «Fate anche…?» in home e su `/link`) entrano nella libreria di Plettro alla prima apertura, come schede con **solo titolo e artista**. Non c'è una tabella Supabase delle canzoni: la fonte è quel file.
+- **Repertorio nella libreria:** le canzoni di `src/data/repertorio.json` (la stessa lista di «Fate anche…?» in home e su `/link`) entrano nella libreria di Plettro alla prima apertura, come schede con **solo titolo e artista**. Vale per chi non è entrato nel canzoniere della band: per la band le stesse canzoni sono già nel database (vedi sotto).
   - In elenco sono segnate «testo da aggiungere» finché non hanno testo o accordi. Nel lettore un avviso porta all'editor.
   - Capotasto, BPM, tempo e conto si possono impostare anche senza testo.
   - Ogni canzone si offre **una volta per dispositivo** (l'elenco è in `localStorage`, `repertorio`): una cancellata non torna. Una aggiunta più avanti a `repertorio.json` arriva alla visita dopo.
@@ -216,3 +216,19 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
   - Tutti i titoli hanno la stessa grandezza: la più grande in cui entrano tutti, mai sotto i 24 pt. Quelli ancora troppo lunghi si tagliano con «…».
   - Diesis e bemolli si scrivono «#» e «b», perché i font standard del PDF non li hanno.
 - Nell'elenco della scaletta ogni riga mostra anche il capotasto.
+
+## Plettro: canzoniere della band (18/12/2026, scelte dell'utente)
+
+- **Cosa si salva:** canzoni e scalette, con tutto quello che hanno dentro: testo e accordi (in ChordPro), capotasto, trasporto, semplifica, BPM, tempo, conto, velocità di scorrimento; per le scalette l'ordine, la nota da palco e la tonalità della serata. Tabelle `plettro_brani` e `plettro_scalette` (migrazione 0019).
+- **Chi le vede e chi le cambia:** **solo la band**, e tutti i membri possono creare, modificare ed eliminare. Un visitatore senza account non vede niente: le policy RLS lasciano passare solo chi è in `plettro_membri` (funzione `is_band()`). L'admin aggiunge e toglie i membri.
+- **Entrare:** in «Le tue canzoni» c'è il riquadro **Canzoniere della band**, con email e password. Gli account li crea l'admin in Supabase (vedi `SETUP.md`): non ci si registra da soli. Un account che non è tra i membri viene respinto con un messaggio. Il login resta salvato sul telefono (chiave `plettro-auth`, separata da quella del pannello).
+- **Il telefono tiene una copia:** il database è la fonte, ma ogni telefono ne tiene una copia in IndexedDB, così canzoni e scalette funzionano anche senza rete, sul palco.
+  - Ogni modifica parte da sola dopo un secondo e mezzo. Senza rete resta **in coda** («1 modifica da inviare: partono appena c'è rete.») e parte quando la rete torna.
+  - Il telefono si aggiorna all'apertura, quando torna in primo piano, quando torna la rete e con «Aggiorna». Le canzoni cancellate da un altro membro spariscono anche qui.
+  - Se due membri cambiano la stessa canzone, **vince l'ultima modifica** inviata.
+  - Nel lettore si legge chi ha fatto l'ultima modifica e quando («ultima modifica di Celi il 18/12 alle 10:52»).
+- **Canzoni che avevi già sul telefono:** quelle create prima di entrare restano segnate «solo su questo dispositivo» finché non premi **«Carica nel canzoniere»**. Le schede vuote del repertorio che sono già nel database vengono sostituite da quelle della band; quelle con testo restano tue.
+- **Le preferite restano personali:** la stella non va nel database, ognuno ha le sue.
+- **Esci:** toglie dal telefono le copie del canzoniere della band (restano solo le canzoni «solo su questo dispositivo») e torna la libreria di prima con il repertorio. Se ci sono modifiche non ancora inviate, chiede conferma.
+- **Senza chiavi Supabase** il riquadro non compare e Plettro funziona come prima, tutto nel browser.
+- **Codice:** la logica di sincronizzazione è in `src/components/plettro/canzoni/sincronia.ts` (pura, testata), il collegamento a Supabase in `band.ts`. `supabase-js` si scarica solo quando si entra o se c'è già un login.
