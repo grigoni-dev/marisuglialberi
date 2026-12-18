@@ -2,6 +2,7 @@
 // Pure module, no DOM.
 
 import type { Estensione } from './estensione';
+import type { IdGuidato } from './guidato';
 
 /** A note to sing or play: MIDI pitch, start and length in beats. */
 export interface NotaTempo {
@@ -124,9 +125,9 @@ export function punteggioNote(attese: readonly { midi: number; da: number; a: nu
 /** 0–100 from per-note scores. */
 export const percentuale = (p: readonly number[]) => (p.length ? Math.round((p.reduce((a, b) => a + b, 0) / p.length) * 100) : 0);
 
-/** Warm-up programme: exercises with minutes each. */
+/** Warm-up programme: guided exercises with minutes each. */
 export interface PassoRiscaldamento {
-  esercizio: IdSchema | 'ripeti';
+  esercizio: IdGuidato;
   minuti: number;
 }
 export interface Programma {
@@ -136,8 +137,8 @@ export interface Programma {
 }
 
 export const PROGRAMMI_BASE: readonly Programma[] = [
-  { id: 'base-5', nome: 'Riscaldamento breve, 5 minuti', passi: [{ esercizio: 'sirena', minuti: 1 }, { esercizio: 'pentatonica', minuti: 1 }, { esercizio: 'triade', minuti: 1 }, { esercizio: 'scala', minuti: 1 }, { esercizio: 'ripeti', minuti: 1 }] },
-  { id: 'base-10', nome: 'Riscaldamento completo, 10 minuti', passi: [{ esercizio: 'sirena', minuti: 2 }, { esercizio: 'pentatonica', minuti: 2 }, { esercizio: 'triade', minuti: 2 }, { esercizio: 'scala', minuti: 2 }, { esercizio: 'ripeti', minuti: 2 }] },
+  { id: 'base-5', nome: 'Riscaldamento breve, 5 minuti', passi: [{ esercizio: 'tenuta', minuti: 1 }, { esercizio: 'sirena', minuti: 1 }, { esercizio: 'triade', minuti: 1 }, { esercizio: 'scala', minuti: 1 }, { esercizio: 'intervalli', minuti: 1 }] },
+  { id: 'base-10', nome: 'Riscaldamento completo, 10 minuti', passi: [{ esercizio: 'tenuta', minuti: 2 }, { esercizio: 'sirena', minuti: 2 }, { esercizio: 'pentatonica', minuti: 2 }, { esercizio: 'triade', minuti: 1 }, { esercizio: 'scala', minuti: 1 }, { esercizio: 'intervalli', minuti: 2 }] },
 ];
 
 export const durataProgramma = (p: Programma) => p.passi.reduce((k, x) => k + x.minuti, 0);
