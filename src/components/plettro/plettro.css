@@ -368,6 +368,14 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
 .pl-ch-grezzo { color: var(--p-tenue); font-weight: 700; }
 @media (prefers-color-scheme: dark) { .pl-ch { color: #ff6b70; } }
 .pl-vuota { height: 0.9em; }
+/* Listening mode: the line being played. A tint and a bar on the left, no layout shift. */
+.pl-brano .pl-r-qui {
+  margin-left: -0.5em; padding-left: 0.5em;
+  background: linear-gradient(currentColor, currentColor) left / 4px 100% no-repeat, color-mix(in srgb, currentColor 10%, transparent);
+}
+.pl-ascolto:empty { display: none; }
+.pl-ascolto { margin: 0 0 var(--s-3); font-size: 0.9375rem; color: var(--p-tenue); max-width: 60ch; }
+.pl-ascolto b { color: var(--p-testo); }
 .pl-com { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; font-size: 0.8em; color: var(--p-tenue); margin: 0.6em 0 0.2em !important; }
 .pl-sez-ritornello { border-left: 6px solid var(--p-testo); padding-left: 0.7em; margin: 0.4em 0; }
 .pl-sez-bridge { border-left: 3px dashed var(--p-testo); padding-left: 0.7em; }
