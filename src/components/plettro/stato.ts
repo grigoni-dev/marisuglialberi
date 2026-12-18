@@ -7,6 +7,7 @@ import type { IdStrumento } from '../../lib/plettro/tuner/tunings';
 import type { IdTempo, Suddivisione } from '../../lib/plettro/audio/metronomo';
 import { estensioneValida, type Estensione } from '../../lib/plettro/voce/estensione';
 import type { Programma } from '../../lib/plettro/voce/esercizi';
+import { GUIDATI, pulisciStorico, type EsitoRiscaldamento } from '../../lib/plettro/voce/guidato';
 
 import { pulisci, type Personali } from './canzoni/personali';
 import { STRUMENTI, type Strumento } from '../../lib/plettro/songs/parti';
@@ -38,6 +39,9 @@ export interface Stato {
   estensione: Estensione | null;
   storico: Estensione[];
   programmi: Programma[];
+  /** Guided warm-up: past results and the longest held note (seconds). */
+  vrisc: EsitoRiscaldamento[];
+  vrecord: number;
   vbpm: number;
   vschema: string;
   vfrase: string;
@@ -67,7 +71,7 @@ export const S: Stato = {
   lab: 'deg', slab: 'deg', inst: 'guitar', tun: 0, a4: 440, chrom: false, lock: false, done: [], shape: -1,
   dim: 20, cschede: 'brani', csolopref: false,
   metro: { bpm: 100, tempo: '4/4', accento: true, sudd: 1, conto: 1, voce: false, volume: 0.8 },
-  estensione: null, storico: [], programmi: [], vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
+  estensione: null, storico: [], programmi: [], vrisc: [], vrecord: 0, vbpm: 80, vschema: 'triade', vfrase: 'pop', vtipo: 'intelligente',
   vvol: { melodia: 0.8, accompagnamento: 0.5 }, cclic: false, repertorio: [], strumento: '', accordiVoce: false,
   band: null, bandNomi: {}, coda: [], bandOra: 0, mie: {}, mieCoda: [],
 };
@@ -83,6 +87,12 @@ try {
   if (!estensioneValida(S.estensione)) S.estensione = null;
   if (!Array.isArray(S.storico)) S.storico = [];
   if (!Array.isArray(S.programmi)) S.programmi = [];
+  // Programmes keep only known exercises (old ones had the same ids).
+  S.programmi = S.programmi
+    .map((p) => ({ ...p, passi: Array.isArray(p?.passi) ? p.passi.filter((x) => GUIDATI.some((g) => g.id === x?.esercizio) && Number(x.minuti) > 0) : [] }))
+    .filter((p) => typeof p.id === 'string' && typeof p.nome === 'string' && p.passi.length);
+  S.vrisc = pulisciStorico(S.vrisc);
+  S.vrecord = Math.max(0, Number(S.vrecord) || 0);
   if (!Array.isArray(S.repertorio)) S.repertorio = [];
   if (!Array.isArray(S.coda)) S.coda = [];
   if (!S.band || typeof S.band.userId !== 'string') S.band = null;

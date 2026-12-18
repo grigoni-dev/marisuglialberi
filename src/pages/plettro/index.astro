@@ -2,7 +2,7 @@
 // Plettro: songs, theory, voice, metronome, tuner. Everything runs in the browser.
 import Plettro from '../../layouts/Plettro.astro';
 export const prerender = true;
-const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade', 'Triade'], ['scala', 'Scala maggiore'], ['ripeti', 'Ripeti la nota']];
+const ESERCIZI = [['tenuta', 'Note tenute e respiro'], ['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade', 'Triade'], ['scala', 'Scala maggiore'], ['intervalli', 'Intervalli e salti'], ['ripeti', 'Ripeti la nota']];
 ---
 
 <Plettro title="Plettro · teoria e accordatore">
@@ -476,6 +476,43 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
 
       <div id="vp-intonazione" hidden>
         <p class="pl-muto" id="v-int-nota"></p>
+        <h3>Riscaldamento guidato</h3>
+        <p>Ogni nota è un gradino: Giova sale e scende con la tua voce e il gradino si accende quando lo prendi. Ogni esercizio si fa due volte: prima l'app ti aspetta su ogni nota, poi lo rifai a tempo, con i gradini che arrivano verso di te. Meglio con le cuffie.</p>
+        <ul class="pl-tracce" id="v-prog-lista"></ul>
+        <p class="pl-lbl">Oppure un esercizio solo</p>
+        <div class="pl-chips" id="v-risc-singoli" role="group" aria-label="Un esercizio solo"></div>
+        <div class="pl-esercizio pl-risc" id="v-risc" hidden>
+          <p class="pl-lbl" id="v-risc-passo"></p>
+          <p class="pl-nota-media" id="v-risc-titolo"></p>
+          <p class="pl-muto pl-piccolo" id="v-risc-consiglio"></p>
+          <p class="pl-risc-giro" id="v-risc-giro"></p>
+          <canvas class="pl-gradini" id="v-gradini" aria-hidden="true"></canvas>
+          <p class="pl-risc-stato" id="v-risc-stato" role="status" aria-live="polite"></p>
+          <div class="pl-bottoni">
+            <button type="button" class="pl-chip" id="v-risc-salta">Salta l'esercizio</button>
+            <button type="button" class="pl-chip" data-ferma="programma" hidden>Ferma il riscaldamento</button>
+          </div>
+        </div>
+        <p class="pl-msg" id="v-prog-stato" role="status" aria-live="polite"></p>
+        <div id="v-risc-storico-c" hidden>
+          <h4 class="pl-h4">Gli ultimi riscaldamenti</h4>
+          <ul class="pl-elenco-semplice" id="v-risc-storico"></ul>
+        </div>
+        <p class="pl-muto pl-piccolo" id="v-risc-record"></p>
+        <details class="pl-altro">
+          <summary>Crea il tuo riscaldamento</summary>
+          <form class="pl-altro-corpo" id="v-prog-nuovo">
+            <div class="pl-campo"><label class="pl-lbl" for="v-prog-nome">Nome</label><input id="v-prog-nome" maxlength="60" placeholder="Es. Prima del live" /></div>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div class="pl-riga-form pl-passo-prog">
+                <div class="pl-campo"><label class="pl-lbl" for={`v-pe-${n}`}>Esercizio {n}</label><select id={`v-pe-${n}`}><option value="">—</option>{ESERCIZI.map(([v, t]) => <option value={v}>{t}</option>)}</select></div>
+                <div class="pl-campo"><label class="pl-lbl" for={`v-pm-${n}`}>Minuti</label><input id={`v-pm-${n}`} type="number" min="0" max="15" value="1" inputmode="numeric" /></div>
+              </div>
+            ))}
+            <button type="submit" class="pl-chip">Salva il programma</button>
+          </form>
+        </details>
+
         <h3>Ripeti la nota</h3>
         <p>L'app suona una nota, tu la canti e la tieni ferma. Riesce se resti entro 15 cent per un secondo. Otto note, nella tua estensione comoda.</p>
         <div class="pl-bottoni">
@@ -505,24 +542,6 @@ const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade
         <canvas class="pl-rullo" id="v-rullo-int" aria-label="Rullo: note da cantare e la tua voce"></canvas>
         <p class="pl-msg" id="v-sch-esito"></p>
 
-        <h3>Riscaldamento</h3>
-        <p>Programmi di 5 o 10 minuti, oppure il tuo.</p>
-        <ul class="pl-tracce" id="v-prog-lista"></ul>
-        <div class="pl-bottoni"><button type="button" class="pl-chip" data-ferma="programma" hidden>Ferma il riscaldamento</button><span data-avvia="programma" hidden></span></div>
-        <p class="pl-msg" id="v-prog-stato" role="status" aria-live="polite"></p>
-        <details class="pl-altro">
-          <summary>Crea il tuo riscaldamento</summary>
-          <form class="pl-altro-corpo" id="v-prog-nuovo">
-            <div class="pl-campo"><label class="pl-lbl" for="v-prog-nome">Nome</label><input id="v-prog-nome" maxlength="60" placeholder="Es. Prima del live" /></div>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <div class="pl-riga-form pl-passo-prog">
-                <div class="pl-campo"><label class="pl-lbl" for={`v-pe-${n}`}>Esercizio {n}</label><select id={`v-pe-${n}`}><option value="">—</option>{ESERCIZI.map(([v, t]) => <option value={v}>{t}</option>)}</select></div>
-                <div class="pl-campo"><label class="pl-lbl" for={`v-pm-${n}`}>Minuti</label><input id={`v-pm-${n}`} type="number" min="0" max="15" value="1" inputmode="numeric" /></div>
-              </div>
-            ))}
-            <button type="submit" class="pl-chip">Salva il programma</button>
-          </form>
-        </details>
       </div>
 
       <div id="vp-armonia" hidden>

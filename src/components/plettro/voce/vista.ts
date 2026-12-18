@@ -13,8 +13,12 @@ import * as A from '../canzoni/archivio';
 import { S, salva } from '../stato';
 import { Ascolto, MESSAGGIO_MICROFONO } from './ascolto';
 import { Rullo, type BarraRullo } from './rullo';
+import { Gradini } from './gradini';
+import { AIUTO_S, conGiroATempo, giri, giudizioOscillazione, guidato, GUIDATI, preseATempo, SALTA_S, Tenuta, TENUTA_ATTESA, TENUTA_PASSO, tempi, type Giro, type IdGuidato } from '../../../lib/plettro/voce/guidato';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+/** "7,4 s" */
+const secondi = (s: number) => `${s.toFixed(1).replace('.', ',')} s`;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Note name with octave: Do3, La4. */
@@ -48,6 +52,9 @@ export class VistaVoce {
   private branoMelodia: { titolo: string; melodia: NotaMelodia[]; tonica: number; minore: boolean; bpm: number } | null = null;
   private rulli: Record<string, Rullo> = {};
   private tipoTerze: TipoVoce = 'terza-sopra';
+  private grad: Gradini | null = null;
+  /** Bumped by «Salta l'esercizio»: the running exercise ends at its next check. */
+  private salto = 0;
   /** Exercise to point at when arriving from a lesson. */
   private daLezione: string | null = null;
 
@@ -110,6 +117,8 @@ export class VistaVoce {
     this.spegniBordone = null;
     if (this.registratore?.state === 'recording') this.registratore.stop();
     document.querySelectorAll<HTMLElement>('#v-voce [data-ferma]').forEach((b) => { b.hidden = true; });
+    this.grad?.ferma();
+    $('#v-risc').hidden = true;
     document.querySelectorAll<HTMLElement>('#v-voce [data-avvia]').forEach((b) => { b.hidden = false; });
   }
 
@@ -255,6 +264,8 @@ export class VistaVoce {
     $('#v-bpm-v').textContent = String(S.vbpm);
     $('#v-int-nota').textContent = S.estensione ? '' : 'Non hai ancora misurato l\'estensione: uso una via di mezzo (Mi3–La4). Misurala dalla scheda Estensione per esercizi su misura.';
     this.listaProgrammi();
+    this.storicoRiscaldamenti();
+    $('#v-risc-singoli').innerHTML = GUIDATI.filter((g) => g.id !== 'ripeti').map((g) => `<button type="button" class="pl-chip" data-singolo="${g.id}" data-avvia="programma">${esc(g.nome)}</button>`).join('');
     this.rullo('v-rullo-int').imposta([]);
     this.rullo('v-rullo-int').disegna(0);
   }
@@ -263,7 +274,7 @@ export class VistaVoce {
     const tutti = [...PROGRAMMI_BASE, ...S.programmi];
     $('#v-prog-lista').innerHTML = tutti.map((p) => {
       const mio = !PROGRAMMI_BASE.includes(p);
-      return `<li><span class="pl-prog-testo"><b>${esc(p.nome)}</b><span>${p.passi.map((x) => (x.esercizio === 'ripeti' ? 'Ripeti la nota' : schema(x.esercizio).nome)).join(' · ')} · ${durataProgramma(p)} min</span></span><span class="pl-mini"><button type="button" class="pl-chip" data-prog="${p.id}">Inizia</button>${mio ? `<button type="button" class="pl-chip" data-elimina-prog="${p.id}" aria-label="Elimina ${esc(p.nome)}">Elimina</button>` : ''}</span></li>`;
+      return `<li><span class="pl-prog-testo"><b>${esc(p.nome)}</b><span>${p.passi.map((x) => guidato(x.esercizio).nome).join(' · ')} · ${durataProgramma(p)} min</span></span><span class="pl-mini"><button type="button" class="pl-chip" data-prog="${p.id}">Inizia</button>${mio ? `<button type="button" class="pl-chip" data-elimina-prog="${p.id}" aria-label="Elimina ${esc(p.nome)}">Elimina</button>` : ''}</span></li>`;
     }).join('');
   }
 
@@ -390,23 +401,264 @@ export class VistaVoce {
     if (ok && id === this.corsa) { $('#v-sch-stato').textContent = 'Serie finita.'; this.ferma(); }
   }
 
-  private async avviaProgramma(p: Programma) {
+  /* ---------- Guided warm-up ---------- */
+
+  private gradini() {
+    this.grad ??= new Gradini($<HTMLCanvasElement>('#v-gradini'));
+    return this.grad;
+  }
+
+  /** Status line for screen readers and for the eyes: only when it changes. */
+  private dici(testo: string) {
+    const el = $('#v-risc-stato');
+    if (el.textContent !== testo) el.textContent = testo;
+  }
+
+  /**
+   * Run a programme: every exercise once waiting for each note, then in time, over and over
+   * while its minutes last. `unGiro`: a single exercise, one round of each kind.
+   */
+  private async avviaProgramma(p: Programma, unGiro = false) {
     if (!(await this.microfono())) return;
     this.ferma();
     const id = this.corsa;
     this.inCorso('programma');
+    $('#v-risc').hidden = false;
+    $('#v-prog-stato').textContent = '';
+    $('#v-risc').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const gr = this.gradini();
+    gr.avvia();
+    let prese = 0;
+    let totali = 0;
+    let tenuta: number | null = null;
     for (let k = 0; k < p.passi.length; k++) {
       const passo = p.passi[k];
+      const es = guidato(passo.esercizio);
+      const salto = this.salto;
+      $('#v-risc-passo').textContent = unGiro ? es.nome : `${p.nome} · ${k + 1} di ${p.passi.length}: ${es.nome}`;
+      $('#v-risc-consiglio').textContent = es.consiglio;
+      const lista = giri(passo.esercizio, estensioneAttuale(), conOttava);
       const finoA = Date.now() + passo.minuti * 60000;
-      const nome = passo.esercizio === 'ripeti' ? 'Ripeti la nota' : schema(passo.esercizio).nome;
-      $('#v-prog-stato').textContent = `${p.nome} · passo ${k + 1} di ${p.passi.length}: ${nome}, ${passo.minuti} min.`;
-      if (passo.esercizio === 'ripeti') {
-        while (Date.now() < finoA) { if (!(await this.ripeti(4, id, finoA))) return; }
-      } else if (!(await this.serie(passo.esercizio, id, finoA))) return;
+      for (let j = 0; j === 0 || (!unGiro && Date.now() < finoA); j++) {
+        const giro = lista[j % lista.length];
+        $('#v-risc-titolo').textContent = giro.titolo;
+        if (passo.esercizio === 'tenuta') {
+          const r = await this.giroTenuta(giro, id);
+          if (r === undefined) return gr.ferma();
+          if (r !== null) tenuta = Math.max(tenuta ?? 0, r);
+        } else {
+          const r = await this.giroAttesa(giro, id);
+          if (r === undefined) return gr.ferma();
+          prese += r.prese;
+          totali += r.totali;
+          if (conGiroATempo(passo.esercizio) && this.salto === salto) {
+            const t = await this.giroATempo(giro, id);
+            if (t === undefined) return gr.ferma();
+            prese += t.prese;
+            totali += t.totali;
+          }
+        }
+        if (this.salto !== salto) break;
+      }
     }
     if (id !== this.corsa) return;
-    $('#v-prog-stato').textContent = `${p.nome}: finito. Bravo, la voce è pronta.`;
+    gr.ferma();
+    $('#v-risc').hidden = true;
+    const record = tenuta !== null && tenuta > S.vrecord;
+    if (tenuta !== null) S.vrecord = Math.max(S.vrecord, tenuta);
+    S.vrisc = [...S.vrisc, { data: Date.now(), nome: unGiro ? p.passi.map((x) => guidato(x.esercizio).nome).join(', ') : p.nome, prese, totali, tenuta }].slice(-20);
+    salva();
+    const parti = [`${unGiro ? 'Fatto' : `${p.nome}: finito. La voce è pronta`}.`];
+    if (totali) parti.push(`Note prese: ${prese} su ${totali}.`);
+    if (tenuta !== null) parti.push(`Nota più lunga: ${secondi(tenuta)}${record ? ': nuovo record!' : '.'}`);
+    $('#v-prog-stato').textContent = parti.join(' ');
+    this.storicoRiscaldamenti();
     this.ferma();
+  }
+
+  /**
+   * Wait round: one step at a time, the app plays it (unless you have to find it), then waits
+   * until you hold it in tune. Help after a while, then it moves on.
+   * Returns the steps taken (siren steps don't count) or undefined if stopped.
+   */
+  private async giroAttesa(giro: Giro, id: number): Promise<{ prese: number; totali: number } | undefined> {
+    const gr = this.gradini();
+    const salto = this.salto;
+    $('#v-risc-giro').textContent = 'Giro 1 · ti aspetto';
+    gr.imposta(giro.blocchi, 'attesa', { nomi: conOttava });
+    if (giro.scivola) {
+      this.ascolto.pausa();
+      gr.voce(null);
+      this.dici('Ascolta la sirena…');
+      let t = this.suono.ora + 0.1;
+      for (let v = 0; v < giro.scivola.length - 1; v++) {
+        this.suono.scivolata(giro.scivola[v], giro.scivola[v + 1], t, 1.6);
+        t += 1.6;
+      }
+      if (!(await this.aspetta(t - this.suono.ora + 0.2, id))) return undefined;
+    }
+    let prese = 0;
+    let totali = 0;
+    let passiPresi = 0;
+    for (let i = 0; i < giro.blocchi.length; i++) {
+      if (this.salto !== salto) break;
+      const b = giro.blocchi[i];
+      gr.attiva(i);
+      if (b.suona) {
+        this.ascolto.pausa();
+        gr.voce(null);
+        this.dici(`Ascolta: ${conOttava(b.midi)}`);
+        this.suono.nota(b.midi, this.suono.ora + 0.05, 0.7, 0.3);
+        if (!(await this.aspetta(0.85, id))) return undefined;
+      }
+      this.dici(b.passo ? 'Segui la sirena con la voce' : b.suona ? `Canta ${conOttava(b.midi)}` : `Trova ${conOttava(b.midi)}`);
+      const tol = b.passo ? TENUTA_PASSO : TENUTA_ATTESA;
+      const t = new NotaTenuta(b.midi, tol.ms, tol.tolleranza, true);
+      const inizio = this.suono.ora;
+      const scade = b.passo ? 10 : SALTA_S;
+      let aiuto = false;
+      let sordoFino = 0;
+      const esito = await new Promise<boolean | null>((ok) => {
+        this.ascolto.ascolta((ora, midi) => {
+          if (id !== this.corsa || this.salto !== salto) { ok(null); return; }
+          if (ora < sordoFino) return;
+          const r = t.aggiungi(ora * 1000, midi);
+          gr.voce(midi);
+          gr.progresso(r.progresso);
+          if (t.riuscita) { ok(true); return; }
+          if (!b.passo && !aiuto && ora - inizio > AIUTO_S) {
+            // Still not there: play it again, and don't listen to ourselves meanwhile.
+            aiuto = true;
+            sordoFino = ora + 0.9;
+            gr.voce(null);
+            this.dici(`Ascolta di nuovo: ${conOttava(b.midi)}`);
+            this.suono.nota(b.midi, this.suono.ora + 0.02, 0.7, 0.3);
+          }
+          if (ora - inizio > scade) ok(false);
+        });
+      });
+      if (id !== this.corsa) return undefined;
+      if (esito === null) break;
+      gr.segna(i, esito);
+      if (b.passo && esito) passiPresi++;
+      if (!b.passo) {
+        totali++;
+        if (esito) prese++;
+        this.dici(esito ? 'Presa!' : 'Non ancora: andiamo avanti.');
+      }
+    }
+    this.ascolto.pausa();
+    gr.voce(null);
+    // Sirens are not notes: they don't count in "notes taken".
+    if (giro.scivola) this.dici(passiPresi >= giro.blocchi.length * 0.6 ? 'Sirena fatta!' : 'Sirena: la prossima volta segui la curva fino in cima.');
+    return (await this.aspetta(0.6, id)) ? { prese, totali } : undefined;
+  }
+
+  /** Timed round: the app plays (the first note, for intervals), a click, then the steps scroll to Giova on the beat. */
+  private async giroATempo(giro: Giro, id: number): Promise<{ prese: number; totali: number } | undefined> {
+    const gr = this.gradini();
+    const salto = this.salto;
+    const battito = 60 / S.vbpm;
+    $('#v-risc-giro').textContent = 'Giro 2 · a tempo';
+    this.dici('Ascolta, poi canta quando i gradini arrivano a Giova.');
+    this.ascolto.pausa();
+    const t0 = this.suono.ora + 0.3;
+    const ascolta = tempi(giro.blocchi, t0, battito);
+    if (giro.scivola) {
+      const dur = (ascolta[ascolta.length - 1].a - t0) / (giro.scivola.length - 1);
+      giro.scivola.slice(0, -1).forEach((m, v) => this.suono.scivolata(m, giro.scivola![v + 1], t0 + v * dur, dur));
+    } else {
+      giro.blocchi.forEach((b, i) => { if (b.suona) this.suono.nota(b.midi, ascolta[i].da, (ascolta[i].a - ascolta[i].da) * 0.9, 0.3); });
+    }
+    const fineAscolto = giro.blocchi.some((b) => !b.suona) && !giro.scivola ? ascolta.find((_, i) => !giro.blocchi[i].suona)!.da : ascolta[ascolta.length - 1].a;
+    const t1 = fineAscolto + 2 * battito;
+    this.suono.clic(t1 - 2 * battito, 'conto');
+    this.suono.clic(t1 - battito, 'conto');
+    const attese = tempi(giro.blocchi, t1, battito);
+    gr.imposta(giro.blocchi, 'tempo', { nomi: conOttava, tempi: attese, ora: () => this.suono.ora });
+    const traccia: Campione[] = [];
+    const segnati = new Set<number>();
+    const segna = (ora: number) => {
+      attese.forEach((n, i) => {
+        if (segnati.has(i) || ora < n.a) return;
+        segnati.add(i);
+        gr.segna(i, preseATempo([n], traccia, giro.blocchi[i].passo)[0]);
+      });
+    };
+    this.ascolto.ascolta((ora, midi) => {
+      if (id !== this.corsa) return;
+      if (ora < t1 - 0.2) return;
+      gr.voce(midi);
+      traccia.push({ t: ora, midi });
+      segna(ora);
+    });
+    const fine = attese[attese.length - 1].a;
+    // Wait in small slices so "skip" answers quickly.
+    while (this.suono.ora < fine + 0.2) {
+      if (!(await this.aspetta(0.2, id))) return undefined;
+      if (this.salto !== salto) break;
+    }
+    this.ascolto.pausa();
+    gr.voce(null);
+    segna(Infinity);
+    const esiti = preseATempo(attese, traccia, false);
+    if (giro.scivola) {
+      const passi = preseATempo(attese, traccia, true);
+      this.dici(passi.filter(Boolean).length >= passi.length * 0.6 ? 'Sirena a tempo: fatta!' : 'Sirena a tempo: quasi.');
+      return (await this.aspetta(0.8, id)) ? { prese: 0, totali: 0 } : undefined;
+    }
+    this.dici(`A tempo: ${esiti.filter(Boolean).length} su ${esiti.length}.`);
+    return (await this.aspetta(0.8, id)) ? { prese: esiti.filter(Boolean).length, totali: esiti.length } : undefined;
+  }
+
+  /** Held note: the app plays it, you hold it as long and as steady as you can. Seconds held, null if never started. */
+  private async giroTenuta(giro: Giro, id: number): Promise<number | null | undefined> {
+    const gr = this.gradini();
+    const salto = this.salto;
+    const b = giro.blocchi[0];
+    $('#v-risc-giro').textContent = 'Nota tenuta';
+    gr.imposta(giro.blocchi, 'tenuta', { nomi: conOttava, record: S.vrecord });
+    this.ascolto.pausa();
+    gr.voce(null);
+    this.dici(`Ascolta: ${conOttava(b.midi)}. Poi prendi fiato.`);
+    this.suono.nota(b.midi, this.suono.ora + 0.05, 1.2, 0.3);
+    if (!(await this.aspetta(1.5, id))) return undefined;
+    this.dici(`Tieni ${conOttava(b.midi)} più che puoi.`);
+    const t = new Tenuta(b.midi);
+    const inizio = this.suono.ora;
+    const esito = await new Promise<boolean | null>((ok) => {
+      this.ascolto.ascolta((ora, midi) => {
+        if (id !== this.corsa || this.salto !== salto) { ok(null); return; }
+        t.aggiungi(ora, midi);
+        gr.voce(midi);
+        gr.tenuta(t.secondi, t.iniziata && !t.finita);
+        if (t.finita || t.secondi > 45) ok(true);
+        else if (!t.iniziata && ora - inizio > SALTA_S) ok(false);
+      });
+    });
+    this.ascolto.pausa();
+    gr.voce(null);
+    if (id !== this.corsa) return undefined;
+    if (!esito || !t.iniziata) {
+      if (esito === false) this.dici('Non ti ho sentito: riproviamo con la prossima.');
+      return (await this.aspetta(0.8, id)) ? null : undefined;
+    }
+    const g = giudizioOscillazione(t.oscillazione);
+    this.dici(`${secondi(t.secondi)}${g ? `, ${g}` : ''}.${t.secondi > S.vrecord ? ' Record!' : ''}`);
+    gr.segna(0, t.secondi >= 3);
+    return (await this.aspetta(2, id)) ? t.secondi : undefined;
+  }
+
+  private storicoRiscaldamenti() {
+    const el = $('#v-risc-storico');
+    const ultimi = [...S.vrisc].reverse().slice(0, 5);
+    $('#v-risc-storico-c').hidden = !ultimi.length;
+    el.innerHTML = ultimi.map((e) => {
+      const data = new Date(e.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+      const cosa = [e.totali ? `${e.prese} su ${e.totali} note` : '', e.tenuta !== null ? `nota tenuta ${secondi(e.tenuta)}` : ''].filter(Boolean).join(' · ');
+      return `<li>${esc(data)}: ${esc(e.nome)}${cosa ? ` · ${cosa}` : ''}</li>`;
+    }).join('');
+    $('#v-risc-record').textContent = S.vrecord ? `Il tuo record di nota tenuta: ${secondi(S.vrecord)}.` : '';
   }
 
   /* ---------- Harmony ---------- */
@@ -673,6 +925,13 @@ export class VistaVoce {
       salva();
     });
     $('#v-sch-avvia').addEventListener('click', () => void this.avviaSchema());
+    $('#v-risc-singoli').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-singolo]');
+      if (!b) return;
+      const id = b.dataset.singolo as IdGuidato;
+      void this.avviaProgramma({ id: `uno-${id}`, nome: guidato(id).nome, passi: [{ esercizio: id, minuti: 0 }] }, true);
+    });
+    $('#v-risc-salta').addEventListener('click', () => { this.salto++; });
     $('#v-prog-lista').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button');
       if (!b) return;
@@ -688,7 +947,7 @@ export class VistaVoce {
     $<HTMLFormElement>('#v-prog-nuovo').addEventListener('submit', (e) => {
       e.preventDefault();
       const passi = [...document.querySelectorAll<HTMLSelectElement>('#v-prog-nuovo select')]
-        .map((s) => ({ esercizio: s.value as IdSchema | 'ripeti', minuti: Number((s.closest('.pl-riga-form')!.querySelector('input') as HTMLInputElement).value) || 0 }))
+        .map((s) => ({ esercizio: s.value as IdGuidato, minuti: Number((s.closest('.pl-riga-form')!.querySelector('input') as HTMLInputElement).value) || 0 }))
         .filter((p) => p.esercizio && p.minuti > 0);
       if (!passi.length) { $('#v-prog-stato').textContent = 'Scegli almeno un esercizio con i minuti.'; return; }
       const nome = $<HTMLInputElement>('#v-prog-nome').value.trim() || `Il mio riscaldamento, ${passi.reduce((k, p) => k + p.minuti, 0)} minuti`;

@@ -317,6 +317,7 @@ Cinque blocchi. 6.1–6.4 sono locali e non hanno bisogno di backend. 6.5, il ca
 - **Scale e arpeggi da cantare**: l'app suona e poi l'utente ripete: scala maggiore, triade, pentatonica, sirene. I pattern salgono di un semitono a ogni ripetizione, restando dentro l'estensione salvata in 6.1.
 - **Vista a rullo di pianoforte**: nota attesa come barra, voce dell'utente come linea, che scorrono nel tempo. Questo componente si riusa in 6.4.
 - I programmi di riscaldamento si possono salvare (5 o 10 minuti).
+- **Riscaldamento guidato** (fatto il 18/12/2026, regole in `LOGICHE.md`): gradini in pixel che si accendono quando prendi la nota, con Giova che segue la voce; ogni esercizio prima «ti aspetta» e poi va a tempo. Esercizi: note tenute e respiro, sirena, scale e arpeggi, intervalli.
 
 ### 6.3 Metronomo
 
