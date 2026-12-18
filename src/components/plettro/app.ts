@@ -1,4 +1,4 @@
-// Plettro: one client script for the five sections, routed by hash.
+// Plettro: one client script for all sections, routed by hash.
 import { ACCORDI, GRUPPI_ACCORDI, nomeAccordo, nomeAccordoPc, tipoAccordo, toni, type IdAccordo } from '../../lib/plettro/theory/chords';
 import { accordiDellaTonalita, NOMI_FUNZIONE, PROGRESSIONI, tonalitaDellAccordo, type Funzione, type Modo } from '../../lib/plettro/theory/diatonic';
 import { haTerzaMinore, nomeNota, radice } from '../../lib/plettro/theory/notes';
@@ -10,6 +10,8 @@ import { diagramma, legenda, manico, scalaSemitoni, schedaTono } from './disegni
 import { S, salva } from './stato';
 import { Accordatore } from './accordatore';
 import { VistaCanzoni } from './canzoni/vista';
+import { MotoreMetronomo, VistaMetronomo } from './metronomo';
+import { VistaVoce } from './voce/vista';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const suono = new Suonatore();
@@ -214,6 +216,7 @@ function vistaLezioni() {
   const barra = $('#l-bar');
   barra.style.width = `${(fatte.size / LEZIONI.length) * 100}%`;
   barra.parentElement!.setAttribute('aria-valuenow', String(fatte.size));
+  barra.parentElement!.setAttribute('aria-valuemax', String(LEZIONI.length));
   $('#l-count').textContent = `${fatte.size} su ${LEZIONI.length} fatte`;
   $('#l-list').innerHTML = LEZIONI.map((l, i) => `<details${i === prima ? ' open' : ''}><summary><span class="pl-n${fatte.has(i) ? ' ok' : ''}">${fatte.has(i) ? '<span class="pl-spunta" aria-label="fatta"></span>' : i + 1}</span>${l.titolo}</summary><div class="pl-corpo">${l.paragrafi.map((p) => `<p>${p}</p>`).join('')}<div class="pl-bottoni">${l.esempi.map((a, j) => `<button type="button" class="pl-link" data-l="${i}" data-a="${j}">${a.testo}<span class="pl-freccia" aria-hidden="true"></span></button>`).join('')}<button type="button" class="pl-chip" data-d="${i}">${fatte.has(i) ? 'Segna come da rivedere' : 'Fatto'}</button></div></div></details>`).join('');
 }
@@ -232,6 +235,13 @@ function collegaLezioni() {
       return;
     }
     const a = LEZIONI[Number(b.dataset.l)].esempi[Number(b.dataset.a)];
+    if (a.sezione === 'voce') {
+      // Harmony lessons open the matching exercise in the Voice section.
+      voce.prepara(a.esercizio, a.frase, a.tipo);
+      location.hash = 'voce/armonia';
+      scrollTo({ top: 0 });
+      return;
+    }
     if (a.sezione === 'accordi') Object.assign(S, { root: a.root, type: a.type, shape: -1 });
     else if (a.sezione === 'scale') Object.assign(S, { sroot: a.sroot, scale: a.scale });
     else Object.assign(S, { kroot: a.kroot, kmode: a.kmode, sev: a.sev });
@@ -241,10 +251,16 @@ function collegaLezioni() {
 
 /* ---------- Routing ---------- */
 
-const VISTE = ['canzoni', 'accordi', 'scale', 'armonia', 'lezioni', 'accordatore'] as const;
+const VISTE = ['canzoni', 'accordi', 'scale', 'armonia', 'lezioni', 'voce', 'metronomo', 'accordatore'] as const;
 type Vista = (typeof VISTE)[number];
+/** Theory sections share one tab ("Teoria") and a second row of links. */
+const TEORIA: readonly Vista[] = ['accordi', 'scale', 'armonia', 'lezioni'];
+const gruppo = (v: Vista) => (TEORIA.includes(v) ? 'teoria' : v);
 const accordatore = new Accordatore(suono, () => salva());
-const canzoni = new VistaCanzoni(suono);
+const motore = new MotoreMetronomo(suono);
+const metronomo = new VistaMetronomo(motore);
+const canzoni = new VistaCanzoni(suono, motore);
+const voce = new VistaVoce(suono);
 /** Section from the hash ("#canzoni/abc?s=1" → canzoni); songs are the default. */
 const attuale = (): Vista => {
   const h = location.hash.slice(1).split(/[/?]/)[0] as Vista;
@@ -261,6 +277,11 @@ function disegna() {
   const v = attuale();
   for (const x of VISTE) $(`#v-${x}`).hidden = x !== v;
   document.querySelectorAll<HTMLAnchorElement>('.pl-schede a').forEach((a) => {
+    if (a.dataset.gruppo === gruppo(v)) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $('#teoria-nav').hidden = gruppo(v) !== 'teoria';
+  document.querySelectorAll<HTMLAnchorElement>('#teoria-nav a').forEach((a) => {
     if (a.getAttribute('href') === `#${v}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -268,7 +289,18 @@ function disegna() {
   if (v !== 'armonia') fermaGiro();
   if (v !== 'accordatore') accordatore.ferma();
   if (v !== 'canzoni') canzoni.lascia();
-  ({ canzoni: () => void canzoni.disegna(location.hash.slice(1).replace(/^canzoni\/?/, '')), accordi: vistaAccordi, scale: vistaScale, armonia: vistaArmonia, lezioni: vistaLezioni, accordatore: () => accordatore.disegna() })[v]();
+  if (v !== 'voce') voce.lascia();
+  const resto = (x: string) => location.hash.slice(1).replace(new RegExp(`^${x}/?`), '');
+  ({
+    canzoni: () => void canzoni.disegna(resto('canzoni')),
+    accordi: vistaAccordi,
+    scale: vistaScale,
+    armonia: vistaArmonia,
+    lezioni: vistaLezioni,
+    voce: () => void voce.disegna(resto('voce')),
+    metronomo: () => metronomo.disegna(),
+    accordatore: () => accordatore.disegna(),
+  })[v]();
   salva();
 }
 
@@ -283,6 +315,8 @@ collegaArmonia();
 collegaLezioni();
 accordatore.collega();
 canzoni.collega();
+metronomo.collega(suono);
+voce.collega();
 disegna();
 document.documentElement.classList.add('pl-pronto');
 

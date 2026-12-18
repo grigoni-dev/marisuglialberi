@@ -283,9 +283,11 @@ Obiettivo: l'app ascolta dal microfono l'utente che canta e suona dal vivo e fa 
   3. Combinare i due segnali con una macchina a stati che non salti mai avanti di più di una o due righe e preveda una correzione manuale con un tocco.
 - **Criterio di successo**: su 3 canzoni di prova, il testo resta allineato entro una riga per almeno il 90% del brano.
 
-## 6. Fase 4: voce, prove e band (da fare dopo la Fase 2)
+## 6. Fase 4: voce, prove e band (parte locale fatta il 18/12/2026, regole in `LOGICHE.md`)
 
 Cinque blocchi. 6.1–6.4 sono locali e non hanno bisogno di backend. 6.5, il canzoniere condiviso, è l'unica parte con account e database.
+
+**Stato:** 6.1, 6.2, 6.3, 6.4 e la parte locale di 6.5 (modalità palco, scalette con nota da palco e tonalità della serata, conto iniziale) sono fatti. Resta il **canzoniere condiviso della band** (6.5, backend).
 
 ### 6.1 Estensione vocale e tonalità consigliata
 
@@ -389,12 +391,12 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 
 ### 6.6 Ordine suggerito per la Fase 4
 
-1. 6.3 Metronomo
-2. 6.1 Estensione e tonalità consigliata
-3. 6.5 Modalità palco e scalette (locale)
-4. 6.2 Intonazione
-5. 6.4 Armonizzazione
-6. 6.5 Canzoniere condiviso (backend)
+1. 6.3 Metronomo (fatto)
+2. 6.1 Estensione e tonalità consigliata (fatto)
+3. 6.5 Modalità palco e scalette, locale (fatto)
+4. 6.2 Intonazione (fatto)
+5. 6.4 Armonizzazione (fatto)
+6. 6.5 Canzoniere condiviso (backend): da fare
 
 ## 7. Fuori dal perimetro (deciso)
 

@@ -2,7 +2,7 @@
 // The page is fetched network-first (updates arrive as soon as there's signal);
 // hashed assets it uses (/_astro/…) and Plettro's own files are cache-first.
 // Songs live in IndexedDB, not here.
-const CACHE = 'plettro-v1';
+const CACHE = 'plettro-v2';
 const PAGINA = '/plettro/';
 
 async function precarica() {

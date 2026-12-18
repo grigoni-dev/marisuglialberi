@@ -1,7 +1,8 @@
 ---
-// Plettro, phase 1: chords, scales, harmony, lessons, tuner. Everything runs in the browser.
+// Plettro: songs, theory, voice, metronome, tuner. Everything runs in the browser.
 import Plettro from '../../layouts/Plettro.astro';
 export const prerender = true;
+const ESERCIZI = [['sirena', 'Sirena'], ['pentatonica', 'Pentatonica'], ['triade', 'Triade'], ['scala', 'Scala maggiore'], ['ripeti', 'Ripeti la nota']];
 ---
 
 <Plettro title="Plettro · teoria e accordatore">
@@ -9,7 +10,7 @@ export const prerender = true;
     <div class="wrap pl-testa-dentro">
       <div class="pl-marchio">
         <svg width="40" height="40" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 3c11 0 19 5 19 13 0 10-10 24-19 27C14 40 4 26 4 16 4 8 12 3 23 3z" fill="currentColor"/><path d="M15 15h16M15 21h16M15 27h16" stroke="var(--rosso)" stroke-width="3" stroke-linecap="square"/></svg>
-        <div><h1>Plettro</h1><p>Teoria, accordi e accordatore</p></div>
+        <div><h1>Plettro</h1><p>Canzoni, teoria, voce e accordatore</p></div>
       </div>
       <div class="pl-seg pl-seg-scuro" id="nota" role="group" aria-label="Notazione">
         <button type="button" data-n="it">Do Re Mi</button><button type="button" data-n="en">C D E</button>
@@ -18,12 +19,15 @@ export const prerender = true;
   </header>
   <nav class="pl-schede" aria-label="Sezioni">
     <div class="wrap">
-      <a href="#canzoni">Canzoni</a><a href="#accordi">Accordi</a><a href="#scale">Scale</a><a href="#armonia">Armonia</a><a href="#lezioni">Lezioni</a><a href="#accordatore"><span class="pl-lungo">Accordatore</span><span class="pl-corto">Accorda</span></a>
+      <a href="#canzoni" data-gruppo="canzoni">Canzoni</a><a href="#accordi" data-gruppo="teoria">Teoria</a><a href="#voce" data-gruppo="voce">Voce</a><a href="#metronomo" data-gruppo="metronomo"><span class="pl-lungo">Metronomo</span><span class="pl-corto">Tempo</span></a><a href="#accordatore" data-gruppo="accordatore"><span class="pl-lungo">Accordatore</span><span class="pl-corto">Accorda</span></a>
     </div>
   </nav>
 
   <main id="contenuto" class="wrap pl-main" tabindex="-1">
     <noscript><p class="pl-nota">Plettro ha bisogno di JavaScript per funzionare.</p></noscript>
+    <nav class="pl-sottoschede" id="teoria-nav" aria-label="Teoria" hidden>
+      <a href="#accordi">Accordi</a><a href="#scale">Scale</a><a href="#armonia">Armonia</a><a href="#lezioni">Lezioni</a>
+    </nav>
 
     <section id="v-canzoni" aria-label="Canzoni" hidden>
       <!-- Library -->
@@ -64,6 +68,7 @@ export const prerender = true;
         <div class="pl-bottoni">
           <button type="button" class="pl-bottone" id="c-sc-palco"><span class="pl-triangolo" aria-hidden="true"></span>Suona dal vivo</button>
         </div>
+        <p class="pl-muto pl-piccolo">Per ogni canzone puoi scrivere una nota da palco («attacca la chitarra», «finale doppio») e scegliere la tonalità della serata: vale solo in questa scaletta.</p>
         <ol class="pl-tracce pl-tracce-num" id="c-sc-lista"></ol>
         <p class="pl-muto" id="c-sc-vuota" hidden>La scaletta è vuota.</p>
         <form class="pl-riga-form" id="c-sc-aggiungi">
@@ -102,7 +107,8 @@ export const prerender = true;
       <!-- Reader -->
       <div id="c-lettore" hidden>
         <div class="pl-palco-barra" id="c-palco-barra">
-          <div class="pl-palco-titoli"><b id="c-palco-titolo"></b><span id="c-palco-prossima"></span></div>
+          <span class="pl-luce pl-luce-piccola" id="c-palco-luce" aria-hidden="true"></span>
+          <div class="pl-palco-titoli"><b id="c-palco-titolo"></b><span id="c-palco-nota"></span><span id="c-palco-prossima"></span></div>
           <div class="pl-palco-tasti">
             <button type="button" class="pl-chip pl-chip-notte" id="c-palco-prec">Prima</button>
             <button type="button" class="pl-chip pl-chip-notte" id="c-palco-scorri" aria-pressed="false">Scorri</button>
@@ -116,6 +122,7 @@ export const prerender = true;
           <p class="pl-sub" id="c-artista"></p>
           <p class="pl-muto" id="c-tonalita"></p>
         </div>
+        <p class="pl-nota-palco" id="c-nota-palco" hidden></p>
         <div class="pl-comandi" id="c-comandi">
           <div class="pl-comando" role="group" aria-labelledby="c-l-tr">
             <span class="pl-lbl" id="c-l-tr">Trasponi</span>
@@ -148,7 +155,11 @@ export const prerender = true;
               <div class="pl-campo"><label class="pl-lbl" for="c-bpm">BPM</label><input id="c-bpm" type="number" min="30" max="250" inputmode="numeric" /></div>
               <div class="pl-campo"><label class="pl-lbl" for="c-battute">Battute per riga</label><input id="c-battute" type="number" min="1" max="16" inputmode="numeric" /></div>
               <div class="pl-campo"><label class="pl-lbl" for="c-battiti">Battiti per battuta</label><input id="c-battiti" type="number" min="2" max="12" inputmode="numeric" /></div>
+              <div class="pl-campo"><label class="pl-lbl" for="c-tempo">Tempo</label><select id="c-tempo"></select></div>
+              <div class="pl-campo"><label class="pl-lbl" for="c-conto">Conto iniziale</label><select id="c-conto"><option value="0">Nessuno</option><option value="1">1 battuta</option><option value="2">2 battute</option></select></div>
             </div>
+            <p class="pl-muto pl-piccolo">Con i BPM e il conto iniziale, «Scorri» parte dopo il conto del metronomo, anche in modalità palco. Il conto usa la voce se l'hai scelto nel Metronomo.</p>
+            <label class="pl-spunta-campo"><input type="checkbox" id="c-clic" /> Continua a battere il tempo mentre scorre</label>
             <div class="pl-bottoni">
               <button type="button" class="pl-chip" id="c-tap">Batti il tempo</button>
               <button type="button" class="pl-chip" id="c-da-bpm">Velocità dai BPM</button>
@@ -163,6 +174,36 @@ export const prerender = true;
               <button type="button" class="pl-link" id="c-stampa">Stampa<span class="pl-freccia" aria-hidden="true"></span></button>
             </div>
             <p class="pl-muto pl-piccolo">In modalità palco: tocca la parte bassa dello schermo per andare avanti, quella alta per tornare indietro. Con un pedale Bluetooth vanno bene Pagina giù, le frecce e la barra spaziatrice. Nella scaletta, tieni premuto per passare alla canzone dopo.</p>
+          </div>
+        </details>
+        <details class="pl-altro" id="c-voce">
+          <summary>La tua voce: tonalità consigliata</summary>
+          <div class="pl-altro-corpo">
+            <p id="c-voce-melodia"></p>
+            <form class="pl-riga-form" id="c-mel-mano">
+              <div class="pl-campo"><label class="pl-lbl" for="c-mel-basso">Nota più grave della melodia</label><select id="c-mel-basso"></select></div>
+              <div class="pl-campo"><label class="pl-lbl" for="c-mel-alto">Nota più acuta</label><select id="c-mel-alto"></select></div>
+              <button type="submit" class="pl-chip">Salva</button>
+            </form>
+            <p class="pl-muto pl-piccolo">Le note sono quelle della tonalità originale, senza trasporto. Puoi anche cantarle, o cantare tutta la melodia e farla trascrivere.</p>
+            <div class="pl-bottoni">
+              <button type="button" class="pl-chip" id="c-mel-canta">Canta la più grave e la più acuta</button>
+              <button type="button" class="pl-chip" id="c-mel-trascrivi">Trascrivi la melodia cantando</button>
+              <button type="button" class="pl-chip" id="c-mel-ferma" hidden>Ferma</button>
+            </div>
+            <p class="pl-msg" id="c-mel-stato" role="status" aria-live="polite"></p>
+            <div id="c-mel-editor" hidden>
+              <canvas class="pl-rullo" id="c-mel-rullo" aria-label="La melodia trascritta: tocca una nota per correggerla"></canvas>
+              <div class="pl-bottoni">
+                <button type="button" class="pl-chip" id="c-mel-su" aria-label="Nota scelta un semitono su">Su</button>
+                <button type="button" class="pl-chip" id="c-mel-giu" aria-label="Nota scelta un semitono giù">Giù</button>
+                <button type="button" class="pl-chip" id="c-mel-togli">Togli la nota</button>
+                <button type="button" class="pl-bottone" id="c-mel-salva">Salva la melodia</button>
+              </div>
+            </div>
+            <a class="pl-link" id="c-mel-armonia" href="#voce/armonia" hidden>Canta una seconda voce su questa melodia<span class="pl-freccia" aria-hidden="true"></span></a>
+            <h3 class="pl-h4">Tonalità per la tua voce</h3>
+            <div id="c-consigli"></div>
           </div>
         </details>
         <p class="pl-msg" id="c-lettore-msg" role="status" aria-live="polite"></p>
@@ -261,10 +302,185 @@ export const prerender = true;
 
     <section id="v-lezioni" aria-labelledby="h-le" hidden>
       <h2 id="h-le">Lezioni brevi, dalle basi</h2>
-      <p class="pl-muto">Pensate per chi suona a orecchio. Ogni lezione dura pochi minuti e apre l'esempio negli strumenti dell'app.</p>
-      <div class="pl-avanz" role="progressbar" aria-label="Lezioni fatte" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0"><i id="l-bar"></i></div>
+      <p class="pl-muto">Pensate per chi suona e canta a orecchio. Ogni lezione dura pochi minuti e apre l'esempio o l'esercizio negli strumenti dell'app. Le ultime sette sono sul cantare in due voci.</p>
+      <div class="pl-avanz" role="progressbar" aria-label="Lezioni fatte" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><i id="l-bar"></i></div>
       <p class="pl-muto pl-piccolo" id="l-count"></p>
       <div class="pl-lezioni" id="l-list"></div>
+    </section>
+
+    <section id="v-metronomo" aria-labelledby="h-me" hidden>
+      <h2 id="h-me">Metronomo</h2>
+      <div class="pl-metro">
+        <div class="pl-metro-quadro">
+          <div class="pl-luce" id="m-luce" aria-hidden="true"><span id="m-numero"></span></div>
+          <div class="pl-punti" id="m-punti" aria-hidden="true"></div>
+          <div class="pl-metro-bpm">
+            <button type="button" class="pl-chip" id="m-meno" aria-label="Un BPM in meno">−</button>
+            <p><output id="m-bpm" for="m-range" aria-live="off">100</output><span id="m-unita">BPM</span></p>
+            <button type="button" class="pl-chip" id="m-piu" aria-label="Un BPM in più">+</button>
+          </div>
+          <label class="pl-lbl pl-nascosto" for="m-range">Velocità in BPM</label>
+          <input type="range" id="m-range" min="30" max="250" step="1" />
+          <div class="pl-bottoni pl-centro">
+            <button type="button" class="pl-bottone" id="m-avvia" aria-pressed="false"><span class="pl-triangolo" aria-hidden="true"></span><span>Avvia</span></button>
+            <button type="button" class="pl-chip" id="m-tap">Batti il tempo</button>
+          </div>
+          <p class="pl-muto pl-piccolo pl-centro-testo">Barra spaziatrice: avvia e ferma. Il quadrato lampeggia a tempo, anche a volume zero.</p>
+        </div>
+        <div>
+          <p class="pl-lbl" id="m-l-tempo">Tempo</p>
+          <div class="pl-seg pl-seg-avvolto" id="m-tempo" role="group" aria-labelledby="m-l-tempo"></div>
+          <p class="pl-muto pl-piccolo">In 6/8, 7/8 e 12/8 i BPM contano gli ottavi: l'accento cade sui gruppi (3+3, 2+2+3).</p>
+          <p class="pl-lbl" id="m-l-sudd">Suddivisione</p>
+          <div class="pl-seg pl-seg-avvolto" id="m-sudd" role="group" aria-labelledby="m-l-sudd"></div>
+          <label class="pl-spunta-campo"><input type="checkbox" id="m-accento" /> Accento sull'uno</label>
+          <p class="pl-lbl" id="m-l-conto">Conto iniziale</p>
+          <div class="pl-seg" id="m-conto" role="group" aria-labelledby="m-l-conto"><button type="button" data-c="0">Nessuno</button><button type="button" data-c="1">1 battuta</button><button type="button" data-c="2">2 battute</button></div>
+          <label class="pl-spunta-campo"><input type="checkbox" id="m-voce" /> Conta con la voce («uno, due, tre, quattro»), dove il browser ha una voce italiana</label>
+          <div class="pl-campo"><label class="pl-lbl" for="m-vol">Volume del clic</label><input type="range" id="m-vol" min="0" max="100" step="1" /></div>
+          <div class="pl-nota">
+            <p>Ogni canzone può avere i suoi BPM, il tempo e il conto iniziale: li trovi nel lettore, sotto «Scorrimento, scaletta, file». Con il conto, «Scorri» parte dopo il conto, anche in modalità palco.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-voce" aria-labelledby="h-vo" hidden>
+      <h2 id="h-vo">La tua voce</h2>
+      <nav class="pl-seg pl-seg-largo pl-sotto-voce" id="v-sotto" aria-label="Voce">
+        <a href="#voce" data-s="estensione">Estensione</a><a href="#voce/intonazione" data-s="intonazione">Intonazione</a><a href="#voce/armonia" data-s="armonia">Armonie</a>
+      </nav>
+      <div class="pl-nota pl-nota-avviso" id="v-msg" role="alert" hidden></div>
+      <p class="pl-muto pl-piccolo">Il microfono si accende solo durante gli esercizi e si spegne quando esci da questa sezione. Niente viene registrato o inviato, tranne la registrazione che fai tu in «Registra e confronta», che resta su questo dispositivo finché non la cancelli o chiudi la pagina. Con le cuffie l'app ti sente meglio.</p>
+
+      <div id="vp-estensione">
+        <h3>Estensione</h3>
+        <p id="v-est-riassunto"></p>
+        <div class="pl-est-barra" id="v-est-barra" aria-hidden="true" hidden></div>
+        <button type="button" class="pl-bottone" id="v-est-misura">Misura l'estensione</button>
+        <div class="pl-passo-voce" id="v-est-passo" hidden>
+          <p class="pl-lbl" id="v-est-titolo"></p>
+          <p id="v-est-istruzioni" role="status" aria-live="polite"></p>
+          <p class="pl-nota-grande" id="v-est-nota" aria-live="off">–</p>
+          <div class="pl-avanz" aria-hidden="true" id="v-est-prog"><i></i></div>
+          <div class="pl-bottoni">
+            <button type="button" class="pl-chip" id="v-est-salta" hidden>Salta</button>
+            <button type="button" class="pl-link" id="v-est-annulla">Annulla</button>
+          </div>
+        </div>
+        <p class="pl-msg" id="v-est-esito" role="status" aria-live="polite"></p>
+        <details class="pl-altro">
+          <summary>Inseriscila a mano</summary>
+          <form class="pl-altro-corpo" id="v-man">
+            <div class="pl-griglia-campi">
+              <div class="pl-campo"><label class="pl-lbl" for="v-man-cb">Grave comoda</label><select id="v-man-cb"></select></div>
+              <div class="pl-campo"><label class="pl-lbl" for="v-man-ca">Acuta comoda</label><select id="v-man-ca"></select></div>
+              <div class="pl-campo"><label class="pl-lbl" for="v-man-eb">Grave estrema</label><select id="v-man-eb"></select></div>
+              <div class="pl-campo"><label class="pl-lbl" for="v-man-ea">Acuta estrema</label><select id="v-man-ea"></select></div>
+            </div>
+            <button type="submit" class="pl-chip">Salva l'estensione</button>
+          </form>
+        </details>
+        <h3 class="pl-h4">Misure precedenti</h3>
+        <ul class="pl-elenco-semplice" id="v-est-storico"></ul>
+        <p class="pl-muto pl-piccolo">Per la tonalità consigliata di una canzone apri la canzone e scegli «La tua voce». Le note sono scritte con l'ottava: Do4 è il Do centrale.</p>
+      </div>
+
+      <div id="vp-intonazione" hidden>
+        <p class="pl-muto" id="v-int-nota"></p>
+        <h3>Ripeti la nota</h3>
+        <p>L'app suona una nota, tu la canti e la tieni ferma. Riesce se resti entro 15 cent per un secondo. Otto note, nella tua estensione comoda.</p>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-bottone" id="v-rip-avvia" data-avvia="ripeti">Inizia</button>
+          <button type="button" class="pl-chip" data-ferma="ripeti" hidden>Ferma</button>
+        </div>
+        <div class="pl-esercizio" id="v-rip-stato" hidden>
+          <p class="pl-lbl" id="v-rip-conta"></p>
+          <p class="pl-nota-grande" id="v-rip-nota">–</p>
+          <p id="v-rip-suggerimento" role="status" aria-live="polite"></p>
+          <div class="pl-cent" aria-hidden="true"><i class="pl-cent-zona"></i><i class="pl-cent-lancetta" id="v-rip-lancetta" hidden></i></div>
+          <p class="pl-muto pl-piccolo" id="v-rip-cent">–</p>
+          <div class="pl-avanz" aria-hidden="true" id="v-rip-prog"><i></i></div>
+        </div>
+        <p class="pl-msg" id="v-rip-esito" role="status" aria-live="polite"></p>
+
+        <h3>Scale e arpeggi</h3>
+        <p>L'app suona lo schema, poi lo ripeti tu sullo stesso tempo. A ogni giro sale di un semitono, finché resti nella tua estensione. Sul rullo la barra blu è la nota da cantare, la linea è la tua voce: diventa verde quando sei intonato.</p>
+        <div class="pl-chips" id="v-schemi" role="group" aria-label="Esercizio"></div>
+        <p class="pl-muto pl-piccolo" id="v-schema-testo"></p>
+        <div class="pl-campo"><label class="pl-lbl" for="v-bpm">Velocità: <b id="v-bpm-v">80</b> BPM</label><input type="range" id="v-bpm" min="50" max="140" step="2" /></div>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-bottone" id="v-sch-avvia" data-avvia="schema">Inizia</button>
+          <button type="button" class="pl-chip" data-ferma="schema" hidden>Ferma</button>
+        </div>
+        <p id="v-sch-stato" role="status" aria-live="polite"></p>
+        <canvas class="pl-rullo" id="v-rullo-int" aria-label="Rullo: note da cantare e la tua voce"></canvas>
+        <p class="pl-msg" id="v-sch-esito"></p>
+
+        <h3>Riscaldamento</h3>
+        <p>Programmi di 5 o 10 minuti, oppure il tuo.</p>
+        <ul class="pl-tracce" id="v-prog-lista"></ul>
+        <div class="pl-bottoni"><button type="button" class="pl-chip" data-ferma="programma" hidden>Ferma il riscaldamento</button><span data-avvia="programma" hidden></span></div>
+        <p class="pl-msg" id="v-prog-stato" role="status" aria-live="polite"></p>
+        <details class="pl-altro">
+          <summary>Crea il tuo riscaldamento</summary>
+          <form class="pl-altro-corpo" id="v-prog-nuovo">
+            <div class="pl-campo"><label class="pl-lbl" for="v-prog-nome">Nome</label><input id="v-prog-nome" maxlength="60" placeholder="Es. Prima del live" /></div>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div class="pl-riga-form pl-passo-prog">
+                <div class="pl-campo"><label class="pl-lbl" for={`v-pe-${n}`}>Esercizio {n}</label><select id={`v-pe-${n}`}><option value="">—</option>{ESERCIZI.map(([v, t]) => <option value={v}>{t}</option>)}</select></div>
+                <div class="pl-campo"><label class="pl-lbl" for={`v-pm-${n}`}>Minuti</label><input id={`v-pm-${n}`} type="number" min="0" max="15" value="1" inputmode="numeric" /></div>
+              </div>
+            ))}
+            <button type="submit" class="pl-chip">Salva il programma</button>
+          </form>
+        </details>
+      </div>
+
+      <div id="vp-armonia" hidden>
+        <p class="pl-muto">Prima la teoria? Le lezioni da 14 a 20, nella scheda Lezioni, spiegano come si costruisce una seconda voce.</p>
+        <h3 id="h-v-bor">Le note dell'accordo</h3>
+        <p>L'app tiene un accordo e ti chiede la fondamentale, la terza o la quinta. Cantala all'ottava che ti viene comoda.</p>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-bottone" id="v-bor-avvia" data-avvia="bordone">Inizia</button>
+          <button type="button" class="pl-chip" data-ferma="bordone" hidden>Ferma</button>
+        </div>
+        <div class="pl-esercizio" id="v-bor-stato" hidden>
+          <p class="pl-lbl">Accordo: <b id="v-bor-accordo"></b> · <span id="v-bor-conta"></span></p>
+          <p class="pl-nota-media" id="v-bor-richiesta" role="status" aria-live="polite"></p>
+          <div class="pl-avanz" aria-hidden="true" id="v-bor-prog"><i></i></div>
+        </div>
+        <p class="pl-msg" id="v-bor-esito" role="status" aria-live="polite"></p>
+
+        <h3 id="h-v-ter">La terza sopra una scala</h3>
+        <p>L'app suona la scala maggiore, due battiti per nota. Tu canti insieme la nota della seconda voce: la barra blu.</p>
+        <div class="pl-seg pl-seg-avvolto" id="v-ter-tipo" role="group" aria-label="Seconda voce"><button type="button" data-t="terza-sopra" aria-pressed="true">Terza sopra</button><button type="button" data-t="terza-sotto" aria-pressed="false">Terza sotto</button><button type="button" data-t="sesta-sotto" aria-pressed="false">Sesta sotto</button></div>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-bottone" id="v-ter-avvia" data-avvia="terze">Inizia</button>
+          <button type="button" class="pl-chip" data-ferma="terze" hidden>Ferma</button>
+        </div>
+        <canvas class="pl-rullo" id="v-rullo-ter" aria-label="Rullo: scala, seconda voce e la tua voce"></canvas>
+        <p class="pl-msg" id="v-ter-esito" role="status" aria-live="polite"></p>
+
+        <h3 id="h-v-fr">Seconda voce su frasi brevi</h3>
+        <p>Frasi originali sui giri più comuni. L'app calcola la seconda voce e la sposta nella tua estensione. Prima ascolta melodia e armonia insieme, poi canta tu l'armonia mentre l'app suona la melodia.</p>
+        <div class="pl-griglia-campi">
+          <div class="pl-campo pl-campo-largo"><label class="pl-lbl" for="v-frase">Frase</label><select id="v-frase"></select></div>
+          <div class="pl-campo"><label class="pl-lbl" for="v-vol-mel">Volume della melodia</label><input type="range" id="v-vol-mel" min="0" max="100" /></div>
+          <div class="pl-campo"><label class="pl-lbl" for="v-vol-acc">Volume degli accordi</label><input type="range" id="v-vol-acc" min="0" max="100" /></div>
+        </div>
+        <div class="pl-seg pl-seg-avvolto" id="v-voce-tipo" role="group" aria-label="Che voce canti"><button type="button" data-t="intelligente">Seconda voce</button><button type="button" data-t="terza-sopra">Terza sopra</button><button type="button" data-t="sesta-sotto">Sesta sotto</button></div>
+        <div class="pl-bottoni">
+          <button type="button" class="pl-chip" id="v-fr-ascolta" data-avvia="frase">Ascolta</button>
+          <button type="button" class="pl-bottone" id="v-fr-canta" data-avvia="frase">Canta l'armonia</button>
+          <button type="button" class="pl-chip" id="v-fr-registra" data-avvia="frase">Registra e confronta</button>
+          <button type="button" class="pl-chip" id="v-fr-riascolta" hidden>Riascolta a due voci</button>
+          <button type="button" class="pl-link" id="v-fr-cancella" hidden>Cancella la registrazione</button>
+          <button type="button" class="pl-chip" data-ferma="frase" hidden>Ferma</button>
+        </div>
+        <canvas class="pl-rullo" id="v-rullo-fr" aria-label="Rullo: melodia in grigio, la tua voce da cantare in blu"></canvas>
+        <p class="pl-msg" id="v-fr-esito" role="status" aria-live="polite"></p>
+      </div>
     </section>
 
     <section id="v-accordatore" aria-labelledby="h-tu" hidden>

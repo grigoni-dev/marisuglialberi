@@ -68,6 +68,8 @@ export interface Proposta {
   barre: number;
   /** Key of the shapes with this capo. */
   forme: string;
+  /** Barre +2, no shape +3, no open string +1, plus a little per capo fret. */
+  costo: number;
 }
 
 /**
@@ -78,7 +80,7 @@ export function proponiCapo(c: Canzone, trasporto: number, notazione: 'it' | 'en
   const accordi = accordiUsati(c);
   const t = tonalitaDi(c);
   if (!accordi.length || !t) return [];
-  const out: (Proposta & { costo: number })[] = [];
+  const out: Proposta[] = [];
   for (let capo = 0; capo <= 7; capo++) {
     let costo = 0;
     let barre = 0;
@@ -90,5 +92,5 @@ export function proponiCapo(c: Canzone, trasporto: number, notazione: 'it' | 'en
     }
     out.push({ capo, barre, costo: costo + capo * 0.05, forme: nomeTonalita(trasponiTonalita(t, trasporto - capo), notazione) });
   }
-  return out.sort((a, b) => a.costo - b.costo).map(({ capo, barre, forme }) => ({ capo, barre, forme }));
+  return out.sort((a, b) => a.costo - b.costo);
 }

@@ -141,7 +141,7 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 
 Le specifiche complete sono in `PLETTRO.md`. Queste sono le scelte prese per il sito.
 
-- **Dove sta:** `/plettro`, una pagina sola con le sezioni via hash (`#canzoni`, `#accordi`, `#scale`, `#armonia`, `#lezioni`, `#accordatore`). Si apre su Canzoni. Ogni sezione si può salvare nei preferiti.
+- **Dove sta:** `/plettro`, una pagina sola con le sezioni via hash (`#canzoni`, `#accordi`, `#scale`, `#armonia`, `#lezioni`, `#voce`, `#metronomo`, `#accordatore`). Accordi, Scale, Armonia e Lezioni stanno sotto la scheda **Teoria**, con una riga di sottoschede. Si apre su Canzoni. Ogni sezione si può salvare nei preferiti.
 - **Chi la vede:** è pubblica ma **non linkata** da nessuna parte del sito. Ha `noindex, nofollow`, non c'è Analytics e non c'è nella sitemap (il sito non ne ha una). In `robots.txt` **non** c'è il `Disallow`: se il crawler non potesse aprire la pagina, non leggerebbe neanche il `noindex`.
 - **Niente login nelle fasi 1–4:** tutto gira nel browser e non ci sono dati sul server, quindi una password non proteggerebbe niente. Il login servirà solo al **canzoniere condiviso della band** (fase 4, punto 6.5): **un account a testa** per Giova, Celi, Coraz e Chambers, nella tabella `staff` con un ruolo nuovo (per esempio `band`). Il pannello `/admin` resta solo per l'admin.
 - **Memoria:** preferenze e lezioni fatte stanno in `localStorage`, sotto la chiave `plettro`, e solo sul dispositivo. I testi delle canzoni stanno in IndexedDB, solo nel browser (vedi sotto).
@@ -163,4 +163,37 @@ Le specifiche complete sono in `PLETTRO.md`. Queste sono le scelte prese per il 
 - **Modalità palco:** schermo intero, sempre scuro, schermo che non si spegne (Wake Lock, ripreso al ritorno nell'app). In alto restano solo titolo, Prima, Scorri, Dopo ed Esci. Un tocco nel terzo alto dello schermo torna indietro di una pagina, altrove va avanti; una pressione lunga passa alla canzone dopo della scaletta. **Pedale Bluetooth:** Pagina giù, freccia giù/destra e spazio vanno avanti; Pagina su e freccia su/sinistra tornano indietro. "Suona dal vivo" in una scaletta entra in palco dalla prima canzone.
 - **Backup:** "Esporta tutto" scarica un JSON (`formato: plettro`, `versione: 1`) con canzoni e scalette. "Importa file" accetta quel JSON (se una canzone c'è già vince la copia modificata più di recente) e file `.cho`, `.chopro`, `.chordpro`, `.txt`. Ogni canzone si scarica anche da sola in ChordPro. "Stampa" stampa solo titolo, testo e accordi, in nero.
 - **Offline:** il service worker (`public/plettro/sw.js`, scope `/plettro/`) si registra solo in produzione. La pagina va prima in rete e, se non c'è, usa la copia salvata. CSS, JS e font sono presi dalla cache. Alla prima visita la pagina passa al service worker le risorse già caricate, così è pronta subito. Per forzare un aggiornamento si cambia `CACHE` in `sw.js`.
-- **Telefono:** sotto i 700 px le sezioni sono una barra in basso, a portata di pollice ("Accorda" al posto di "Accordatore").
+- **Telefono:** sotto i 700 px le sezioni sono una barra in basso, a portata di pollice. Dalla fase 4 le schede sono cinque: Canzoni, Teoria, Voce, Tempo (il Metronomo) e Accorda (l'Accordatore).
+
+## Plettro: voce, metronomo e palco (fase 4 locale, 18/12/2026)
+
+Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso della band (punto 6.5 di `PLETTRO.md`) **non** è in questa consegna.
+
+- **Metronomo (`#metronomo`):** da 30 a 250 BPM, tempi 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8. In x/4 i BPM contano le semiminime; in x/8 contano gli ottavi e l'accento cade sui gruppi (6/8 = 3+3, 7/8 = 2+2+3, 12/8 = 3+3+3+3). Suddivisioni: nessuna, ottavi, terzine, sedicesimi (in x/8 solo "Doppi"). Accento sull'uno a scelta. Il clic è programmato sull'orologio audio, non con i timer della pagina. Il quadrato lampeggia a ogni colpo, anche a volume zero (pieno sull'uno, chiaro sugli altri, verde durante il conto). Un cambio di tempo vale dalla battuta dopo. Barra spaziatrice: avvia e ferma. Il metronomo **continua** se si cambia sezione, finché non lo si ferma.
+- **Conto iniziale:** 0, 1 o 2 battute, a voce («uno, due…») se il browser ha una voce italiana e l'utente l'ha scelto. Ogni canzone ha i suoi BPM, tempo e conto. «Scorri», anche in modalità palco, parte dopo il conto; con «Continua a battere il tempo» il clic resta acceso mentre scorre.
+- **Microfono per la voce:** si accende solo durante un esercizio e si spegne uscendo dalla sezione Voce o dalla canzone. Rilevamento fra 70 e 1100 Hz. Se è negato compare un messaggio, e restano l'ascolto degli esercizi e l'inserimento a mano.
+- **Estensione (`#voce`):** quattro passi: grave comoda, acuta comoda, grave estrema, acuta estrema. Gli estremi si possono saltare. Una nota vale se resta entro ±30 cent per 1 secondo, e l'acuta deve stare sopra la grave. Si può anche inserire a mano. Si salva in `localStorage` con lo storico delle misure (le ultime 20). Senza una misura gli esercizi usano Mi3–La4.
+- **Tonalità consigliata (nel lettore, «La tua voce»):** servono la nota più grave e la più acuta della melodia nella tonalità originale. Si inseriscono a mano, si cantano, o vengono dalla melodia trascritta. Si provano i trasporti da −6 a +6. Un trasporto costa 100 punti se tocca un limite (estremi misurati o, se mancano, due semitoni oltre la zona comoda) e 1000 se esce dall'estensione. Ogni semitono di distanza dalla tonalità originale aggiunge 1,5 punti. Si aggiunge poi il costo della chitarra: barrè e capotasto, come nel consiglio del capotasto. Si mostrano le tre migliori. Toccarne una applica trasporto e capotasto alla canzone.
+- **Intonazione (`#voce/intonazione`):** in «Ripeti la nota» ci sono 8 note nella zona comoda. La nota riesce se resta entro ±15 cent per 1 secondo e vale anche un'ottava sopra o sotto; dopo 9 secondi si passa alla successiva. **Scale e arpeggi** (scala maggiore, triade, pentatonica, sirena): l'app suona lo schema, poi l'utente lo ripete sul tempo. Il punteggio è la parte di ogni nota cantata entro 50 cent, saltando i primi 150 ms. A ogni giro la nota di partenza sale di un semitono, finché lo schema sta nell'estensione comoda. **Riscaldamento:** due programmi da 5 e 10 minuti, più quelli creati dall'utente (fino a 5 esercizi, salvati in `localStorage`).
+- **Armonie (`#voce/armonia`):**
+  - **Le note dell'accordo:** l'app tiene un accordo e chiede la fondamentale, la terza o la quinta. Vale qualsiasi ottava, entro ±20 cent per 1 secondo.
+  - **La terza sopra una scala:** scala maggiore con terza sopra, terza sotto o sesta sotto, nella tonalità che sta meglio nell'estensione.
+  - **Seconda voce su frasi brevi:** 12 frasi originali sui giri più comuni, più la melodia della canzone se è stata trascritta.
+  - **Regola della seconda voce:**
+    - si parte dalla terza (o sesta) diatonica;
+    - nella voce «Seconda voce», sui tempi forti si passa alla nota dell'accordo più vicina dal lato giusto;
+    - un salto più largo di una quinta si corregge di un'ottava;
+    - la seconda voce non va mai all'unisono con la melodia e non la incrocia;
+    - tutta la linea si sposta di ottava per stare nell'estensione.
+  - **Registra e confronta** usa la registrazione del browser. Il file resta solo in memoria, finché lo si cancella o si chiude la pagina, e si riascolta insieme alla melodia.
+- **Trascrizione della melodia (nel lettore):** una battuta di conto sui BPM della canzone, poi si canta sul clic e si tocca «Ferma». Il percorso:
+  - le altezze si lisciano con una mediana su 5 campioni;
+  - i buchi sotto i 90 ms si uniscono;
+  - le note più corte di 0,12 s si scartano;
+  - le note si allineano agli ottavi;
+  - due note uguali vicine diventano una sola.
+
+  Il rullo si corregge con Su, Giù e Togli la nota. La melodia salvata sta nella canzone, in IndexedDB, e torna nel backup.
+- **Scalette:** per ogni canzone di una scaletta si salvano una **nota da palco** (fino a 80 caratteri) e la **tonalità della serata** (da −6 a +6 rispetto alla canzone originale). Valgono solo in quella scaletta e non toccano la canzone. In palco la nota si legge sopra il testo, e la luce del metronomo lampeggia nella barra in alto.
+- **Lezioni:** sono 20; le lezioni dalla 14 alla 20 parlano di seconde voci. Gli esempi aprono l'esercizio giusto in Voce → Armonie.
+- **Service worker:** `CACHE` è passato a `plettro-v2`, così chi ha già installato Plettro scarica i file nuovi.
