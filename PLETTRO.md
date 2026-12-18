@@ -400,7 +400,9 @@ Test unitari per `harmony.ts`: per esempio, in Do maggiore la terza sopra di Mi 
 - copia offline sul telefono con coda delle modifiche; vince l'ultima modifica, **senza storico** (si tengono solo ultimo autore e data);
 - le preferite restano personali.
 
-**Non ancora fatto:** `song_settings` per utente, `parts` e vista per strumento, commenti, storico delle versioni, sincronizzazione dal vivo con Realtime.
+- dal 18/12 c'è anche la **sincronizzazione dal vivo**: presenza Realtime sul canale `plettro:scaletta:<id>`; vince la scelta più recente e ognuno si può sganciare (regole in `LOGICHE.md`).
+
+**Non ancora fatto:** `song_settings` per utente, `parts` e vista per strumento, commenti, storico delle versioni.
 
 ### 6.6 Ordine suggerito per la Fase 4
 

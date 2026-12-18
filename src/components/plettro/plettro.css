@@ -395,7 +395,7 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
 }
 .pl-palco .pl-testa, .pl-palco .pl-schede, .pl-palco .pl-lettore-testa, .pl-palco .pl-comandi,
 .pl-palco #c-capo-consiglio, .pl-palco #c-lettore > .pl-bottoni, .pl-palco .pl-altro, .pl-palco #c-lettore-msg { display: none !important; }
-.pl-palco .pl-main { padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: 0; }
+.pl-palco .pl-main { padding-top: var(--palco-alto, calc(64px + env(safe-area-inset-top))); padding-bottom: 0; }
 .pl-palco .pl-ch { color: #ff6b70; }
 .pl-palco .pl-palco-barra {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
@@ -403,12 +403,25 @@ button.pl-ch:hover { text-decoration: underline; text-decoration-thickness: 2px;
   padding: calc(var(--s-1) + env(safe-area-inset-top)) max(var(--s-3), env(safe-area-inset-right)) var(--s-1) max(var(--s-3), env(safe-area-inset-left));
   background: #111111; color: #f3eee4; border-bottom: 2px solid #f3eee4;
 }
-.pl-palco-titoli { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.pl-palco-titoli { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .pl-palco-titoli b { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-palco-titoli span { font-size: var(--t-xs); color: var(--carta-tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-palco-band {
+  display: block; max-width: 100%; margin-top: 2px; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; font-size: 0.75rem; text-align: left; text-decoration: underline; text-underline-offset: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; min-height: 24px;
+}
+.pl-palco-band[aria-pressed='true']::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--p-ok-chiaro); vertical-align: 1px; }
 .pl-palco-tasti { display: flex; gap: 4px; flex: none; }
 .pl-palco-tasti .pl-chip { padding: 0 var(--s-2); }
 .pl-palco-tasti .pl-chip:disabled { opacity: 0.35; }
+/* Phones: titles on the first row, the buttons across the whole second row. */
+@media (max-width: 720px) {
+  .pl-palco .pl-palco-barra { flex-wrap: wrap; row-gap: var(--s-1); column-gap: var(--s-2); }
+  .pl-palco-titoli { flex: 1 1 0; }
+  .pl-palco-tasti { flex: 1 1 100%; }
+  .pl-palco-tasti .pl-chip { flex: 1 1 0; min-width: 0; }
+}
 
 /* Theory sub-tabs: a quiet row of links under the main tabs */
 .pl-sottoschede { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 var(--s-5); border-bottom: var(--p-filetto); }

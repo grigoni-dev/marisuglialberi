@@ -29,6 +29,8 @@ import { bandConfigurata, type Band } from './band';
 import { conOttava } from '../voce/vista';
 import { eventi, Inseguitore } from '../../../lib/plettro/ascolto/accordi';
 import { Orecchio } from './orecchio';
+import { DalVivo } from './dalvivo';
+import { elencoNomi, type Posto } from './insieme';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -58,6 +60,10 @@ export class VistaCanzoni {
   private orecchio: Orecchio;
   private inseguitore: Inseguitore | null = null;
   private branoAscolto: string | null = null;
+  /** Live setlist with the band's other phones (stage + setlist + signed in). */
+  private dalVivo = new DalVivo((p) => this.seguiBand(p), () => this.disegnaDalVivo());
+  /** The song we're moving to because the band went there (not a choice of ours). */
+  private seguendo: Posto | null = null;
   /** The reader started the metronome (count-in or clicks): it stops it when leaving. */
   private metroMio = false;
   private inConto = false;
@@ -356,6 +362,7 @@ export class VistaCanzoni {
     this.pannelloVoce();
     this.barraPalco();
     this.testo();
+    void this.aggiornaDalVivo();
     if (this.inPalco) { scrollTo({ top: 0 }); (document.activeElement as HTMLElement | null)?.blur(); }
   }
 
@@ -694,14 +701,48 @@ export class VistaCanzoni {
     (document.activeElement as HTMLElement | null)?.blur();
     await schermoIntero(true);
     void this.schermo.accendi();
+    void this.aggiornaDalVivo();
     scrollTo({ top: 0 });
   }
 
   private esciPalco() {
     this.inPalco = false;
     document.documentElement.classList.remove('pl-palco');
+    void this.dalVivo.esci();
     void schermoIntero(false);
     if (!this.scorrimento.attivo) void this.schermo.rilascia();
+  }
+
+  /* ---------- Live setlist ---------- */
+
+  /** In or out of the live setlist, and tell the others which song we're on. */
+  private async aggiornaDalVivo() {
+    const s = this.scalettaAttiva;
+    const b = this.brano;
+    if (!this.inPalco || !s || !b || !S.band || !bandConfigurata) { await this.dalVivo.esci(); return; }
+    if (this.dalVivo.attivo && this.dalVivo.brano !== b.id) {
+      const seguito = this.seguendo?.brano === b.id ? this.seguendo : null;
+      this.dalVivo.sono(b.id, seguito?.dal);
+    }
+    this.seguendo = null;
+    await this.dalVivo.entra(s.id, s.brani, b.id);
+  }
+
+  /** Another phone chose a song: go there (the setlist, the stage and listening carry on). */
+  private seguiBand(p: Posto) {
+    const s = this.scalettaAttiva;
+    if (!s || !this.inPalco || this.brano?.id === p.brano) return;
+    this.seguendo = p;
+    this.fermaScorri();
+    location.hash = `canzoni/${p.brano}?s=${s.id}`;
+  }
+
+  private disegnaDalVivo() {
+    const bt = $<HTMLButtonElement>('#c-palco-band');
+    bt.hidden = !this.dalVivo.attivo;
+    bt.setAttribute('aria-pressed', String(this.dalVivo.segui));
+    const con = this.dalVivo.compagni.length ? `con ${elencoNomi(this.dalVivo.compagni)}` : 'nessun altro collegato';
+    bt.textContent = this.dalVivo.segui ? `Dal vivo ${con} · segui` : 'Sganciato dalla band · riaggancia';
   }
 
   private vaiInScaletta(passo: 1 | -1) {
@@ -981,6 +1022,11 @@ export class VistaCanzoni {
     });
     $('#c-palco').addEventListener('click', () => void this.entraPalco());
     $('#c-palco-esci').addEventListener('click', () => this.esciPalco());
+    $('#c-palco-band').addEventListener('click', () => this.dalVivo.cambiaSegui());
+    // The stage bar can be one row or two (phones): the lyrics start right under it.
+    new ResizeObserver(([e]) => {
+      document.documentElement.style.setProperty('--palco-alto', `${Math.ceil(e.target.getBoundingClientRect().height)}px`);
+    }).observe($('#c-palco-barra'));
     $('#c-palco-prec').addEventListener('click', () => this.vaiInScaletta(-1));
     $('#c-palco-succ').addEventListener('click', () => this.vaiInScaletta(1));
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.inPalco && innerWidth > 0) this.esciPalco(); });
