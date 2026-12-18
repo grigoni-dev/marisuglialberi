@@ -20,6 +20,14 @@ function client() {
   }));
   return cliente;
 }
+/** A Realtime channel on the band's project, with this device's presence key. */
+export async function canale(nome: string, chiave: string) {
+  return (await client()).channel(nome, { config: { presence: { key: chiave } } });
+}
+export async function chiudiCanale(c: import('@supabase/supabase-js').RealtimeChannel) {
+  await (await client()).removeChannel(c);
+}
+
 const sessioneSalvata = () => { try { return Boolean(localStorage.getItem(CHIAVE_AUTH)); } catch { return false; } };
 
 function remoto(c: SupabaseClient): Remoto {

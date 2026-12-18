@@ -159,4 +159,6 @@ Su `/plettro` → Canzoni la band entra con **un account a testa** (email e pass
 
 **Togliere un membro**: `delete from plettro_membri where user_id = (select id from auth.users where email = '…');`. Le canzoni restano; al prossimo aggiornamento il suo telefono non legge più niente.
 
+**Scaletta dal vivo**: usa Supabase Realtime (solo presenza, niente tabelle). Non serve configurare niente: basta che in Supabase → Project Settings → Realtime resti consentito l'accesso ai canali pubblici, come di default.
+
 **Verificare le policy senza toccare dev o prod**: in `supabase/verifiche/` c'è uno script che prova le RLS con un membro, un estraneo e l'admin. Va eseguito solo su un Postgres locale vuoto (dentro c'è scritto come): non su dev né su prod.

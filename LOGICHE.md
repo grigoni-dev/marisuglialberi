@@ -252,3 +252,14 @@ Tutto gira nel browser: niente server, niente account. Il canzoniere condiviso d
 - **Con le altre funzioni:** «Scorri» ferma l'ascolto e «Ascolta» ferma lo scorrimento. Passando alla canzone dopo della scaletta, l'ascolto continua e riparte dall'inizio. Cambiando trasporto o semplifica tiene il punto. Uscendo dal lettore il microfono si spegne.
 - **Canzoni senza accordi:** «Ascolta» dice che segue gli accordi e propone «Scorri».
 - **Microfono:** si chiedono audio senza cancellazione dell'eco e senza riduzione del rumore, perché quei filtri pensati per la voce taglierebbero la chitarra. Se il permesso è negato compare il messaggio.
+
+## Plettro: scaletta dal vivo (18/12/2026, scelta dell'utente)
+
+- **Cosa fa:** sul palco i telefoni della band che hanno aperto la stessa scaletta in modalità palco si seguono. Quando uno passa alla canzone dopo (o prima), gli altri ci vanno da soli. Funziona solo per chi è entrato nel canzoniere della band.
+- **Chi guida:** nessun ruolo fisso. Vince la scelta più recente fatta a mano, con «Prima», «Dopo» o la pressione lunga. Aprire la modalità palco non sposta nessuno: chi arriva dopo raggiunge la canzone degli altri.
+- **Sganciarsi:** nella barra del palco, sotto il titolo, c'è «Dal vivo con Celi e Coraz · segui», con un quadratino verde. Un tocco lo cambia in «Sganciato dalla band · riaggancia»: il telefono va per conto suo, e nessuno segue le sue scelte. Riagganciandosi raggiunge la band.
+- **Cosa passa in rete:** solo la presenza su un canale Supabase Realtime (`plettro:scaletta:<id>`). Viaggiano l'id della canzone, il nome del membro e l'ora della scelta: mai testi, e nel database non si scrive niente. Si chiude uscendo dalla modalità palco.
+- **Orologi diversi:** una scelta fatta a mano ha sempre un'ora più alta di tutte quelle già viste, quindi vince anche se gli orologi dei telefoni non coincidono.
+- **Con le altre funzioni:** seguendo la band lo scorrimento si ferma. L'ascolto (fase 3) continua e riparte dall'inizio della nuova canzone.
+- **Barra del palco:** sul telefono il titolo sta sulla prima riga e i bottoni occupano tutta la seconda. Il testo comincia sotto la barra, qualunque sia la sua altezza.
+- **Codice:** la regola di chi seguire è in `src/components/plettro/canzoni/insieme.ts` (pura, testata), il canale in `dalvivo.ts`.
