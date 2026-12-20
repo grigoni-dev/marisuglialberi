@@ -100,7 +100,7 @@ const url = (p: string) => `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/foto
                 <p class="grazie" tabindex="-1">Fatto! Te lo teniamo da parte e ti scriviamo noi.</p>
               ) : (
                 <details class="prenota" open={riapri === a.id}>
-                  <summary>Prenotalo <Freccia /></summary>
+                  <summary>Lo voglio <Freccia /></summary>
                   <form class="modulo" method="post" action="/api/merch" novalidate data-prenota data-taglie={JSON.stringify(a.taglie ?? [])}>
                     <input type="hidden" name="articolo" value={a.id} />
                     {a.taglie && a.taglie.length > 0 && (
@@ -144,7 +144,7 @@ const url = (p: string) => `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/foto
       <h2 id="come-titolo">Come si prende</h2>
       <ol>
         <li><strong>Al prossimo live.</strong> Passa al banchetto a fine concerto. <a href="/date">Le prossime date</a></li>
-        <li><strong>Prenotalo qui.</strong> Premi «Prenotalo», scegli la taglia e lasciaci un contatto: te lo teniamo da parte e ti scriviamo noi.</li>
+        <li><strong>Prenotalo qui.</strong> Premi «Lo voglio», scegli la taglia e lasciaci un contatto: te lo teniamo da parte e ti scriviamo noi.</li>
       </ol>
       <p class="domande">Domande? Scrivici su <a href={INSTAGRAM}>Instagram</a>.</p>
     </section>
@@ -234,7 +234,8 @@ const url = (p: string) => `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/foto
   .vuoto { font-size: var(--t-l); }
 
   .articoli { list-style: none; padding: 0; display: grid; gap: var(--s-8) var(--s-7); }
-  @media (min-width: 900px) { .articoli { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 640px) { .articoli { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) { .articoli { grid-template-columns: repeat(3, 1fr); column-gap: var(--s-6); } }
   .articolo { display: grid; gap: var(--s-3); align-content: start; min-width: 0; scroll-margin-top: 80px; }
 
   /* Several photos per item: a horizontal strip that snaps, one square frame at a time */
@@ -249,14 +250,14 @@ const url = (p: string) => `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/foto
     scroll-snap-type: x mandatory;
     scrollbar-color: var(--ink) var(--carta-2);
   }
-  .foto-articolo li { position: relative; scroll-snap-align: start; aspect-ratio: 1; overflow: hidden; background: var(--carta-2); }
+  .foto-articolo li { position: relative; scroll-snap-align: start; aspect-ratio: 3 / 4; overflow: hidden; background: var(--carta-2); }
   .foto-articolo a { display: block; width: 100%; height: 100%; cursor: zoom-in; }
   .foto-articolo img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--esce); }
   .foto-articolo a:hover img { transform: scale(1.03); }
   .scorri { font-size: var(--t-s); color: var(--ink-2); }
 
   .foto-in-arrivo {
-    aspect-ratio: 1;
+    aspect-ratio: 3 / 4;
     display: grid;
     place-items: center;
     align-content: center;

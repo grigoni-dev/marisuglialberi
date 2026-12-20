@@ -4,7 +4,7 @@
 
 Il sito è online su **https://marisuglialberi.it** (dominio su Aruba, DNS verso Vercel; `www`, `http` e `marisuglialberi.vercel.app` portano tutti lì). Ci sono queste pagine:
 - home ("Il retro del vinile"), con il modulo "Portaci alla tua festa" (DJ: no, Chambers o un altro DJ da Collab), "Siamo liberi quella sera?", "Fate anche…?" con "Chiedicela", la sezione B4 "In video" e la foto di gruppo in fondo alle note di copertina;
-- `/link`, `/date` (con l'archivio e la mappa "Il giro delle osterie"), `/foto` ("Foto e video"), `/kit` (con il rider su fondo bianco e la lista dei canali), `/collab`, `/merch` (vetrina con "Prenotalo"), `/privacy`;
+- `/link`, `/date` (con l'archivio e la mappa "Il giro delle osterie"), `/foto` ("Foto e video"), `/kit` (con il rider su fondo bianco e la lista dei canali), `/collab`, `/merch` (vetrina con "Lo voglio"), `/privacy`;
 - `/gioco` ("Gioca" nel menu, anche sul computer), con tre giochi. **La gara vale su un solo gioco**, scelto dal pannello (ora "3 tequila"); gli altri hanno solo la classifica "di sempre";
 - il pannello `/admin`, con le schede Date, Richieste, Canzoni, Video, Foto, Frasi, Testimonianze, Ospiti, Collab, Merch e Giochi.
 
@@ -148,6 +148,7 @@ Nella scaletta ho sistemato alcuni titoli. Da confermare con la band:
 - `gh` ha il login come `grigoni-dev`.
 - Repository pubblico: https://github.com/grigoni-dev/marisuglialberi (branch `main`). È collegato a Vercel: **ogni push su `main` pubblica il sito**.
 
+- **20/12/2026, merch, ritocchi:** il bottone "Prenotalo" diventa "Lo voglio"; le foto degli articoli (e il riquadro "Foto in arrivo") sono in 3:4, in verticale; tre colonne sul computer (da 1100 px), due sul tablet (da 640 px), una sul telefono.
 - **20/12/2026, merch aperto:** `/merch` è aperta a tutti, senza prezzi né riferimenti alla vendita. Sotto ogni articolo c'è "Prenotalo" (taglia, nome, contatto): la prenotazione arriva nel pannello (Merch → Prenotazioni, con il numero delle nuove sulla scheda) e per email. Tolte le foto di esempio e il campo prezzo del pannello. Nel menu la nota "lo ritiri al live", in `/link` "felpe, t-shirt e berretti". Privacy aggiornata (prenotazioni cancellate dopo 6 mesi). Migrazione 0022 con i 6 articoli nuovi, provata in locale con PGlite; pagina e modulo provati con dati finti, con e senza JavaScript.
 - **13/11/2026, giochi:** livelli ogni 25 secondi con avviso a schermo; Giova frontman (tequila 10, la visiera nasconde l'ultimo tratto); buttafuori evitabile (freccia rossa, arriva a metà palco e torna indietro); bicchieri rotti; Giova e Coraz alla stessa velocità, Celi il più veloce. "In ritardo": abbassarsi, piccioni, lucine, bottiglie, striscione "Ultima e poi andiamo", bis. Tutto schermo e tasti sul telefono. Gara da un live all'altro (0012). Regole riviste confrontandole con il codice.
 - **13/11/2026, controllo Impeccable:** 20/20 dopo le correzioni (verde chiaro `#D6E8E4` per il contrasto, paragrafi a 58ch, colori dei giochi dai token).
