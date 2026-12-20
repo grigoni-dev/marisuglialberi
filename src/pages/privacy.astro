@@ -8,7 +8,7 @@ import Piede from '../components/Piede.astro';
 import { TITOLARE, INSTAGRAM } from '../lib/sito';
 
 const contatto = EMAIL_NOTIFICHE ?? null;
-const aggiornata = '13 novembre 2026';
+const aggiornata = '20 dicembre 2026';
 ---
 
 <Base title="Privacy · Mari sugli alberi" description="Come Mari sugli alberi tratta i dati di chi usa il sito.">
@@ -36,7 +36,7 @@ const aggiornata = '13 novembre 2026';
 
     <section>
       <h2>Contro lo spam</h2>
-      <p>Per evitare invii a raffica, quando mandi il modulo, chiedi una canzone o salvi un punteggio salviamo un'<strong>impronta cifrata</strong> del tuo indirizzo IP, mai l'indirizzo in chiaro. Si cancella dopo un'ora.</p>
+      <p>Per evitare invii a raffica, quando mandi il modulo, prenoti il merch, chiedi una canzone o salvi un punteggio salviamo un'<strong>impronta cifrata</strong> del tuo indirizzo IP, mai l'indirizzo in chiaro. Si cancella dopo un'ora.</p>
     </section>
 
     <section>
@@ -63,9 +63,12 @@ const aggiornata = '13 novembre 2026';
       <p><strong>Instagram, se lo lasci:</strong> quando salvi un punteggio puoi scrivere il tuo nome Instagram. È facoltativo e ci serve solo per contattarti se vinci la gara. Non compare mai sul sito né nelle classifiche: lo vediamo solo noi della band. Si cancella da solo 30 giorni dopo la fine della gara in cui l'hai lasciato. Anche questo il browser lo ricorda solo sul tuo dispositivo.</p>
     </section>
 
-    <section>
-      <h2>Merch</h2>
-      <p>Il merch non si compra sul sito e qui non lasciamo nessun dato: per prenderlo ci scrivi su Instagram e valgono le regole di Instagram.</p>
+    <section id="merch">
+      <h2>Prenotare il merch</h2>
+      <p><strong>Cosa raccogliamo:</strong> l'articolo e la taglia che scegli, il tuo nome e un contatto (Instagram, telefono o email). Sul sito non si paga e non si compra niente.</p>
+      <p><strong>Perché:</strong> per tenerti da parte l'articolo e scriverti quando e dove ritirarlo. È una richiesta che fai tu (art. 6.1.b del GDPR).</p>
+      <p><strong>Per quanto tempo:</strong> sei mesi, poi la prenotazione si cancella da sola.</p>
+      <p><strong>Chi li vede:</strong> solo noi della band, con gli stessi servizi del modulo qui sopra (Supabase, Resend, Gmail, Vercel).</p>
     </section>
 
     <section id="video">

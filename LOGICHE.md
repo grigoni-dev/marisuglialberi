@@ -76,13 +76,14 @@ Ogni regola va confermata dalla band. Accanto c'è la data della conferma; "da c
 
 ## Merch (13/11/2026, scelte dell'utente)
 
-- **Per ora "in arrivo" (30/11/2026):** `/merch` mostra solo "Merch in arrivo per Natale. Così avrete qualcosa di bello da regalare, finalmente!!!" e il link "Intanto, le prossime date" (a `/date`), senza logo. La vetrina completa resta pronta e si vede su `/merch?anteprima` (non indicizzata). Per aprirla a tutti: `IN_ARRIVO = false` in `src/pages/merch.astro` e, nel menu (`src/components/Barra.astro`), la nota di Merch torna "lo ritiri al live".
+- **Aperto il 20/12/2026**, con il merch vero. La pagina "in arrivo per Natale" e le foto di esempio di Unsplash non ci sono più.
+- **Niente prezzi e nessun riferimento alla vendita** (20/12/2026, scelta della band): la band non può vendere. Sul sito non compaiono prezzi né parole come comprare, pagare, spedire. Non si mostrano nemmeno le quantità disponibili.
+- **Due modi per prenderlo:** lo ritiri al prossimo live, al banchetto, oppure lo **prenoti dal sito**. Sotto ogni articolo c'è "Prenotalo", che apre un modulo breve: taglia (se ce n'è più di una), nome e un contatto (Instagram, telefono o email). La prenotazione si salva in `merch_prenotazioni`, arriva per email alla band e si vede nel pannello, scheda Merch → Prenotazioni, con "Fatta" ed "Elimina". La band mette da parte l'articolo e scrive a chi l'ha prenotato. Funziona anche senza JavaScript. Le prenotazioni si cancellano da sole dopo sei mesi.
 
 - La sezione si chiama **Merch** (`/merch`). È una vetrina, **non un negozio**: il sito non incassa e non raccoglie ordini.
-- **Come si prende:** si ritira al prossimo live, al banchetto. La spedizione si fa su richiesta. Il bottone "Lo voglio" apre un messaggio Instagram alla band.
-- **Articoli:** si gestiscono dal pannello (scheda Merch): nome, due righe, prezzo (vuoto = "Prezzo in arrivo"), taglie (vuoto = taglia unica), esaurito, ordine, mostra sul sito, e **più foto** per articolo (la prima è la copertina). Senza foto compare il riquadro "Foto in arrivo".
+- **Articoli:** si gestiscono dal pannello (scheda Merch): nome, due righe, taglie (vuoto = taglia unica), esaurito, ordine, mostra sul sito, e **più foto** per articolo (la prima è la copertina). Senza foto compare il riquadro "Foto in arrivo".
 - **Credit:** ogni articolo può indicare chi ha disegnato la grafica, scelto tra i collaboratori. In Collab c'è la categoria **"Grafica e disegni"**, e il credit porta lì.
-- Primi articoli (13/11/2026): berretto invernale stampato, berretto invernale ricamato, t-shirt, felpa. Prezzi e foto da inserire.
+- **Articoli di dicembre 2026** (migrazione 0022): felpa bianca «Surf» (M, L), t-shirt bianca «Surf», t-shirt bianca «Non ho capito un cazzo», t-shirt bianca «Pacco di fuori», t-shirt nera «Menomale» (le t-shirt in S, M, L, XXL) e berretto nero «Mari Christmas» (taglia unica). La grafica di «Surf» è di Giulia, quella di «Pacco di fuori» è di Giu Mangi e le altre sono di Monica: i nomi si scelgono da Collab nel pannello. La colonna `prezzo` resta nel database ma non si usa più.
 
 ## Giochi e classifiche (13/11/2026)
 

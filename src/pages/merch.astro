@@ -1,5 +1,6 @@
 ---
-// Merch: a showcase, not a shop. Pick it up at the next gig; shipping on request.
+// Merch: a showcase, not a shop. Nothing is sold here: pick it up at the next gig,
+// or book it with a name and a contact and the band keeps it aside.
 // Each item can have several photos and credits the artist who drew it (from Collab).
 import { PUBLIC_SUPABASE_URL } from 'astro:env/client';
 import Base from '../layouts/Base.astro';
@@ -8,30 +9,22 @@ import Piede from '../components/Piede.astro';
 import Logo from '../components/Logo.astro';
 import Freccia from '../components/Freccia.astro';
 import { supabasePubblico } from '../lib/supabase';
-import { INSTAGRAM_DM } from '../lib/sito';
-import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
+import { INSTAGRAM } from '../lib/sito';
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
 
 type Articolo = {
-  id: string; nome: string; descrizione: string | null; prezzo: number | null; taglie: string[] | null; esaurito: boolean;
+  id: string; nome: string; descrizione: string | null; taglie: string[] | null; esaurito: boolean;
   artista: { nome: string; instagram: string | null } | null;
   foto: { path: string; thumb_path: string; width: number; height: number; ordine: number; created_at: string }[];
 };
 
-// Until the real merch is ready the page shows a "coming for Christmas" placeholder.
-// The full showcase stays built and visible at /merch?anteprima (not indexed), to check it before launch.
-const IN_ARRIVO = true;
-const anteprima = Astro.url.searchParams.has('anteprima');
-const vetrina = !IN_ARRIVO || anteprima;
-
 let articoli: Articolo[] = [];
-const sb = vetrina ? supabasePubblico() : null;
+const sb = supabasePubblico();
 if (sb) {
   const { data, error } = await sb
     .from('merch')
-    .select('id,nome,descrizione,prezzo,taglie,esaurito,artista:collab(nome,instagram),foto:merch_foto(path,thumb_path,width,height,ordine,created_at)')
+    .select('id,nome,descrizione,taglie,esaurito,artista:collab(nome,instagram),foto:merch_foto(path,thumb_path,width,height,ordine,created_at)')
     .eq('pubblicato', true)
     .order('ordine')
     .order('created_at');
@@ -41,61 +34,30 @@ if (sb) {
     foto: [...(a.foto ?? [])].sort((x, y) => x.ordine - y.ordine || x.created_at.localeCompare(y.created_at)),
   }));
 }
-// Example photos from Unsplash (free licence), shown until the real photos are uploaded from the panel.
-import berrettoVerde from '../assets/foto/merch-esempio/hamed-darzi-ITly4rDbPcM.jpg';
-import berrettoArancio from '../assets/foto/merch-esempio/iamninoslav-03V5lIoIH0Q.jpg';
-import berrettoRosa from '../assets/foto/merch-esempio/hamed-darzi-6dILIIipKHk.jpg';
-import tshirtNera from '../assets/foto/merch-esempio/mohammad-reza-Od3S600kw2o.jpg';
-import tshirtBianca from '../assets/foto/merch-esempio/kobu-agency-3sszEuAA_Ks.jpg';
-import tshirtNera2 from '../assets/foto/merch-esempio/feey-3fM186uPnZQ.jpg';
-import tshirtNera3 from '../assets/foto/merch-esempio/sammy-swae-qfKSYTZLvxk.jpg';
-import felpaNera from '../assets/foto/merch-esempio/axel-antas-bergkvist-ndJQbMENknI.jpg';
-import felpaGialla from '../assets/foto/merch-esempio/gab-mWSXyWe2H9Q.jpg';
 
-type Esempio = { src: ImageMetadata; alt: string; autore: string };
-/** Example photos for an item without photos, matched on its name. */
-function esempi(nome: string): Esempio[] {
-  const n = nome.toLowerCase();
-  if (n.includes('ricamat')) return [{ src: berrettoRosa, alt: 'Berretto rosa con un ricamo', autore: 'Hamed Darzi' }];
-  if (n.includes('berrett') || n.includes('cappell')) return [
-    { src: berrettoVerde, alt: 'Berretto verde con una grafica', autore: 'Hamed Darzi' },
-    { src: berrettoArancio, alt: 'Berretto arancione con etichetta', autore: 'iamninoslav' },
-  ];
-  if (n.includes('t-shirt') || n.includes('maglietta')) return [
-    { src: tshirtNera, alt: 'T-shirt nera con una grafica, indossata', autore: 'Mohammad Reza' },
-    { src: tshirtBianca, alt: 'T-shirt bianca stampata, appesa', autore: 'Kobu Agency' },
-    { src: tshirtNera2, alt: 'T-shirt nera con un piccolo disegno', autore: 'Feey' },
-    { src: tshirtNera3, alt: 'T-shirt nera con una grafica sul petto', autore: 'Sammy Swae' },
-  ];
-  if (n.includes('felpa')) return [
-    { src: felpaNera, alt: 'Felpa nera col cappuccio, vista da dietro', autore: 'Axel Antas-Bergkvist' },
-    { src: felpaGialla, alt: 'Felpa gialla col cappuccio, vista da dietro', autore: 'Gab' },
-  ];
-  return [];
-}
-const autori = [...new Set(articoli.filter((a) => a.foto.length === 0).flatMap((a) => esempi(a.nome).map((e) => e.autore)))];
+// No-JS round trip from /api/merch: which item was booked, or which form to reopen with an error.
+const q = Astro.url.searchParams;
+const prenotato = q.get('prenotato');
+const riapri = q.get('prenota');
+const ERRORI: Record<string, string> = {
+  campi: 'Manca qualcosa: controlla la taglia, il nome e il contatto.',
+  troppe: 'Hai mandato parecchie prenotazioni di fila. Riprova tra un\'ora.',
+  'non-attivo': 'Le prenotazioni non sono ancora attive. Per ora scrivici su Instagram.',
+};
+const erroreRitorno = riapri ? ERRORI[q.get('errore') ?? ''] ?? 'Non siamo riusciti a mandarla. Riprova tra poco.' : null;
 
 const url = (p: string) => `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/foto/${p}`;
-const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 ---
 
 <Base
   title="Merch · Mari sugli alberi"
-  description="Berretti, t-shirt e felpe di Mari sugli alberi, con le grafiche dei nostri artisti. Si ritirano al prossimo live."
-  noindex={anteprima}
+  description="Felpe, t-shirt e berretti di Mari sugli alberi, con le grafiche dei nostri artisti. Lo ritiri al prossimo live, o lo prenoti qui."
 >
   <Barra />
-  {!vetrina ? (
-    <main id="contenuto" class="wrap merch in-arrivo">
-      <h1>Merch in arrivo per Natale</h1>
-      <p class="in-arrivo-testo">Così avrete qualcosa di bello da regalare, finalmente!!!</p>
-      <a class="link-freccia" href="/date">Intanto, le prossime date <Freccia /></a>
-    </main>
-  ) : (
   <main id="contenuto" class="wrap merch">
     <header class="merch-testa">
       <h1>Merch</h1>
-      <p class="attacco">Si ritira al prossimo live. Se non puoi venire, scrivici e te lo spediamo.</p>
+      <p class="attacco">Disegnato dai nostri amici. Lo ritiri al prossimo live, oppure lo prenoti qui e te lo teniamo da parte.</p>
     </header>
 
     {articoli.length === 0 ? (
@@ -103,7 +65,7 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
     ) : (
       <ul class="articoli">
         {articoli.map((a, i) => (
-          <li class="articolo">
+          <li class="articolo" id={`articolo-${a.id}`}>
             {a.foto.length > 0 ? (
               <ul class="foto-articolo" aria-label={`Foto: ${a.nome}`}>
                 {a.foto.map((f, n) => (
@@ -114,15 +76,6 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
                   </li>
                 ))}
               </ul>
-            ) : esempi(a.nome).length > 0 ? (
-              <ul class="foto-articolo" aria-label={`Foto di esempio: ${a.nome}`}>
-                {esempi(a.nome).map((f, n) => (
-                  <li>
-                    <Image src={f.src} alt={`${f.alt} (foto di esempio)`} widths={[480, 800, 1200]} sizes="(min-width: 900px) 600px, 100vw" format="webp" quality={78} loading={i < 2 && n === 0 ? 'eager' : 'lazy'} />
-                    <span class="anteprima" aria-hidden="true">Foto di esempio</span>
-                  </li>
-                ))}
-              </ul>
             ) : (
               <div class="foto-in-arrivo" role="img" aria-label={`Le foto di ${a.nome} arrivano presto`}>
                 <Logo class="foto-in-arrivo-logo" />
@@ -130,29 +83,57 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
               </div>
             )}
             {a.foto.length > 1 && <p class="scorri">{a.foto.length} foto, scorri di lato</p>}
-            {a.foto.length === 0 && esempi(a.nome).length > 0 && (
-              <p class="scorri">Foto di esempio{esempi(a.nome).length > 1 && `, ${esempi(a.nome).length} immagini: scorri di lato`}. La grafica sarà la nostra, le foto vere arrivano presto.</p>
-            )}
 
             <div class="articolo-testo">
-              <div class="articolo-riga">
-                <h2>{a.nome}</h2>
-                <p class="prezzo">{a.prezzo != null ? euro(Number(a.prezzo)) : 'Prezzo in arrivo'}</p>
-              </div>
-              {a.esaurito && <p class="esaurito">Esaurito, per ora</p>}
+              <h2>{a.nome}</h2>
+              {a.esaurito && <p class="esaurito">Finito, per ora</p>}
               {a.descrizione && <p class="descrizione">{a.descrizione}</p>}
-              {a.taglie && a.taglie.length > 0 && (
-                <p class="taglie"><span class="solo-lettori">Taglie:</span>{a.taglie.map((t) => <span>{t}</span>)}</p>
-              )}
+              <p class="taglie">{a.taglie?.length ? `Taglie ${a.taglie.join(' · ')}` : 'Taglia unica'}</p>
               {a.artista && (
                 <p class="credit">
                   Grafica di <a href="/collab#grafica">{a.artista.nome}</a>
                   {a.artista.instagram && <> · <a href={`https://www.instagram.com/${a.artista.instagram}/`}>@{a.artista.instagram}</a></>}
                 </p>
               )}
-              {!a.esaurito && (
-                <a class="lo-voglio" href={INSTAGRAM_DM}>Lo voglio <Freccia /></a>
-              )}
+
+              {!a.esaurito && (prenotato === a.id ? (
+                <p class="grazie" tabindex="-1">Fatto! Te lo teniamo da parte e ti scriviamo noi.</p>
+              ) : (
+                <details class="prenota" open={riapri === a.id}>
+                  <summary>Prenotalo <Freccia /></summary>
+                  <form class="modulo" method="post" action="/api/merch" novalidate data-prenota data-taglie={JSON.stringify(a.taglie ?? [])}>
+                    <input type="hidden" name="articolo" value={a.id} />
+                    {a.taglie && a.taglie.length > 0 && (
+                      <fieldset class="campo">
+                        <legend>Taglia</legend>
+                        <div class="scelte">
+                          {a.taglie.map((t) => (
+                            <label><input type="radio" name="taglia" value={t} required /> <span>{t}</span></label>
+                          ))}
+                        </div>
+                        <p class="errore" data-errore="taglia"></p>
+                      </fieldset>
+                    )}
+                    <div class="campo">
+                      <label for={`p-nome-${a.id}`}>Come ti chiami</label>
+                      <input id={`p-nome-${a.id}`} name="nome" type="text" autocomplete="name" maxlength="80" required />
+                      <p class="errore" data-errore="nome"></p>
+                    </div>
+                    <div class="campo">
+                      <label for={`p-contatto-${a.id}`}>Dove ti scriviamo</label>
+                      <input id={`p-contatto-${a.id}`} name="contatto" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="@instagram, telefono o email" required />
+                      <p class="errore" data-errore="contatto"></p>
+                    </div>
+                    <div class="miele" aria-hidden="true">
+                      <label for={`p-sito-${a.id}`}>Non compilare questo campo</label>
+                      <input id={`p-sito-${a.id}`} name="sito_web" type="text" tabindex="-1" autocomplete="off" />
+                    </div>
+                    <button class="invia" type="submit"><span data-etichetta>Tienimelo da parte</span> <Freccia /></button>
+                    <p class="stato" role="status" aria-live="polite" data-stato>{riapri === a.id ? erroreRitorno : ''}</p>
+                    <p class="privacy">Usiamo il contatto solo per dirti quando e dove ritirarlo. <a href="/privacy#merch">Privacy</a></p>
+                  </form>
+                </details>
+              ))}
             </div>
           </li>
         ))}
@@ -162,19 +143,88 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
     <section class="come" aria-labelledby="come-titolo">
       <h2 id="come-titolo">Come si prende</h2>
       <ol>
-        <li><strong>Al prossimo live.</strong> Passa al banchetto a fine concerto. Se vuoi essere sicuro di trovare la tua taglia, scrivici prima e te la teniamo da parte.</li>
-        <li><strong>Spedito a casa, su richiesta.</strong> Scrivici su Instagram con l'articolo, la taglia e la città: ti diciamo noi come fare.</li>
+        <li><strong>Al prossimo live.</strong> Passa al banchetto a fine concerto. <a href="/date">Le prossime date</a></li>
+        <li><strong>Prenotalo qui.</strong> Premi «Prenotalo», scegli la taglia e lasciaci un contatto: te lo teniamo da parte e ti scriviamo noi.</li>
       </ol>
-      <a class="bottone" href={INSTAGRAM_DM}>
-        <span>Scrivici su Instagram</span>
-        <Freccia />
-      </a>
+      <p class="domande">Domande? Scrivici su <a href={INSTAGRAM}>Instagram</a>.</p>
     </section>
-    {autori.length > 0 && <p class="crediti-esempio">Foto di esempio da <a href="https://unsplash.com">Unsplash</a>: {autori.join(', ')}.</p>}
   </main>
-  )}
   <Piede />
 </Base>
+
+<script>
+  import { validaPrenotazione, type ErroriPrenotazione } from '../lib/merch';
+
+  const ERRORE_RETE = 'Non siamo riusciti a mandarla. Riprova tra poco.';
+
+  document.querySelectorAll<HTMLFormElement>('[data-prenota]').forEach((modulo) => {
+    const taglie = JSON.parse(modulo.dataset.taglie || '[]') as string[];
+    const stato = modulo.querySelector<HTMLElement>('[data-stato]')!;
+    const invia = modulo.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const etichetta = modulo.querySelector<HTMLElement>('[data-etichetta]')!;
+
+    function mostraErrori(errori: ErroriPrenotazione) {
+      modulo.querySelectorAll<HTMLElement>('[data-errore]').forEach((p) => {
+        const nome = p.dataset.errore as keyof ErroriPrenotazione;
+        p.textContent = errori[nome] ?? '';
+        modulo.querySelectorAll<HTMLInputElement>(`[name="${nome}"]`).forEach((el) => {
+          if (errori[nome]) el.setAttribute('aria-invalid', 'true');
+          else el.removeAttribute('aria-invalid');
+        });
+      });
+      const primo = Object.keys(errori)[0];
+      if (primo) modulo.querySelector<HTMLInputElement>(`[name="${primo}"]`)?.focus();
+    }
+
+    modulo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dati = new FormData(modulo);
+      const campi = Object.fromEntries([...dati.entries()].map(([k, v]) => [k, String(v)]));
+      const v = validaPrenotazione(campi, taglie);
+      if (!v.ok) {
+        mostraErrori(v.errori);
+        stato.textContent = '';
+        return;
+      }
+      mostraErrori({});
+      invia.disabled = true;
+      etichetta.textContent = 'Sto mandando…';
+      stato.textContent = '';
+      try {
+        const res = await fetch(modulo.action, { method: 'POST', body: dati, headers: { Accept: 'application/json' } });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          const grazie = Object.assign(document.createElement('p'), {
+            className: 'grazie',
+            tabIndex: -1,
+            textContent: 'Fatto! Te lo teniamo da parte e ti scriviamo noi.',
+          });
+          modulo.closest('details')!.replaceWith(grazie);
+          grazie.focus();
+          return;
+        }
+        if (body.errore === 'campi') {
+          mostraErrori(body.campi ?? {});
+          if (body.campi?.articolo) stato.textContent = body.campi.articolo;
+        } else if (body.errore === 'troppe') {
+          stato.textContent = 'Hai mandato parecchie prenotazioni di fila. Riprova tra un\'ora.';
+        } else if (body.errore === 'non-attivo') {
+          stato.textContent = 'Le prenotazioni non sono ancora attive. Per ora scrivici su Instagram.';
+        } else {
+          stato.textContent = ERRORE_RETE;
+        }
+      } catch {
+        stato.textContent = 'Sembra che manchi la connessione. Riprova appena torna il segnale.';
+      } finally {
+        invia.disabled = false;
+        etichetta.textContent = 'Tienimelo da parte';
+      }
+    });
+  });
+
+  // Back from the no-JS round trip: bring the thanks into focus.
+  document.querySelector<HTMLElement>('.articolo .grazie')?.focus();
+</script>
 
 <style>
   .merch { padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-8); }
@@ -183,16 +233,9 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
   .attacco { font-size: var(--t-l); line-height: 1.35; font-weight: 700; max-width: 52ch; }
   .vuoto { font-size: var(--t-l); }
 
-  /* Placeholder until the merch is ready */
-  .in-arrivo { gap: var(--s-5); justify-items: start; padding-block: var(--s-7) var(--s-8); }
-  .in-arrivo h1 { max-width: 12ch; line-height: 0.92; text-wrap: balance; }
-  .in-arrivo-testo { font-size: var(--t-l); line-height: 1.35; font-weight: 700; max-width: 32ch; }
-  .in-arrivo .link-freccia { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }
-  .in-arrivo .link-freccia :global(.freccia) { width: 1.1em; height: 1.1em; }
-
   .articoli { list-style: none; padding: 0; display: grid; gap: var(--s-8) var(--s-7); }
   @media (min-width: 900px) { .articoli { grid-template-columns: 1fr 1fr; } }
-  .articolo { display: grid; gap: var(--s-3); align-content: start; min-width: 0; }
+  .articolo { display: grid; gap: var(--s-3); align-content: start; min-width: 0; scroll-margin-top: 80px; }
 
   /* Several photos per item: a horizontal strip that snaps, one square frame at a time */
   .foto-articolo {
@@ -207,18 +250,6 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
     scrollbar-color: var(--ink) var(--carta-2);
   }
   .foto-articolo li { position: relative; scroll-snap-align: start; aspect-ratio: 1; overflow: hidden; background: var(--carta-2); }
-  .anteprima {
-    position: absolute;
-    top: var(--s-2);
-    left: var(--s-2);
-    padding: 0 var(--s-2);
-    background: var(--ink);
-    color: var(--carta);
-    font-weight: 700;
-    font-size: var(--t-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
   .foto-articolo a { display: block; width: 100%; height: 100%; cursor: zoom-in; }
   .foto-articolo img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--esce); }
   .foto-articolo a:hover img { transform: scale(1.03); }
@@ -238,38 +269,117 @@ const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', curre
   .foto-in-arrivo :global(.foto-in-arrivo-logo) { width: 38%; color: var(--ink-2); opacity: 0.5; }
 
   .articolo-testo { display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: var(--filetto); }
-  .articolo-riga { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); }
-  .articolo-riga h2 { font-size: var(--t-xl); }
-  .prezzo { font-family: var(--f-display); font-weight: 900; font-size: var(--t-l); white-space: nowrap; }
+  .articolo-testo h2 { font-size: var(--t-xl); text-wrap: balance; }
   .esaurito { justify-self: start; padding: 0 var(--s-2); background: var(--ink); color: var(--carta); font-weight: 700; font-size: var(--t-s); }
   .descrizione { color: var(--ink-2); }
-  .taglie { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-  .taglie span:not(.solo-lettori) { min-width: 40px; padding: var(--s-1) var(--s-2); border: var(--filetto); text-align: center; font-weight: 700; font-size: var(--t-s); }
+  .taglie { font-weight: 700; font-size: var(--t-s); }
   .credit { font-size: var(--t-s); color: var(--ink-2); }
-  .crediti-esempio { font-size: var(--t-xs); color: var(--ink-2); }
   .credit a { font-weight: 700; color: var(--teal); }
-  .lo-voglio {
-    justify-self: start;
+
+  /* Booking: a native disclosure, so it opens without JavaScript too */
+  .prenota { margin-top: var(--s-2); }
+  .prenota summary {
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
     min-height: 48px;
-    margin-top: var(--s-2);
     padding: 0 var(--s-4);
     border: var(--filetto);
     font-family: var(--f-display);
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: -0.02em;
-    text-decoration: none;
+    list-style: none;
+    cursor: pointer;
     transition: background-color 160ms ease, color 160ms ease;
   }
-  .lo-voglio:hover { background: var(--ink); color: var(--carta); }
-  .lo-voglio :global(.freccia) { width: 1.1em; height: 1.1em; }
+  .prenota summary::-webkit-details-marker { display: none; }
+  .prenota summary:hover, .prenota[open] summary { background: var(--ink); color: var(--carta); }
+  .prenota summary :global(.freccia) { width: 1.1em; height: 1.1em; transition: transform 200ms var(--esce); }
+  .prenota[open] summary :global(.freccia) { transform: rotate(90deg); }
+  .prenota summary:focus-visible { outline: 3px solid var(--rosso); outline-offset: 3px; }
+
+  .modulo { display: grid; gap: var(--s-4); margin-top: var(--s-4); }
+  .campo { display: grid; gap: var(--s-2); border: 0; padding: 0; margin: 0; min-width: 0; }
+  .campo > label, .campo legend { font-weight: 700; padding: 0; }
+  .modulo input[type='text'] {
+    width: 100%;
+    min-height: 52px;
+    padding: var(--s-3);
+    border: 0;
+    border-bottom: var(--filetto);
+    border-radius: 0;
+    background: var(--carta-2);
+    font-size: var(--t-m);
+    caret-color: var(--rosso);
+  }
+  .modulo input::placeholder { color: var(--ink-2); opacity: 0.8; }
+  .modulo [aria-invalid='true'] { border-bottom-color: var(--rosso); background: #f5e1dd; }
+  .scelte { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+  .scelte label { position: relative; }
+  .scelte input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .scelte span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 52px;
+    min-height: 48px;
+    padding: 0 var(--s-3);
+    border: var(--filetto);
+    font-family: var(--f-display);
+    font-weight: 900;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .scelte label:hover span { background: var(--carta-2); }
+  .scelte input:checked + span { background: var(--ink); color: var(--carta); }
+  .scelte input:focus-visible + span { outline: 3px solid var(--rosso); outline-offset: 3px; }
+  .scelte input[aria-invalid='true'] + span { border-color: var(--rosso); }
+  .errore { color: var(--rosso-scuro); font-weight: 700; font-size: var(--t-s); }
+  .errore:empty { display: none; }
+  .miele { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .invia {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    width: 100%;
+    min-height: 52px;
+    padding: 0 var(--s-5);
+    border: 0;
+    background: var(--ink);
+    color: var(--carta);
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: var(--t-m);
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+  }
+  .invia:active { transform: translateY(2px); }
+  .invia[disabled] { background: var(--ink-2); cursor: progress; }
+  .invia :global(.freccia) { width: 1.1em; height: 1.1em; }
+  @media (min-width: 640px) { .invia { width: auto; justify-self: start; } }
+  .stato { font-weight: 700; color: var(--rosso-scuro); }
+  .stato:empty { display: none; }
+  .privacy { font-size: var(--t-xs); color: var(--ink-2); }
+  .articolo-testo :global(.grazie) {
+    margin-top: var(--s-2);
+    padding: var(--s-4) var(--s-5);
+    background: var(--ink);
+    color: var(--carta);
+    font-family: var(--f-display);
+    font-weight: 900;
+    font-size: var(--t-l);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .articolo-testo :global(.grazie:focus) { outline: none; }
 
   .come { display: grid; gap: var(--s-4); justify-items: start; padding-top: var(--s-6); border-top: var(--filetto); }
   .come h2 { font-size: var(--t-xl); }
   .come ol { display: grid; gap: var(--s-3); padding-left: 1.2em; max-width: 65ch; }
   .come li { color: var(--ink-2); }
   .come strong { color: var(--ink); }
+  .come a { font-weight: 700; color: var(--ink); }
+  .domande { color: var(--ink-2); }
 </style>

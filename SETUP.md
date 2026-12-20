@@ -54,6 +54,7 @@ Le migrazioni si eseguono a mano nel SQL Editor, in ordine, **prima su dev e poi
 | `0019_plettro_canzoniere.sql` | Canzoniere della band di Plettro: membri (`plettro_membri`, funzione `is_band()`), canzoni (`plettro_brani`, già con le 43 della scaletta, solo titoli) e scalette (`plettro_scalette`), leggibili e modificabili solo dai membri | ✅ 18/12/2026 | ✅ 18/12/2026 |
 | `0020_plettro_impostazioni.sql` | Impostazioni personali di Plettro (`plettro_impostazioni`): capotasto, semplificazione, velocità e dimensione del testo di ogni membro, per canzone; ognuno vede e scrive solo le sue | ✅ 18/12/2026 | ✅ 18/12/2026 |
 | `0021_plettro_commenti_versioni.sql` | Note della band sulle canzoni (`plettro_commenti`) e storico delle ultime 5 versioni di ogni canzone (`plettro_versioni`, scritto dal database), admin della band (`plettro_membri.admin`) e ripristino (`plettro_ripristina`, solo l'admin) | ✅ 18/12/2026 | ✅ 18/12/2026 |
+| `0022_merch_prenotazioni.sql` | Prenotazioni del merch dal sito (`merch_prenotazioni`, pulizia dopo 6 mesi) e i 6 articoli arrivati a dicembre al posto dei 4 provvisori | ✅ 20/12/2026 | ✅ 20/12/2026 |
 
 ## 2. Resend (email delle richieste)
 

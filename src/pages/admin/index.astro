@@ -52,7 +52,9 @@ import Logo from '../../components/Logo.astro';
         <button type="button" role="tab" id="t-testimonianze" aria-controls="p-testimonianze" aria-selected="false" data-scheda="testimonianze">Testimonianze</button>
         <button type="button" role="tab" id="t-ospiti" aria-controls="p-ospiti" aria-selected="false" data-scheda="ospiti">Ospiti</button>
         <button type="button" role="tab" id="t-collab" aria-controls="p-collab" aria-selected="false" data-scheda="collab">Collab</button>
-        <button type="button" role="tab" id="t-merch" aria-controls="p-merch" aria-selected="false" data-scheda="merch">Merch</button>
+        <button type="button" role="tab" id="t-merch" aria-controls="p-merch" aria-selected="false" data-scheda="merch">
+          Merch <span class="badge" data-badge-merch hidden></span>
+        </button>
         <button type="button" role="tab" id="t-giochi" aria-controls="p-giochi" aria-selected="false" data-scheda="giochi">Giochi</button>
       </div>
 
@@ -325,6 +327,11 @@ import Logo from '../../components/Logo.astro';
 
       <!-- Merch -->
       <div role="tabpanel" id="p-merch" aria-labelledby="t-merch" data-pannello="merch" hidden>
+        <section class="prenotazioni">
+          <h2>Prenotazioni</h2>
+          <p class="facoltativo">Chi ha premuto «Prenotalo» sul sito. Mettete da parte l'articolo, scrivetegli e segnate «Fatta». Si cancellano da sole dopo sei mesi.</p>
+          <ol class="lista" data-lista-prenotazioni></ol>
+        </section>
         <div class="adm-griglia">
           <form class="adm-form" data-form-merch novalidate>
             <h2 data-merch-titolo>Nuovo articolo</h2>
@@ -337,15 +344,9 @@ import Logo from '../../components/Logo.astro';
               <label for="me-desc">Due righe <span class="facoltativo">(facoltative: colore, materiale, com'è)</span></label>
               <textarea id="me-desc" name="descrizione" rows="3" maxlength="400"></textarea>
             </div>
-            <div class="due">
-              <div class="campo">
-                <label for="me-prezzo">Prezzo in € <span class="facoltativo">(vuoto = "in arrivo")</span></label>
-                <input id="me-prezzo" name="prezzo" type="number" min="0" step="0.5" inputmode="decimal" />
-              </div>
-              <div class="campo">
-                <label for="me-ordine">Ordine</label>
-                <input id="me-ordine" name="ordine" type="number" value="0" />
-              </div>
+            <div class="campo">
+              <label for="me-ordine">Ordine <span class="facoltativo">(i numeri più bassi vengono prima)</span></label>
+              <input id="me-ordine" name="ordine" type="number" value="0" />
             </div>
             <div class="campo">
               <label for="me-taglie">Taglie <span class="facoltativo">(separate da virgola, es. S, M, L, XL; vuoto = taglia unica)</span></label>
@@ -456,6 +457,7 @@ import Logo from '../../components/Logo.astro';
   import { createClient, type SupabaseClient } from '@supabase/supabase-js';
   import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
   import { TIPI } from '../../lib/richiesta';
+  import { tipoContatto } from '../../lib/merch';
   import { NOME_FONTE, embed } from '../../lib/video';
 
   type Concerto = {
@@ -1088,7 +1090,7 @@ import Logo from '../../components/Logo.astro';
 
     // ---------- Merch ----------
     type MerchFoto = { id: string; path: string; thumb_path: string; ordine: number; created_at: string };
-    type Articolo = { id: string; nome: string; descrizione: string | null; prezzo: number | null; taglie: string[] | null; esaurito: boolean; artista_id: string | null; ordine: number; pubblicato: boolean; foto: MerchFoto[] };
+    type Articolo = { id: string; nome: string; descrizione: string | null; taglie: string[] | null; esaurito: boolean; artista_id: string | null; ordine: number; pubblicato: boolean; foto: MerchFoto[] };
     const formMerch = $<HTMLFormElement>('[data-form-merch]');
     let articoli: Articolo[] = [];
     const campoM = (n: string) => formMerch.elements.namedItem(n) as HTMLInputElement;
@@ -1115,10 +1117,57 @@ import Logo from '../../components/Logo.astro';
         </li>`).join('') || '<li class="vuota">Nessuna foto: sul sito compare "Foto in arrivo".</li>';
     }
 
+    type PrenotazioneMerch = { id: string; articolo: string; taglia: string | null; nome: string; contatto: string; stato: 'nuova' | 'fatta'; created_at: string };
+    const linkContatto = (c: string) => {
+      const tipo = tipoContatto(c);
+      if (tipo === 'email') return `<a href="mailto:${esc(c)}">${esc(c)}</a>`;
+      if (tipo === 'telefono') return `<a href="tel:${esc(c.replace(/[^\d+]/g, ''))}">${esc(c)}</a>`;
+      const ig = c.replace(/^@/, '');
+      return `<a href="https://www.instagram.com/${esc(ig)}/">@${esc(ig)}</a>`;
+    };
+
+    async function caricaPrenotazioni() {
+      const { data, error } = await sb.from('merch_prenotazioni').select('*').order('created_at', { ascending: false });
+      if (error) return msg(`Non riesco a leggere le prenotazioni del merch: ${error.message}. È stata eseguita la migrazione 0022?`, true);
+      const p = data as PrenotazioneMerch[];
+      const nuove = p.filter((x) => x.stato === 'nuova').length;
+      const badge = $('[data-badge-merch]');
+      badge.textContent = String(nuove);
+      badge.hidden = nuove === 0;
+      $('[data-lista-prenotazioni]').innerHTML = p.map((x) => `
+        <li class="voce${x.stato === 'fatta' ? ' nascosta' : ''}">
+          <div>
+            <strong>${x.stato === 'nuova' ? '<span class="nuova-tag">Nuova</span>' : ''}${esc(x.articolo)}${x.taglia ? ` · ${esc(x.taglia)}` : ''}</strong>
+            <span>${esc(x.nome)} · ${linkContatto(x.contatto)}</span>
+            <span>${esc(new Date(x.created_at).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }))}</span>
+          </div>
+          <div class="voce-azioni">
+            <button type="button" class="secondario" data-prenotazione-stato="${x.id}" data-nuovo-stato="${x.stato === 'nuova' ? 'fatta' : 'nuova'}">${x.stato === 'nuova' ? 'Fatta' : 'Riapri'}</button>
+            <button type="button" class="secondario pericolo" data-prenotazione-elimina="${x.id}">Elimina</button>
+          </div>
+        </li>`).join('') || '<li class="vuota">Nessuna prenotazione, per ora.</li>';
+    }
+
+    document.addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-prenotazione-stato],[data-prenotazione-elimina]');
+      if (!b) return;
+      if (b.dataset.prenotazioneElimina) {
+        if (!confirm('Eliminare questa prenotazione?')) return;
+        const { error } = await sb.from('merch_prenotazioni').delete().eq('id', b.dataset.prenotazioneElimina);
+        if (error) return msg(`Non riesco a eliminarla: ${error.message}`, true);
+        msg('Prenotazione eliminata.');
+      } else {
+        const { error } = await sb.from('merch_prenotazioni').update({ stato: b.dataset.nuovoStato }).eq('id', b.dataset.prenotazioneStato!);
+        if (error) return msg(`Non riesco a cambiarla: ${error.message}`, true);
+      }
+      caricaPrenotazioni();
+    });
+
     async function caricaMerch() {
       const [m, c] = await Promise.all([
         sb.from('merch').select('*, foto:merch_foto(id,path,thumb_path,ordine,created_at)').order('ordine').order('created_at'),
         sb.from('collab').select('id,nome,categoria').order('categoria').order('nome'),
+        caricaPrenotazioni(),
       ]);
       if (m.error) return msg(`Non riesco a leggere il merch: ${m.error.message}`, true);
       articoli = m.data as Articolo[];
@@ -1131,7 +1180,7 @@ import Logo from '../../components/Logo.astro';
         <li class="voce${a.pubblicato ? '' : ' nascosta'}">
           <div>
             <strong>${esc(a.nome)}</strong>
-            <span>${a.prezzo != null ? `${Number(a.prezzo).toLocaleString('it-IT')} €` : 'prezzo in arrivo'} · ${a.foto.length} foto${a.taglie?.length ? ` · ${esc(a.taglie.join(', '))}` : ''}</span>
+            <span>${a.foto.length} foto · ${a.taglie?.length ? esc(a.taglie.join(', ')) : 'taglia unica'}</span>
             <span class="etichette">${a.esaurito ? '<em>Esaurito</em>' : ''}${a.pubblicato ? '' : '<em>Non sul sito</em>'}</span>
           </div>
           <div class="voce-azioni">
@@ -1147,7 +1196,6 @@ import Logo from '../../components/Logo.astro';
       campoM('id').value = a.id;
       campoM('nome').value = a.nome;
       (formMerch.elements.namedItem('descrizione') as HTMLTextAreaElement).value = a.descrizione ?? '';
-      campoM('prezzo').value = a.prezzo != null ? String(a.prezzo) : '';
       campoM('ordine').value = String(a.ordine);
       campoM('taglie').value = (a.taglie ?? []).join(', ');
       (formMerch.elements.namedItem('artista_id') as HTMLSelectElement).value = a.artista_id ?? '';
@@ -1232,19 +1280,16 @@ import Logo from '../../components/Logo.astro';
       e.preventDefault();
       const nome = campoM('nome').value.trim();
       if (nome.length < 2) return msg('Manca il nome.', true);
-      const prezzoTesto = campoM('prezzo').value.trim();
       const taglie = campoM('taglie').value.split(',').map((t) => t.trim()).filter(Boolean);
       const riga = {
         nome,
         descrizione: (formMerch.elements.namedItem('descrizione') as HTMLTextAreaElement).value.trim() || null,
-        prezzo: prezzoTesto === '' ? null : Number(prezzoTesto.replace(',', '.')),
         ordine: Number(campoM('ordine').value) || 0,
         taglie: taglie.length ? taglie : null,
         artista_id: (formMerch.elements.namedItem('artista_id') as HTMLSelectElement).value || null,
         esaurito: campoM('esaurito').checked,
         pubblicato: campoM('pubblicato').checked,
       };
-      if (riga.prezzo != null && (Number.isNaN(riga.prezzo) || riga.prezzo < 0)) return msg('Il prezzo non è un numero valido.', true);
       const id = campoM('id').value;
       const r = id
         ? await sb.from('merch').update(riga).eq('id', id).select('id').single()
@@ -1626,6 +1671,7 @@ import Logo from '../../components/Logo.astro';
   }
   .lista :global(.voce > div:first-child) { display: grid; gap: 2px; }
   .lista :global(.nascosta) { opacity: 0.6; }
+  .prenotazioni { display: grid; gap: var(--s-3); margin-bottom: var(--s-7); padding-bottom: var(--s-6); border-bottom: var(--filetto); }
   .lista :global(.etichette em), .richieste :global(.etichette em) {
     display: inline-block;
     margin-right: var(--s-2);
@@ -1640,7 +1686,7 @@ import Logo from '../../components/Logo.astro';
   .lista :global(.vuota), .richieste :global(.vuota) { padding: var(--s-3) 0; border-top: var(--filetto); color: var(--ink-2); }
 
   .richieste :global(.richiesta) { padding: var(--s-4) 0; border-top: var(--filetto); display: grid; gap: var(--s-3); }
-  .richieste :global(.nuova-tag) { display: inline-block; margin-right: var(--s-2); padding: 0 var(--s-2); background: var(--rosso); color: var(--carta); font-family: var(--f-text); font-size: var(--t-xs); font-weight: 700; text-transform: none; letter-spacing: 0; vertical-align: middle; }
+  .richieste :global(.nuova-tag), .prenotazioni :global(.nuova-tag) { display: inline-block; margin-right: var(--s-2); padding: 0 var(--s-2); background: var(--rosso); color: var(--carta); font-family: var(--f-text); font-size: var(--t-xs); font-weight: 700; text-transform: none; letter-spacing: 0; vertical-align: middle; }
   .richieste :global(.richiesta-testa) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); }
   .richieste :global(.richiesta-testa strong) { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: var(--t-l); letter-spacing: -0.02em; }
   .richieste :global(.richiesta-testa label) { display: flex; align-items: center; gap: var(--s-2); font-weight: 700; }
