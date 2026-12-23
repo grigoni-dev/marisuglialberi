@@ -32,7 +32,8 @@ export async function leggiGettone(gettone: string): Promise<{ gioco: Gioco; ini
 
 /** Highest believable score for a game lasting `secondi` seconds. */
 export function punteggioMassimo(gioco: Gioco, secondi: number) {
-  if (gioco === 'tequila') return Math.ceil(secondi * 14 + 40);
+  // tequila: up to x4 from level 5 (100 s), plus the cicchetti bonus (10 at most every 40 s)
+  if (gioco === 'tequila') return Math.ceil(secondi * 14 + Math.max(0, secondi - 100) * 42 + secondi * 0.25 + 40);
   if (gioco === 'caddy') return Math.ceil(secondi * 20 + 460); // km + Braulio + the festival and home bonuses
   return Math.ceil(secondi * 45 + 60);
 }

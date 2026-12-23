@@ -212,6 +212,17 @@ export const TEQUILA = [
   '.gGGGGg.',
 ];
 
+// A small plate of cicchetti: bread with toppings and an olive on a stick.
+export const CICCHETTI = [
+  '....k.....',
+  '....k.....',
+  '..hhtbbh..',
+  '.hbyyrrbh.',
+  '.hhhhhhhh.',
+  'wcCcCcCcCw',
+  '.wwwwwwww.',
+];
+
 export const SVEGLIA = [
   '.kk....kk.',
   'kkrrrrrrkk',

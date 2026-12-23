@@ -22,7 +22,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
 
     <div class="palco" data-palco>
       <div class="hud" data-hud hidden aria-live="off">
-        <span>Punti <strong data-punti>0</strong></span>
+        <span>Punti <strong data-punti>0</strong> <strong class="brindisi" data-brindisi hidden></strong></span>
         <span class="livello">Liv. <strong data-livello>1</strong></span>
         <span class="vite" data-vite aria-label="Vite"></span>
       </div>
@@ -75,13 +75,15 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     <section class="regole" aria-labelledby="regole-titolo">
       <h2 id="regole-titolo">Come si gioca</h2>
       <ul>
-        <li>Trascina il dito, usa i tasti sotto il palco (sul telefono si gioca a tutto schermo) o le frecce della tastiera per spostarti e bere quello che cade: <strong>birra 1 punto, spritz 2, tequila 5</strong>. Quello che lasci cadere non conta. Con <strong>Pausa</strong> (o il tasto P) ti fermi quando vuoi; la musica si spegne con <strong>Musica</strong> (o il tasto M).</li>
+        <li>Trascina il dito, usa i tasti sotto il palco (sul telefono si gioca a tutto schermo) o le frecce della tastiera per spostarti e bere quello che cade: <strong>birra 1 punto, spritz 2, tequila 5</strong> (ognuno dei tre ha il suo drink che vale di più, vedi sotto). Quello che lasci cadere non conta. Con <strong>Pausa</strong> (o il tasto P) ti fermi quando vuoi; la musica si spegne con <strong>Musica</strong> (o il tasto M).</li>
         <li>Evita la <strong>sveglia del lunedì, il conto, la multa e l'acqua</strong>: ognuno ti toglie una vita. Ne hai 5 (Coraz 6).</li>
         <li><strong>Se prendi Chambers è finita</strong>: lo zio responsabile ti porta a casa. Prima che cada, in alto lampeggia un punto esclamativo rosso proprio dove arriverà.</li>
-        <li><strong>Ogni 25 secondi sali di livello</strong>: tutto cade più veloce, ci sono più cose da evitare e Chambers arriva più spesso, con meno preavviso.</li>
+        <li><strong>Ogni 25 secondi sali di livello</strong>: tutto cade più veloce, ci sono più cose da evitare e Chambers arriva più spesso, con meno preavviso. Dal livello 2, nei primi secondi di ogni livello cade solo da bere: è il momento per rifiatare.</li>
         <li><strong>Dal livello 3 il buttafuori</strong>: una freccia rossa lampeggia sul lato da cui entra. Arriva fino a metà palco circa, si ferma e torna indietro. Se lo tocchi perdi una vita e ti spinge via: stai nell'altra metà finché non se ne va.</li>
         <li><strong>Dal livello 4</strong> cadono due cose insieme, dal 6 anche tre. <strong>Dal livello 5</strong> arrivano i bicchieri rotti, che scendono a zig-zag e tolgono una vita.</li>
-        <li><strong>Giova</strong>: la tequila vale 10, ma quello che gli cade proprio sopra la testa sparisce all'ultimo. <strong>Celi</strong>: è il più veloce, ma ogni 5 bevute va in bagno e resta fermo per 2 secondi (e intanto le cose possono colpirlo). <strong>Coraz</strong>: ha una vita in più, ma quando passa una ragazza va in tilt per 3 secondi e i comandi si invertono.</li>
+        <li><strong>Dal livello 5 parte il brindisi</strong>: con 10 bevute di fila i punti valgono il doppio, con 25 il triplo, con 50 quattro volte. Lasciar cadere un drink non conta, ma se perdi una vita il brindisi riparte da zero.</li>
+        <li><strong>Dal livello 5 cadono anche i cicchetti</strong>, ogni tanto e veloci: ti ridanno una vita. Se le hai tutte, valgono 10 punti.</li>
+        <li><strong>Giova</strong>: la tequila vale 10, ma quello che gli cade proprio sopra la testa sparisce all'ultimo. <strong>Celi</strong>: è il più veloce e lo spritz per lui vale 4, ma ogni 5 bevute va in bagno e resta fermo per 2 secondi (e intanto le cose possono colpirlo). <strong>Coraz</strong>: ha una vita in più e la birra per lui vale 2, ma quando passa una ragazza va in tilt per 3 secondi e i comandi si invertono.</li>
       </ul>
     </section>
 
@@ -105,6 +107,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
   const hud = document.querySelector<HTMLElement>('[data-hud]')!;
   const puntiEl = document.querySelector<HTMLElement>('[data-punti]')!;
   const viteEl = document.querySelector<HTMLElement>('[data-vite]')!;
+  const brindisiEl = document.querySelector<HTMLElement>('[data-brindisi]')!;
   const schermo = (nome: string | null) => document.querySelectorAll<HTMLElement>('[data-schermo]').forEach((s) => (s.hidden = s.dataset.schermo !== nome));
 
   // Character portraits on the choice screen.
@@ -133,6 +136,7 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
   let finale = 0;
   let salvato = false;
   let livello = 1;
+  let brindisi = 1;
   let timerAnnuncio = 0;
 
   // Big on-screen announcement when the level goes up.
@@ -167,6 +171,8 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     vite(PERSONAGGI[p].vite);
     salvato = false;
     livello = 1;
+    brindisi = 1;
+    brindisiEl.hidden = true;
     suonaTema('tequila');
     gettone = await iniziaPartita('tequila');
     partita = creaTequila(tela, p, (s: Stato) => {
@@ -177,6 +183,13 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
         annuncia(`Livello ${livello}`, novitaLivello(livello));
         effetto('livello');
         ritmoTema(1 + (livello - 1) * 0.05);
+      }
+      if (s.brindisi !== brindisi) {
+        // the multiplier goes up with the streak, and back to x1 when a life is lost
+        if (s.brindisi > brindisi) { annuncia(`Brindisi x${s.brindisi}!`, `I punti valgono ${s.brindisi} volte`); effetto('livello'); }
+        brindisi = s.brindisi;
+        brindisiEl.textContent = `x${brindisi}`;
+        brindisiEl.hidden = brindisi === 1;
       }
       if (viteEl.childElementCount !== s.vite) vite(Math.max(0, s.vite));
       if (s.finita) fine(s);
@@ -245,9 +258,14 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     touch-action: none;
     cursor: grab;
   }
+  /* The HUD is as wide as the drawn stage, not the whole box: when the screen is short the
+     stage gets narrower and the dark sides would hide the score. Same sizes as .tela. */
   .hud {
     position: absolute;
-    inset: 0 0 auto 0;
+    top: 0;
+    left: 50%;
+    width: min(100%, calc((100svh - 160px) * var(--rapporto)));
+    transform: translateX(-50%);
     z-index: 2;
     display: flex;
     justify-content: space-between;
@@ -258,10 +276,14 @@ const scelte = (['giova', 'celi', 'coraz'] as const).map((id) => ({ id, ...PERSO
     text-transform: uppercase;
     pointer-events: none;
   }
+  :global(html) .palco:global(.a-tutto-schermo) > .hud {
+    width: min(100%, calc((100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--rapporto)));
+  }
   .hud strong { font-size: var(--t-l); font-variant-numeric: tabular-nums; }
   .livello { font-size: var(--t-s); }
   .livello strong { font-size: var(--t-m); }
   .vite { display: flex; gap: 4px; }
+  .hud .brindisi { padding: 0 var(--s-1); background: var(--rosso); color: var(--carta); font-size: var(--t-m); }
 
   /* Level-up announcement */
   .annuncio {
